@@ -53,23 +53,23 @@ internal static class SoulUIDecor
         if(corner==null || top==null || side==null || jewel==null)return;
         const int c=18,thickness=10,tile=20;
         void Piece(Texture2D texture,Rectangle dest,SpriteEffects flip=SpriteEffects.None)
-            =>Main.spriteBatch.Draw(texture,dest,null,Color.White*.82f,0f,Vector2.Zero,flip,0f);
+            =>Main.spriteBatch.Draw(texture,dest,null,Color.White*1f,0f,Vector2.Zero,flip,0f);
         for(int x=bounds.X+c;x<bounds.Right-c;x+=tile)
         {
             int width=Math.Min(tile,bounds.Right-c-x);
             // 最后一段裁切源图，避免把一整块纹样压缩到剩余宽度。
             int sourceWidth=Math.Max(1,(int)Math.Ceiling(top.Width*width/(float)tile));
             var source=new Rectangle(0,0,sourceWidth,top.Height);
-            Main.spriteBatch.Draw(top,new Rectangle(x,bounds.Y,width,thickness),source,Color.White*.82f);
-            Main.spriteBatch.Draw(top,new Rectangle(x,bounds.Bottom-thickness,width,thickness),source,Color.White*.82f,0f,Vector2.Zero,SpriteEffects.FlipVertically,0f);
+            Main.spriteBatch.Draw(top,new Rectangle(x,bounds.Y,width,thickness),source,Color.White*1f);
+            Main.spriteBatch.Draw(top,new Rectangle(x,bounds.Bottom-thickness,width,thickness),source,Color.White*1f,0f,Vector2.Zero,SpriteEffects.FlipVertically,0f);
         }
         for(int y=bounds.Y+c;y<bounds.Bottom-c;y+=tile)
         {
             int height=Math.Min(tile,bounds.Bottom-c-y);
             int sourceHeight=Math.Max(1,(int)Math.Ceiling(side.Height*height/(float)tile));
             var source=new Rectangle(0,0,side.Width,sourceHeight);
-            Main.spriteBatch.Draw(side,new Rectangle(bounds.X,y,thickness,height),source,Color.White*.82f);
-            Main.spriteBatch.Draw(side,new Rectangle(bounds.Right-thickness,y,thickness,height),source,Color.White*.82f,0f,Vector2.Zero,SpriteEffects.FlipHorizontally,0f);
+            Main.spriteBatch.Draw(side,new Rectangle(bounds.X,y,thickness,height),source,Color.White*1f);
+            Main.spriteBatch.Draw(side,new Rectangle(bounds.Right-thickness,y,thickness,height),source,Color.White*1f,0f,Vector2.Zero,SpriteEffects.FlipHorizontally,0f);
         }
         Piece(corner,new Rectangle(bounds.X,bounds.Y,c,c));
         Piece(corner,new Rectangle(bounds.Right-c,bounds.Y,c,c),SpriteEffects.FlipHorizontally);
@@ -84,7 +84,7 @@ internal static class SoulUIDecor
         if(!VfxIsolation.UIDecor || bounds.Width<210 || bounds.Height<30)return;
         var plate=Load("OrnateAction");
         if(plate==null)return;
-        float light=enabled?.25f+.12f*hover:.14f;
+        float light=enabled?.90f+.10f*hover:.45f;
         SoulUIPixel.StretchH(plate,bounds,12,Color.White*light);
     }
 
@@ -93,7 +93,7 @@ internal static class SoulUIDecor
     {
         if(!VfxIsolation.UIDecor)return;
         var slot=Load("OrnateSlot");
-        if(slot!=null)Draw(slot,bounds,unlocked?(selected?.85f:.53f):.25f);
+        if(slot!=null)Draw(slot,bounds,unlocked?(selected?1f:.85f):.45f);
     }
 
 
@@ -106,12 +106,12 @@ internal static class SoulUIDecor
         {
             var crest=Load("SoulCrestV2");
             if(crest!=null)
-                Draw(crest,new Rectangle(header.Center.X-16,header.Y+(header.Height-32)/2,32,32),.40f);
+                Draw(crest,new Rectangle(header.Center.X-22,header.Y+(header.Height-44)/2,44,44),.92f);
         }
     }
 
-    // 主体背景装饰：首页用剑形水印，其余页铺淡星图织纹；魂域模式再降一档透明度，避免与背景星点叠加过亮。
-    // 透明度刻意压到极低，确保不会盖住正文可读性。
+    // 主体背景装饰：首页用剑形水印，其余页铺星图织纹；魂域模式再降一档透明度，避免与背景星点叠加过亮。
+    // 首页水印保持克制（.08）以免盖住剑环与剑位，其余页星图提亮到 .30，作为低密度像素织纹。
     public static void DrawPageBackdrop(Rectangle body,int page,bool domainMode)
     {
         if(!VfxIsolation.UIDecor) return;
@@ -122,26 +122,30 @@ internal static class SoulUIDecor
             var blade=Load("Blade");
             if(blade==null) return;
             int size=(int)(shortSide*.62f);
-            // 首页中央剑徽水印：提到能辨认像素剑形，但仍压在正文之下不抢戏。
-            Draw(blade,new Rectangle(body.X+(body.Width-size)/2,body.Y+(body.Height-size)/2,size,size),.035f*dim);
+            // 首页中央剑徽水印：只留一层可辨的剑影，水印保持克制，避免盖住剑环与剑位。
+            Draw(blade,new Rectangle(body.X+(body.Width-size)/2,body.Y+(body.Height-size)/2,size,size),.08f*dim);
         }
         else
         {
             var constellation=Load("Constellation");
             if(constellation==null) return;
             int size=(int)(shortSide*.9f);
-            // 其他页背景星图织纹：提到星点颗粒可辨。
-            Draw(constellation,new Rectangle(body.X+(body.Width-size)/2,body.Y+(body.Height-size)/2,size,size),.13f*dim);
+            // 其他页背景星图织纹：透明度 .30，作为低密度像素织纹铺在正文之下。
+            Draw(constellation,new Rectangle(body.X+(body.Width-size)/2,body.Y+(body.Height-size)/2,size,size),.30f*dim);
         }
     }
 
-    // 页脚分隔纹：横向拉伸到页脚宽度、高度约 6px，贴在页脚顶边；刻意压淡，避免形成抢眼的贯穿横线。
+    // 页脚装饰：先铺生图页脚横条（带中央宝石），再叠一条细分隔纹；横条拉伸到页脚宽度、贴在顶边上方。
     public static void DrawFooterRule(Rectangle footer)
     {
         if(!VfxIsolation.UIDecor) return;
+        // 先铺一层低强度页脚装饰横条；贴图缺失时静默跳过，只保留下方分隔纹。
+        var footerBar=SoulUIPixel.FooterBar;
+        if(footerBar!=null)
+            SoulUIPixel.StretchH(footerBar,new Rectangle(footer.X,footer.Y-6,footer.Width,16),24,Color.White*.55f);
+        // 再叠原有细分隔纹，高度 6 不变、透明度提到 .45，与横条纹理可区分。
         var divider=Load("Divider");
-        if(divider==null) return;
-        // 页脚分隔纹：提到中央宝石和横向纹理可辨。
-        Draw(divider,new Rectangle(footer.X,footer.Y,footer.Width,6),.32f);
+        if(divider!=null)
+            Draw(divider,new Rectangle(footer.X,footer.Y,footer.Width,6),.45f);
     }
 }

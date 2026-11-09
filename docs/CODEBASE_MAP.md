@@ -516,9 +516,9 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | `DrawEnvironments` | `EnvironmentUI.cs:17` | |
 | `DrawWoodPanel` | `SoulUIWoodPanel.cs:33` | 两套木剑口径：`hostedMask`（`:41`）与 `CombatWood`（`:42`） |
 | `SoulInput.Capture/MaskBackground/Begin/End/Restore` | `SoulInput.cs:20` / `:41` / `:48` / `:54` / `:61` | 点击隔离时序 |
-| `SoulUIDecor` 装饰层 | `SoulUIDecor.cs` / `Assets/UI/Decor/*.png`（6 张：`Crest`/`Corner`/`Divider`/`Constellation`/`Blade`/`SoulCrestV2`） | **纯绘制装饰层，不改布局与命中框**（`internal static class`，非 `SoulUI` partial）：加载并绘制 5 张硬边像素装饰元件（生图模型同名替换产出、有限色板、最近邻缩放，`SoulUIDecor.cs` 代码零改动；标题栏剑徽、页脚分隔纹、页面背景织纹、武器页淡剑水印；旧角饰暂不绘制）；归属 §14 UI 层，依赖 `SoulUIStyle.cs`（`DrawChrome`/`DrawPageSurface` 及其 DomainMode 分支等装饰绘制调用点）与 `VfxIsolation.cs`（独立总闸 `UIDecor`，不进 `Branches` 数组）；服务端 `Main.dedServ` 早退、贴图加载失败静默跳过 |
+| `SoulUIDecor` 装饰层 | `SoulUIDecor.cs` / `Assets/UI/Decor/*.png`（`Ornate*` 金属角饰边条宝石按钮剑位 + `SoulCrestV2`/`Divider`/`Constellation`/`Blade`/旧 `Crest`/`Corner`） | **纯绘制装饰层，不改布局与命中框**（`internal static class`，非 `SoulUI` partial）：分片平铺/三切片/整图绘制本地生图贴图；2026-11-09 起把剑徽、按钮、槽位、边框提亮到可见强度并接入 `Pixel/Footer` 页脚横条，不再压到接近不可见。归属 §14 UI 层，依赖 `SoulUIStyle.cs`、`SoulUIInformation.cs`、`SoulUIArmoryScene.cs`、`SoulDomainUI.cs` 的调用与 `VfxIsolation.cs`（独立总闸 `UIDecor`，不进 `Branches`）；服务端 `Main.dedServ` 早退、贴图加载失败缓存 null 静默跳过 |
 | 本地生成的华丽装饰候选 | `SoulUIDecor.DrawOrnateFrame` / `DrawActionPlate` / `DrawSlotPlate`、`Assets/UI/Decor/Ornate*.png` | 面板边角、平铺边条、动作按钮和主攻剑位底座；候选未经用户美术确认，不改变交互几何 |
-| `SoulUIPixel` 像素风层 | `SoulUIPixel.cs:11` | **界面像素风唯一规则来源**（`internal static class`，非 `SoulUI` partial）：纯绘制规则，不改布局/命中框/文字。7 类成员 `Active`(`:14`，`VfxIsolation.PixelUI && !Main.dedServ`)、`Sampler`(`:17`，PointClamp 最近邻)、`Quant`(`:21`，RGB 量化到 8 的倍数台阶、Alpha 保留)、`Snap`(`:35`/`:38`)、`SnapScale`(`:42`，字号量化)、`SteppedBox`(`:51`，阶梯切角)、`SteppedGlow`(`:85`)/`SteppedVeil`(`:104`，硬边 4 档渐变纹理数据)；总闸 `VfxIsolation.PixelUI`（`VfxIsolation.cs:43`，独立开关，不进 `Branches`、不参与 `SetAll`）；**中文文字未点阵化**（仓库无点阵字体资源、布局全耦合 `FontAssets.MouseText.Value.MeasureString`），文字只做整数对齐，保留原字号；服务端不加载图形资产；成员行号随实现版本漂移，按符号名 grep 定位为准 |
+| `SoulUIPixel` 像素风层 | `SoulUIPixel.cs`（成员行号随版本漂移，按符号名 grep 定位） | **界面像素风唯一规则来源**（`internal static class`，非 `SoulUI` partial）：纯绘制规则，不改布局/命中框/文字。成员：`Active`(`VfxIsolation.PixelUI && !Main.dedServ`)、`Sampler`(PointClamp)、`Sprite`/`Panel`/`Backdrop`/`HeaderBar`/`FooterBar`/`Emblem`(贴图缓存，dedServ 早退、异常吞 null)、`NinePatch`/`NinePatchScaled`(九宫格；后者分离源/目标边框宽度，源 8px 放大到屏幕 24px 形成粗颗粒硬像素，是大面板贴图主体的关键)、`StretchH`(横向三切片)、`TileFill`(像素织纹平铺)、`Quant`(RGB 8 台阶、Alpha 保留)、`Snap`/`SnapScale`、`SteppedBox`/`CornerFor`、`SteppedGlow`/`SteppedVeil`(硬边档位渐变)；总闸 `VfxIsolation.PixelUI`（独立开关，不进 `Branches`、不参与 `SetAll`）；**中文文字未点阵化**（无点阵字体资源、布局耦合 `MeasureString`），只做整数对齐；服务端不加载图形资产 |
 
 **关键数据流**：`Toggle` → `ModifyInterfaceLayers` 插层 → `PostUpdateInput` 里 `SoulInput.Capture` 屏蔽世界输入 → `Draw()` → `SoulInput.BeginSoulLayer` → 页面读 `soul.*` 只读数据 → 点击 → `TrySwapHost` → `SyncInventory` + `Sync` → `EndSoulLayer` → `RestoreAfterInterface`。
 
@@ -592,7 +592,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | 材质绑定（当前空） | `ZenithReborn/Assets/Vfx/Materials/SwordFlow/bindings.json` | `weapons: {}` |
 | 逆向写回（唯一） | `checks/import_material_export.py` | 材质实验室导出 → `--apply` 才写，写前备份到 `artifacts/material-import-backups` |
 
-**运行时代码里的贴图引用**分三类：`Terraria/Images/*`（原版资源）、`ZenithReborn/Assets/Vfx/**`（剑身与材质）、`ZenithReborn/Assets/UI/**`（`BossPortraits/` 动态肖像与 `Decor/` 界面装饰贴图，后者由 `SoulUIDecor.cs:15` 的 `Root` 前缀统一加载）。`SwordSpark.cs:10`、`SoulFlowParticles.cs:77` 还有 `PureCodeOnly → MagicPixel` 降级分支。
+**运行时代码里的贴图引用**分三类：`Terraria/Images/*`（原版资源）、`ZenithReborn/Assets/Vfx/**`（剑身与材质）、`ZenithReborn/Assets/UI/**`（`BossPortraits/` 动态肖像、`Decor/` 装饰元件由 `SoulUIDecor.cs` 的 `Root` 前缀加载、`Pixel/` 面板主体与平铺织纹由 `SoulUIPixel.cs` 的 `Sprite` 缓存加载）。后者自 2026-11-09 起不再是「旧候选」：`Panel`/`Backdrop`/`Footer` 已进生产绘制路径。`SwordSpark.cs:10`、`SoulFlowParticles.cs:77` 还有 `PureCodeOnly → MagicPixel` 降级分支。
 
 ---
 

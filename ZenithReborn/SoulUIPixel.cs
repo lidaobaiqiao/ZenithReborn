@@ -47,15 +47,22 @@ internal static class SoulUIPixel
     // 可平铺的像素背景纹理（深色颗粒，用于面板内芯，取代纯色填充）。
     public static Texture2D Backdrop => Sprite("Backdrop");
 
-    // 九宫格绘制：四角原样、四边单向拉伸、中心双向拉伸，边框粗细始终保持 border 像素。
-    // 与最近邻采样配合时，拉伸区仍是硬边色块，不会糊成渐变。
+    // 九宫格绘制：四角原样、四边单向拉伸、中心双向拉伸，源与目标共用同一边框宽度。
+    // 需要粗颗粒像素时改用 NinePatchScaled，让源图的边框被放大绘制。
     public static void NinePatch(Texture2D tex, Rectangle dest, int border, Color tint)
+        => NinePatchScaled(tex, dest, border, border, tint);
+
+    // 带独立源/目标边框宽度的九宫格：源图按 srcBorder 切角，绘制时放大到 dstBorder 屏幕像素。
+    // dstBorder 大于 srcBorder 时，配合 PointClamp 最近邻采样，边框会变成粗颗粒硬像素，
+    // 而不是把高清生图缩成一条细线——这是让贴图真正"看起来是像素 UI"的关键。
+    public static void NinePatchScaled(Texture2D tex, Rectangle dest, int srcBorder, int dstBorder, Color tint)
     {
         if (tex == null || dest.Width <= 0 || dest.Height <= 0) return;
         int sw = tex.Width, sh = tex.Height;
-        border = Math.Max(1, Math.Min(border, Math.Min(sw / 2, sh / 2)));
-        int srcMidW = sw - 2 * border, srcMidH = sh - 2 * border;
-        int midW = dest.Width - 2 * border, midH = dest.Height - 2 * border;
+        srcBorder = Math.Max(1, Math.Min(srcBorder, Math.Min(sw / 2, sh / 2)));
+        dstBorder = Math.Max(1, Math.Min(dstBorder, Math.Min(dest.Width / 2, dest.Height / 2)));
+        int srcMidW = sw - 2 * srcBorder, srcMidH = sh - 2 * srcBorder;
+        int midW = dest.Width - 2 * dstBorder, midH = dest.Height - 2 * dstBorder;
         // 目标太小以致放不下四条边时，整图拉伸兜底，避免画出负宽矩形。
         if (midW <= 0 || midH <= 0 || srcMidW <= 0 || srcMidH <= 0)
         {
@@ -66,15 +73,15 @@ internal static class SoulUIPixel
         for (int col = 0; col < 3; col++)
         {
             Rectangle src = new(
-                col == 0 ? 0 : col == 1 ? border : sw - border,
-                row == 0 ? 0 : row == 1 ? border : sh - border,
-                col == 1 ? srcMidW : border,
-                row == 1 ? srcMidH : border);
+                col == 0 ? 0 : col == 1 ? srcBorder : sw - srcBorder,
+                row == 0 ? 0 : row == 1 ? srcBorder : sh - srcBorder,
+                col == 1 ? srcMidW : srcBorder,
+                row == 1 ? srcMidH : srcBorder);
             Rectangle d = new(
-                col == 0 ? dest.X : col == 1 ? dest.X + border : dest.Right - border,
-                row == 0 ? dest.Y : row == 1 ? dest.Y + border : dest.Bottom - border,
-                col == 1 ? midW : border,
-                row == 1 ? midH : border);
+                col == 0 ? dest.X : col == 1 ? dest.X + dstBorder : dest.Right - dstBorder,
+                row == 0 ? dest.Y : row == 1 ? dest.Y + dstBorder : dest.Bottom - dstBorder,
+                col == 1 ? midW : dstBorder,
+                row == 1 ? midH : dstBorder);
             Main.spriteBatch.Draw(tex, d, src, tint);
         }
     }

@@ -13,9 +13,28 @@ public partial class SoulUI
     private static void RoundedBox(Rectangle r,Color color,int radius=12)
     {
         if(r.Width<=0 || r.Height<=0)return;
-        // 大小不同的面板统一保留原底色，使用细阶梯边缘，避免整张生图拉伸后形成粗边。
         if(SoulUIPixel.Active)
         {
+            // 大面板：直接用完整面板贴图铺满主体，让生图成为界面本身而不是叠加的淡装饰。
+            // 源切角 8px 放大到屏幕 24px，得到粗颗粒硬像素边框；Panel 缺失时跳过贴图路线，
+            // 落到下面的 SteppedBox 兜底，避免只剩透明装饰却没有底板。
+            Texture2D panel=SoulUIPixel.Panel;
+            if(r.Width>=210 && r.Height>=110 && color.A>=180 && panel!=null)
+            {
+                // a. 完整面板贴图铺满整个矩形。
+                SoulUIPixel.NinePatchScaled(panel,r,8,24,Color.White);
+                // b. 内芯再叠一层平铺像素颗粒纹，仅当贴图存在且内缩矩形宽高为正时绘制。
+                Texture2D backdrop=SoulUIPixel.Backdrop;
+                var inner=new Rectangle(r.X+26,r.Y+26,r.Width-52,r.Height-52);
+                if(backdrop!=null && inner.Width>0 && inner.Height>0)
+                    SoulUIPixel.TileFill(backdrop,inner,Color.White*.22f,3);
+                // c. 保留金属角饰与宝石。
+                SoulUIDecor.DrawOrnateFrame(r);
+                // d. 大面板由贴图构成主体，绘制完毕直接返回。
+                return;
+            }
+            // 中等面板 / 小元件（以及 Panel 缺失时降级的大面板）：沿用原有阶梯切角逻辑。
+            // framed 决定是否加一圈阶梯硬描边；角饰仅在面板够大且不透明时叠加。
             int corner=SoulUIPixel.CornerFor(r);
             bool framed=r.Width>=160 && r.Height>=60;
             Color edge=SoulUIPixel.Quant(Champagne*.22f);
@@ -90,12 +109,16 @@ public partial class SoulUI
     {
         if(DomainMode)
         {
+            // 整页底层先铺一层可平铺像素织纹，再叠面板与页背景，让贴图成为界面底子。
+            SoulUIPixel.TileFill(SoulUIPixel.Backdrop,body,Color.White*.14f,4);
             if(page!=0)RoundedBox(body,SoulUIPixel.Quant(new Color(11,17,26)*.93f),14);
             SoulUIDecor.DrawPageBackdrop(body,page,true);
 
             return;
         }
         EnsureVeil();
+        // 非 DomainMode 分支同样先铺整页像素织纹，再画各页面板与遮罩。
+        SoulUIPixel.TileFill(SoulUIPixel.Backdrop,body,Color.White*.14f,4);
         if(page==0)
         {
             float radius=RingRadius+112;

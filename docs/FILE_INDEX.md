@@ -4,7 +4,7 @@
 
 ```text
 生成命令 : python checks/build_file_index.py      （配套审计：python checks/map_audit.py）
-生成时间 : 2026-11-08 14:33:48
+生成时间 : 2026-11-09 12:40:46
 数据来源 : docs/archive/codebase-map-survey-2026-11-03/ 下 9 份分组调查报告（A~I）的六列索引表
 索引条目 : 797 条（去重合并 4 次重复出现；报告未覆盖的人工补写 84 条）
 覆盖口径 : 仓库内全部自有文件，与 checks/map_audit.py 的分母一致
@@ -130,7 +130,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/SoulUIArmoryScene.cs` | partial 分部 | 配阵·剑阵 | 仪盘装饰、`DrawArmoryScene`、`DrawArmoryNode`（悬停+点击换位）、归位飞行动画 | `ArmoryLayout.Slot`、`TrySwapHost`、`TriggerCoreFlow` | 已验证 |
 | `ZenithReborn/SoulUIBossUnlocks.cs` | partial 分部 | Boss 铭刻 | 两列（目标 / 累计奖励）与窄屏改单列；目标卡、奖励卡绘制 | `SoulBossUnlockView`、`SoulBossPortraits.Draw` | 已验证 |
 | `ZenithReborn/SoulUICurseUnlocks.cs` | partial 分部 | 成长·封印 | `DrawSealUnlockList` 六封印卡，点开后行内展开 `DrawBossUnlocks` | `SoulCurses.Groups/Count`、`SoulBossUnlocks.Read` | 已验证 |
-| `ZenithReborn/SoulUIDecor.cs` | C# 静态类（界面装饰） | UI 层 / 装饰 | 纯绘制装饰层：使用本地生图制作的面板边框、按钮、剑位底座及剑徽等素材，分片平铺或缩放绘制；带 UIDecor 总闸、服务端 Main.dedServ 早退、贴图加载失败缓存 null 静默跳过；魂域模式再降一档透明度，不改任何布局与命中框 | SoulUIStyle.cs、SoulDomainUI.cs、VfxIsolation.cs、Assets/UI/Decor/ | 人工补写 |
+| `ZenithReborn/SoulUIDecor.cs` | C# 静态类（界面装饰） | UI 层 / 装饰 | 纯绘制装饰层：使用本地生图制作的面板边框、按钮、剑位底座及剑徽等素材，分片平铺或缩放绘制；本轮把剑徽/按钮/槽位/边框提亮到可见强度并接入页脚横条；带 UIDecor 总闸、服务端 Main.dedServ 早退、贴图加载失败缓存 null 静默跳过；魂域模式再降一档透明度，不改任何布局与命中框 | SoulUIStyle.cs、SoulDomainUI.cs、VfxIsolation.cs、Assets/UI/Decor/ | 人工补写 |
 | `ZenithReborn/SoulUIEffects.cs` | partial 分部 | 公共特效/几何 | `UiTime`、剑环半径/圆心/极坐标、`Glow/Line/Arc/CenterText/Fit`、`DrawNavigation`、`DrawSoulRing`(休眠)、`DrawLegendarySlot` | `ContentBounds`、`SoulVisuals.Tint`、`SoulProgress.SlotHint` | 已验证 |
 | `ZenithReborn/SoulUIGlyphs.cs` | partial 分部 + enum | 公共图标 | 16 种矢量徽记 `Glyph`，以及页面/特性分类/诅咒三张映射 | `SoulUIPages`、`TraitCategory`、`SoulCurse` | 已验证 |
 | `ZenithReborn/SoulUIInformation.cs` | partial 分部 | 信息页组件 | `InfoClip/InfoScroll/InfoSurface/InfoLines/InfoAction/InfoBlock/InfoTitle/InfoBadge`、`DrawInformationNavigation`、动效缓存 `infoMotion` | 所有信息页、`ContentBounds`、`clipState` | 已验证 |
@@ -229,11 +229,11 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/Assets/UI/Decor/OrnateTop.png` | PNG 透明贴图 | UI 装饰资产 | 本地生成的面板水平边饰 | SoulUIDecor.DrawOrnateFrame | 人工补写 |
 | `ZenithReborn/Assets/UI/Decor/OrnateTopV2.png` | PNG 贴图 | UI 装饰资产 | 镜像拼接的可循环面板水平边条 | SoulUIDecor.DrawOrnateFrame | 人工补写 |
 | `ZenithReborn/Assets/UI/Decor/SoulCrestV2.png` | PNG 透明贴图 | UI 装饰资产 | 本地像素生成流产出的剑徽候选，经透明背景处理后用于宽屏标题 | SoulUIDecor.DrawHeader | 人工补写 |
-| `ZenithReborn/Assets/UI/Pixel/Backdrop.png` | PNG 贴图 | UI 旧候选资产 | 保留的背景候选，当前绘制路径未使用 | SoulUIPixel.Backdrop | 人工补写 |
-| `ZenithReborn/Assets/UI/Pixel/Emblem.png` | PNG 贴图 | UI 旧候选资产 | 保留的剑徽候选，当前绘制路径未使用 | SoulUIPixel.Emblem | 人工补写 |
-| `ZenithReborn/Assets/UI/Pixel/Footer.png` | PNG 贴图 | UI 旧候选资产 | 保留的页脚候选，当前绘制路径未使用 | SoulUIPixel.FooterBar | 人工补写 |
-| `ZenithReborn/Assets/UI/Pixel/Header.png` | PNG 贴图 | UI 旧候选资产 | 浮窗标题路径的候选贴图 | SoulUIPixel.HeaderBar | 人工补写 |
-| `ZenithReborn/Assets/UI/Pixel/Panel.png` | PNG 贴图 | UI 旧候选资产 | 旧面板候选，当前没有作为大面板绘制 | SoulUIPixel.Panel | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Backdrop.png` | PNG 贴图 | UI 面板主体资产 | 32×32 可平铺深色像素颗粒；大面板内芯与整页底层均由 TileFill 平铺 | SoulUIPixel.Backdrop、SoulUIStyle.RoundedBox / DrawPageSurface | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Emblem.png` | PNG 贴图 | UI 旧候选资产 | 保留的剑徽候选，当前生产绘制路径未使用（标题栏读取 SoulCrestV2） | SoulUIPixel.Emblem | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Footer.png` | PNG 贴图 | UI 面板主体资产 | 页脚装饰横条，StretchH 横向三切片后叠细分隔纹 | SoulUIPixel.FooterBar、SoulUIDecor.DrawFooterRule | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Header.png` | PNG 贴图 | UI 面板主体资产 | 浮窗标题栏像素横条，StretchH 横向三切片 | SoulUIPixel.HeaderBar | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Panel.png` | PNG 贴图 | UI 面板主体资产 | 完整双层边框像素面板；大面板由 NinePatchScaled 九宫格铺满（源切角 8px 放大到屏幕 24px），贴图成为界面主体而非细边装饰 | SoulUIPixel.Panel、SoulUIStyle.RoundedBox | 人工补写 |
 | `ZenithReborn/Assets/Vfx/Materials/SwordFlow/BrushDefault.png` | PNG | 资产 | PBR/噪声/色场贴图（含 `*_candidate`） | `SurfaceMaterialRenderer.LoadInputs` | 部分待核实（`bindings.json` 为空，当前无一被引用） |
 | `ZenithReborn/Assets/Vfx/Materials/SwordFlow/ColorField.png` | PNG | 资产 | PBR/噪声/色场贴图（含 `*_candidate`） | `SurfaceMaterialRenderer.LoadInputs` | 部分待核实（`bindings.json` 为空，当前无一被引用） |
 | `ZenithReborn/Assets/Vfx/Materials/SwordFlow/EmissionMap.png` | PNG | 资产 | PBR/噪声/色场贴图（含 `*_candidate`） | `SurfaceMaterialRenderer.LoadInputs` | 部分待核实（`bindings.json` 为空，当前无一被引用） |
