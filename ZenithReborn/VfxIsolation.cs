@@ -33,6 +33,14 @@ public static class VfxIsolation
     // 它原先在类内写死 Enabled=true，靠 [Autoload] 自注册生效，绕过了本文件的总闸，
     // 也没进 Branch 列表——所以"一键全开/全关"管不到它。改为由这里统一控制，不参与 SetAll。
     public static bool ViscousSlash = false;
+    // 界面装饰层（SoulUIDecor）总闸：剑魂界面的硬边像素角饰、剑徽、水印与分隔纹。
+    // 与 ViscousSlash 一样是独立开关：不进 Branches 数组、不参与 SetAll，
+    // 避免改变既有夹具对分支项数量与默认全开的断言。生产环境保持 true，关掉即整体隐藏全部装饰。
+    public static bool UIDecor = true;
+    // 界面像素风统一总闸：有限色板、阶梯切角、硬边渐变、整数对齐与最近邻采样。
+    // 与 ViscousSlash / UIDecor 同为独立开关：不进 Branches 数组、不参与 SetAll，
+    // 避免改变既有夹具对分支项数量与默认全开的断言；关掉即整体回退到原版平滑界面。
+    public static bool PixelUI = true;
 
     // 飞刃弹幕（FlyingBladeShot）的三项视觉分支，默认全开；都不依赖外部输入，纯代码模式下同样允许。
     // 生产环境必须为 true，否则飞刃退回"只有一张贴图在飞"。

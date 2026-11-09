@@ -95,12 +95,16 @@ public partial class SoulUI
         for(int i=-7;i<=7;i++)Line(new(panel.Width*.62f,horizon),new(panel.Width*.62f+i*panel.Width*.16f,panel.Height),Accent*.028f);
         int divider=page!=0&&page!=RecoveryPage?ContentBounds().Y-12:102;
         Line(new(22,divider),new(panel.Right-22,divider),Champagne*.22f*open);
+        // 分隔线下缘居中短纹样，不贯穿全屏，复用本方法内的 divider 位置。
+        SoulUIDecor.DrawFooterRule(new((panel.Width-384)/2,divider-6,384,12));
     }
     private static void DrawDomainHeader(Point mouse)
     {
         if(page==0){DrawArmoryHeader(mouse);return;}
         if(page!=0&&page!=RecoveryPage)
         {
+            // 顶部条带角饰与宽屏剑徽，纯绘制、不影响布局与命中。
+            SoulUIDecor.DrawHeader(new(16,8,Main.screenWidth-32,52),Main.screenWidth);
             Text("ZENITH  /  天 顶 魂 域",new(24,23),Ink,.84f);
             DrawNavigation(false);return;
         }

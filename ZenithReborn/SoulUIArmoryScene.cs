@@ -76,6 +76,7 @@ public partial class SoulUI
         float motion=InfoHover("armory/"+id,hover||focus),appear=Ease(((float)(UiTime-openedAt)-Math.Min(id,16)*.018f)/.4f);
         Color hue=ArmorySlotColor(id),ink=unlocked?hue:new Color(92,109,129);Vector2 at=r.Center.ToVector2();
         RoundedBox(r,Color.Lerp(new Color(14,23,34),new Color(31,50,62),motion),10);
+        if(id<10)SoulUIDecor.DrawSlotPlate(r,unlocked,focus||hover);
         if(focus||hover)Glow(at,r.Width*1.15f,hue,.27f*motion);
         if(id<10)Arc(at,r.Width*.58f,-MathHelper.PiOver2,MathHelper.TwoPi,ink*(focus?.8f:.27f),focus?1.7f:1);
         else Line(new(r.X+8,r.Bottom),new(r.Right-8,r.Bottom),ink*(focus?.9f:.35f),focus?2:1);

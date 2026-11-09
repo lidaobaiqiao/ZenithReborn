@@ -48,7 +48,7 @@ public partial class SoulUI
         Vector2 top=Vector2.Transform(bounds.Location.ToVector2(),Main.UIScaleMatrix);
         Vector2 end=Vector2.Transform(new Vector2(bounds.Right,bounds.Bottom),Main.UIScaleMatrix);
         Main.spriteBatch.End();device.ScissorRectangle=Rectangle.Intersect(previous,new((int)top.X,(int)top.Y,(int)Math.Ceiling(end.X-top.X),(int)Math.Ceiling(end.Y-top.Y)));
-        Main.spriteBatch.Begin(SpriteSortMode.Deferred,BlendState.AlphaBlend,Main.DefaultSamplerState,DepthStencilState.None,clipState,null,Main.UIScaleMatrix);
+        Main.spriteBatch.Begin(SpriteSortMode.Deferred,BlendState.AlphaBlend,SoulUIPixel.Sampler,DepthStencilState.None,clipState,null,Main.UIScaleMatrix);
         // 鼠标命中必须与绘制裁剪使用同一块界面区域；嵌套裁剪结束后恢复外层范围。
         Rectangle? previousInfoClip=infoClipBounds;
         infoClipBounds=previousInfoClip.HasValue?Rectangle.Intersect(previousInfoClip.Value,bounds):bounds;
@@ -57,7 +57,7 @@ public partial class SoulUI
         {
             infoClipBounds=previousInfoClip;
             Main.spriteBatch.End();device.ScissorRectangle=previous;
-            Main.spriteBatch.Begin(SpriteSortMode.Deferred,BlendState.AlphaBlend,Main.DefaultSamplerState,DepthStencilState.None,clipState,null,Main.UIScaleMatrix);
+            Main.spriteBatch.Begin(SpriteSortMode.Deferred,BlendState.AlphaBlend,SoulUIPixel.Sampler,DepthStencilState.None,clipState,null,Main.UIScaleMatrix);
         }
     }
     private static int InfoScroll(Rectangle bounds,int offset,int height)
@@ -138,6 +138,7 @@ public partial class SoulUI
         if(!InfoVisible(r))return false;
         bool hovered=enabled&&InfoHovered(r);float motion=InfoHover("action/"+label,hovered);
         RoundedBox(r,enabled?Color.Lerp(new Color(28,37,49),new Color(41,56,65),motion):new Color(23,28,36),8);
+        SoulUIDecor.DrawActionPlate(r,enabled,motion);
         Line(new(r.X+10,r.Bottom-1),new(r.Right-10,r.Bottom-1),accent*(enabled?.3f+motion*.4f:.08f));
         if(r.Width>100)Glyph(glyph,new(r.Right-22,r.Center.Y),14,enabled?accent:InfoQuiet);
         float scale=Math.Min(.66f,Math.Max(8,r.Width-48)/Math.Max(1,FontAssets.MouseText.Value.MeasureString(label).X));
@@ -152,6 +153,7 @@ public partial class SoulUI
             var r=TabBounds(i);bool selectedPage=page==i||page==RecoveryPage&&i==0,hover=r.Contains(Main.mouseX,Main.mouseY);
             Color color=SoulUIPages.Color(i);float motion=InfoHover("nav/"+i,hover||selectedPage);
             if(selectedPage||hover)RoundedBox(r,new Color(24,34,46)*(.55f+.35f*motion),8);
+            if(selectedPage)SoulUIDecor.DrawActionPlate(r,true,motion);
             if(r.Width>=76)
             {
                 Glyph(PageGlyph(i),new(r.X+18,r.Center.Y),17,color*(.55f+motion*.45f));

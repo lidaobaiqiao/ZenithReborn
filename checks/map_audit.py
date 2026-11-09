@@ -68,6 +68,7 @@ from pathlib import Path
 # 相对仓库根的一级目录：整目录排除
 EXCLUDE_ROOT_DIRS = {
     "artifacts": "构建 / 安装 / 备份 / 调查报告产物",
+    "artifacts_palette_test": "本地界面调色试验输出，非运行时素材",
     ".git": "版本库元数据",
     ".workbuddy": "编辑器与代理工具配置",
     ".codebuddy": "编辑器与代理工具配置",

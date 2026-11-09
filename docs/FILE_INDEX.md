@@ -4,9 +4,9 @@
 
 ```text
 生成命令 : python checks/build_file_index.py      （配套审计：python checks/map_audit.py）
-生成时间 : 2026-11-07 14:19:09
+生成时间 : 2026-11-08 14:33:48
 数据来源 : docs/archive/codebase-map-survey-2026-11-03/ 下 9 份分组调查报告（A~I）的六列索引表
-索引条目 : 774 条（去重合并 4 次重复出现；报告未覆盖的人工补写 61 条）
+索引条目 : 797 条（去重合并 4 次重复出现；报告未覆盖的人工补写 84 条）
 覆盖口径 : 仓库内全部自有文件，与 checks/map_audit.py 的分母一致
 排除目录 : artifacts/  bin/  obj/  */__pycache__/  *.pyc  *-profile/  *-playtest/  .git/  编辑器配置目录
 整体记录 : VfxLibrary/（11756 个原版素材，按第六节单独核对）
@@ -130,12 +130,14 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/SoulUIArmoryScene.cs` | partial 分部 | 配阵·剑阵 | 仪盘装饰、`DrawArmoryScene`、`DrawArmoryNode`（悬停+点击换位）、归位飞行动画 | `ArmoryLayout.Slot`、`TrySwapHost`、`TriggerCoreFlow` | 已验证 |
 | `ZenithReborn/SoulUIBossUnlocks.cs` | partial 分部 | Boss 铭刻 | 两列（目标 / 累计奖励）与窄屏改单列；目标卡、奖励卡绘制 | `SoulBossUnlockView`、`SoulBossPortraits.Draw` | 已验证 |
 | `ZenithReborn/SoulUICurseUnlocks.cs` | partial 分部 | 成长·封印 | `DrawSealUnlockList` 六封印卡，点开后行内展开 `DrawBossUnlocks` | `SoulCurses.Groups/Count`、`SoulBossUnlocks.Read` | 已验证 |
+| `ZenithReborn/SoulUIDecor.cs` | C# 静态类（界面装饰） | UI 层 / 装饰 | 纯绘制装饰层：使用本地生图制作的面板边框、按钮、剑位底座及剑徽等素材，分片平铺或缩放绘制；带 UIDecor 总闸、服务端 Main.dedServ 早退、贴图加载失败缓存 null 静默跳过；魂域模式再降一档透明度，不改任何布局与命中框 | SoulUIStyle.cs、SoulDomainUI.cs、VfxIsolation.cs、Assets/UI/Decor/ | 人工补写 |
 | `ZenithReborn/SoulUIEffects.cs` | partial 分部 | 公共特效/几何 | `UiTime`、剑环半径/圆心/极坐标、`Glow/Line/Arc/CenterText/Fit`、`DrawNavigation`、`DrawSoulRing`(休眠)、`DrawLegendarySlot` | `ContentBounds`、`SoulVisuals.Tint`、`SoulProgress.SlotHint` | 已验证 |
 | `ZenithReborn/SoulUIGlyphs.cs` | partial 分部 + enum | 公共图标 | 16 种矢量徽记 `Glyph`，以及页面/特性分类/诅咒三张映射 | `SoulUIPages`、`TraitCategory`、`SoulCurse` | 已验证 |
 | `ZenithReborn/SoulUIInformation.cs` | partial 分部 | 信息页组件 | `InfoClip/InfoScroll/InfoSurface/InfoLines/InfoAction/InfoBlock/InfoTitle/InfoBadge`、`DrawInformationNavigation`、动效缓存 `infoMotion` | 所有信息页、`ContentBounds`、`clipState` | 已验证 |
 | `ZenithReborn/SoulUILibrary.cs` | partial 分部 | 军械库列表 | `LibraryBounds`、`ArmoryLibraryItems`（筛选/排序）、`DrawArmoryLibrary`、旧物 `DrawLibrary` | `SoulItem.CanHost`、`SelectArmoryCandidate`、`SoulVisuals.Tint` | 已验证 |
 | `ZenithReborn/SoulUIMemories.cs` | partial 分部 | 成长记忆页 | `DrawProgress` 三分组、`DrawSwordMemories`（剧情+十剑宫格）、`DrawCoreMemories`（6 魂芯） | `SoulProgress`、`AttachmentStory`、`SoulCore` | 已验证 |
 | `ZenithReborn/SoulUIPages.cs` | 静态类 | 页面身份 | 页号常量 0/1/2/4/5、导航集合、`Resolve/Index/Name/Color` | `SoulUI.SelectPage`、`TabBounds`、`DrawNavigation` | 已验证 |
+| `ZenithReborn/SoulUIPixel.cs` | C# 静态类（界面像素风规则） | UI 层 / 像素风 | 界面像素风的唯一规则来源（internal static class，非 SoulUI partial）：纯绘制规则，不改布局/命中框/文字。7 类成员 Active（VfxIsolation.PixelUI && !Main.dedServ）、Sampler（PointClamp 最近邻）、Quant（RGB 量化到 8 的倍数台阶、Alpha 保留）、Snap（float/Vector2 整数对齐）、SnapScale（字号量化到 0.5 倍）、SteppedBox（阶梯切角矩形）、SteppedGlow/SteppedVeil（硬边 4 档渐变纹理数据）；依赖 VfxIsolation.PixelUI 总闸（不进 Branches、不参与 SetAll）；服务端不加载图形资产；中文文字未点阵化，绘制时保留原字号并做整数对齐 | SoulUIStyle.cs、SoulUIEffects.cs、SoulUI.cs、SoulUIInformation.cs、SoulUIGlyphs.cs、VfxIsolation.cs | 人工补写 |
 | `ZenithReborn/SoulUIStyle.cs` | partial 分部 | 公共样式 | `RoundedBox`、`DrawChrome`(休眠)、`DrawPageSurface`、`GroupCaption`、`Champagne` 色 | `SoulUI.Box/Line` | 已验证 |
 | `ZenithReborn/SoulUIWoodPanel.cs` | partial 分部 | 木质族面板（V2） | 标题/5 阶段轨/8 剑网格/4 数值/4 复合羁绊灯/自绘 tooltip；两套木剑口径 | `BondSnapshot.Wood`、`WoodBondCore`、`WoodTypes`、`ForestPower`、`WoodCrown` | 已验证 |
 | `ZenithReborn/SoulVisuals.cs` | C# ModSystem | 拖尾/取色 | `Tint()` 三级取色表 + `PostDrawTiles` 世界层绘制入口 | 全模块取色、`SoulSceneRefraction.CompositingReady` | 已验证 |
@@ -167,7 +169,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/WoodPlayer.cs` | ModPlayer + ModBuff ×2 | 木质族 | 成长字段与同步（action 4）、生命/防御/减伤/回复、治疗预算、`Ready` 冷却 | `ForestPower`、`WoodCombat`、`EnvironmentPlayer` | 已验证 |
 | `ZenithReborn/WoodTypes.cs` | 静态表 + GlobalItem | 木质族 | 8 把名册、`WoodLoadout`（S/生命）、掩码、`Evaluate`、八条特性文案、tooltip | `SoulSupport.FamilyItems`、`WoodCrown`、`HardOreTypes`/`WeaponFamilies` 兜底文案 | 已验证 |
 | `ZenithReborn/ZenithReborn.cs` | Mod 入口类 | 装配/网络 | 注册 P/O 键位；`HandlePacket` 分发 action 1-12 到 9 个业务模块 | `AttachmentStory`、`SoulProgress`、`SoulBossCredit`、`BlessingPlayer`、`LunarSummonRecovery`、`WoodCombat`、`EnvironmentPlayer` | 已验证 |
-| (合计) | 123 条 |  |  |  |  |
+| (合计) | 125 条 |  |  |  |  |
 
 ---
 
@@ -213,6 +215,25 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/Assets/UI/BossPortraits/Temple.png` | PNG | 资产（非本组绘制） | Boss 立绘/躯体图；属 UI 模块 | `SoulBossPortraitCatalog`（C 组范围） | 部分待核实（使用点不在本次范围） |
 | `ZenithReborn/Assets/UI/BossPortraits/Twins.png` | PNG | 资产（非本组绘制） | Boss 立绘/躯体图；属 UI 模块 | `SoulBossPortraitCatalog`（C 组范围） | 部分待核实（使用点不在本次范围） |
 | `ZenithReborn/Assets/UI/BossPortraits/sources.json` | JSON | 资产 | 立绘来源登记 | UI 模块 | 部分待核实 |
+| `ZenithReborn/Assets/UI/Decor/Blade.png` | PNG 透明贴图 | UI 装饰资产 | 竖直长剑与圆环硬边像素元件（生图模型产出、有限色板、最近邻缩放），用于武器寄宿首页水印 | SoulUIDecor.DrawPageBackdrop | 人工补写 |
+| `ZenithReborn/Assets/UI/Decor/Constellation.png` | PNG 透明贴图 | UI 装饰资产 | 星图织纹硬边像素元件（生图模型产出、有限色板、最近邻缩放），用于非首页的页面背景 | SoulUIDecor.DrawPageBackdrop | 人工补写 |
+| `ZenithReborn/Assets/UI/Decor/Corner.png` | PNG 透明贴图 | UI 装饰资产 | 单个 L 形角饰硬边像素元件（生图模型产出、有限色板、最近邻缩放），用于标题栏左右两端（右端镜像） | SoulUIDecor.DrawHeader | 人工补写 |
+| `ZenithReborn/Assets/UI/Decor/Crest.png` | PNG 透明贴图 | UI 装饰资产 | 圆形剑徽硬边像素元件（生图模型产出、有限色板、最近邻缩放），用于宽屏标题栏中央 | SoulUIDecor.DrawHeader | 人工补写 |
+| `ZenithReborn/Assets/UI/Decor/Divider.png` | PNG 透明贴图 | UI 装饰资产 | 横向分隔纹带硬边像素元件（生图模型产出、有限色板、最近邻缩放），用于页脚顶边与魂域分隔线下缘 | SoulUIDecor.DrawFooterRule | 人工补写 |
+| `ZenithReborn/Assets/UI/Decor/OrnateAction.png` | PNG 透明贴图 | UI 装饰资产 | 本地生成的动作按钮底板 | SoulUIDecor.DrawActionPlate | 人工补写 |
+| `ZenithReborn/Assets/UI/Decor/OrnateCorner.png` | PNG 透明贴图 | UI 装饰资产 | 本地生成的金属面板角饰 | SoulUIDecor.DrawOrnateFrame | 人工补写 |
+| `ZenithReborn/Assets/UI/Decor/OrnateJewel.png` | PNG 透明贴图 | UI 装饰资产 | 本地生成的面板宝石 | SoulUIDecor.DrawOrnateFrame | 人工补写 |
+| `ZenithReborn/Assets/UI/Decor/OrnateSide.png` | PNG 透明贴图 | UI 装饰资产 | 本地生成的面板竖直边饰 | SoulUIDecor.DrawOrnateFrame | 人工补写 |
+| `ZenithReborn/Assets/UI/Decor/OrnateSideV2.png` | PNG 贴图 | UI 装饰资产 | 镜像拼接的可循环面板竖直边条 | SoulUIDecor.DrawOrnateFrame | 人工补写 |
+| `ZenithReborn/Assets/UI/Decor/OrnateSlot.png` | PNG 透明贴图 | UI 装饰资产 | 本地生成的剑位金属底座 | SoulUIDecor.DrawSlotPlate | 人工补写 |
+| `ZenithReborn/Assets/UI/Decor/OrnateTop.png` | PNG 透明贴图 | UI 装饰资产 | 本地生成的面板水平边饰 | SoulUIDecor.DrawOrnateFrame | 人工补写 |
+| `ZenithReborn/Assets/UI/Decor/OrnateTopV2.png` | PNG 贴图 | UI 装饰资产 | 镜像拼接的可循环面板水平边条 | SoulUIDecor.DrawOrnateFrame | 人工补写 |
+| `ZenithReborn/Assets/UI/Decor/SoulCrestV2.png` | PNG 透明贴图 | UI 装饰资产 | 本地像素生成流产出的剑徽候选，经透明背景处理后用于宽屏标题 | SoulUIDecor.DrawHeader | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Backdrop.png` | PNG 贴图 | UI 旧候选资产 | 保留的背景候选，当前绘制路径未使用 | SoulUIPixel.Backdrop | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Emblem.png` | PNG 贴图 | UI 旧候选资产 | 保留的剑徽候选，当前绘制路径未使用 | SoulUIPixel.Emblem | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Footer.png` | PNG 贴图 | UI 旧候选资产 | 保留的页脚候选，当前绘制路径未使用 | SoulUIPixel.FooterBar | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Header.png` | PNG 贴图 | UI 旧候选资产 | 浮窗标题路径的候选贴图 | SoulUIPixel.HeaderBar | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Panel.png` | PNG 贴图 | UI 旧候选资产 | 旧面板候选，当前没有作为大面板绘制 | SoulUIPixel.Panel | 人工补写 |
 | `ZenithReborn/Assets/Vfx/Materials/SwordFlow/BrushDefault.png` | PNG | 资产 | PBR/噪声/色场贴图（含 `*_candidate`） | `SurfaceMaterialRenderer.LoadInputs` | 部分待核实（`bindings.json` 为空，当前无一被引用） |
 | `ZenithReborn/Assets/Vfx/Materials/SwordFlow/ColorField.png` | PNG | 资产 | PBR/噪声/色场贴图（含 `*_candidate`） | `SurfaceMaterialRenderer.LoadInputs` | 部分待核实（`bindings.json` 为空，当前无一被引用） |
 | `ZenithReborn/Assets/Vfx/Materials/SwordFlow/EmissionMap.png` | PNG | 资产 | PBR/噪声/色场贴图（含 `*_candidate`） | `SurfaceMaterialRenderer.LoadInputs` | 部分待核实（`bindings.json` 为空，当前无一被引用） |
@@ -254,7 +275,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/ZenithReborn.csproj` | 构建配置 | 配置 | net8.0 / LangVersion12 / `BuildMod=false` / 引 Luminance | 构建 | 已验证 |
 | `ZenithReborn/build.txt` | 构建配置 | 配置 | `buildIgnore = bin/*, obj/*, *.csproj, Assets/Effects/*.fxh` | 打包 | 已验证 |
 | `ZenithReborn/description.txt` | tModLoader 模组描述 | 工程元数据 | 模组列表里显示的描述文本，随版本手写更新（当前停在 0.3.112 的玻璃材质说明，落后于 build.txt 的 0.3.131） | ZenithReborn/build.txt（版本号在此）、README.md | 人工补写 |
-| (合计) | 77 条 |  |  |  |  |
+| (合计) | 96 条 |  |  |  |  |
 
 ---
 
@@ -687,6 +708,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `docs/archive/验证记录-v0.3.11.md` | 历史归档 | 验证 | 0.3.11 的编译/夹具证据清单（零警告、生产与检查项目） | checks/ | 已扫描 |
 | `docs/六祝福-机制定稿与御剑爆发.md` | 设计定稿 | 战斗/祝福 | 六祝福机制表 + 御剑蓄条爆发定稿 | SoulCurses.cs, SoulBlessings.cs, BlessingCamera.cs | 已验证 |
 | `docs/剑灵衍生弹幕视线修复-开发记录.md` | Markdown 开发记录（候选） | 版本记录 / 剑灵 | 剑灵代理发射原版 933 衍生剑气的视线判定修复记录：LivingChannelProjectile 拆分 Origin/Proxy 身份、伤害回调期间建立可嵌套来源上下文、CanHitWithMeleeWeapon 检查时临时切到代理；文档自述为开发候选，未打包安装、未经自然游玩验收 | ZenithReborn/LivingChannelProjectile.cs、checks/ZenithPrototypeCheck/LivingChildSightCheck.cs | 人工补写 |
+| `docs/剑魂UI贴图制作与替换手册.md` | Markdown 文档 | UI 资产文档 | UI 贴图职责、尺寸、替换、生成和验证步骤 | SoulUIDecor.cs、tools/ui_texture_tiles.py | 人工补写 |
 | `docs/协作开发指南.md` | Markdown 流程文档 | 协作与上手 | 两人及以上共写时的同步流程：权限开放方式、首次上手、分支 + PR 节奏、冲突高发点与处理、不可提交清单、换行符与证据分级约定 | CODEBUDDY.md、checks/dev_setup.ps1、.gitignore | 人工补写 |
 | `docs/原版天顶飞剑源码.md` | 参考表 | 参考资料 | Projectile 933 FinalFractal 反编译摘录与复现命令 | SoulBlade.cs | 已验证 |
 | `docs/战斗乘区总表与减益覆盖审计.md` | 参考表 | 战斗设计 | 12 大类 61 维度乘区目录 + 减益覆盖审计 | SoulCombat.cs, SoulTraits.cs | 部分待核实 |
@@ -713,7 +735,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `docs/飞刃族F1-掷刃与印记.md` | 设计定稿 | 种族/飞刃 | 掷刃机制已实装，印记为留白核心设计 | FlyingBladeHand.cs, FlyingBladeShot.cs | 已验证 |
 | `docs/飞刃族F2-数量分阶与族显示.md` | 设计定稿 | 种族/飞刃 | 前四把阶梯效果 + 族归属显示 | FlyingBladeFamily.cs, WeaponFamilyTags.cs | 已验证 |
 | `docs/飞刃族FB1-候选名册与攻击方式.md` | 设计草案 | 种族/飞刃 | 引擎普查产出的 31 把名册与攻击方式 | FlyingBladeFamily.Weapons, flying-blade-survey.json | 已验证 |
-| (合计) | 202 条 |  |  |  |  |
+| (合计) | 203 条 |  |  |  |  |
 
 ---
 
@@ -765,6 +787,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `tools/ilspy/pkg/_rels/.rels` | rels |  | OPC 根关系 |  |  |
 | `tools/ilspy/pkg/ilspycmd.nuspec` | nuspec |  | **版本 9.1.0.7988 的唯一证据** |  |  |
 | `tools/ilspy/pkg/package/services/metadata/core-properties/b41afabca47440d49a71e4d9b3a71796.psmdcp` | psmdcp |  | NuGet 核心属性 |  |  |
+| `tools/ui_texture_tiles.py` | Python 脚本 | UI 资产工具 | 制作对称循环边条并输出平铺预览 | docs/剑魂UI贴图制作与替换手册.md | 人工补写 |
 | `tools/xnbcli-binary/lz4.node` | node |  | 原生 LZ4 绑定 |  |  |
 | `tools/xnbcli-binary/pack.bat` | bat |  | 打包入口 |  |  |
 | `tools/xnbcli-binary/packed/PACKED.md` | md |  | 投放说明 |  |  |
@@ -859,7 +882,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `tools/xnbcli/xnbcli.js` | js |  | CLI 入口（7.7 KB） |  |  |
 | `tools/打开材质实验室.cmd` | bat | tools 根 | 启动材质实验室 | `checks/run_material_lab.ps1` | 已验证 |
 | `tools/打开能量薄刃A1.cmd` | bat | tools 根 | 启动能量薄刃 A1 预览 | `checks/run_energy_blade_preview.ps1` | 已验证 |
-| (合计) | 136 条 |  |  |  |  |
+| (合计) | 137 条 |  |  |  |  |
 
 ---
 

@@ -28,6 +28,7 @@ public partial class SoulUI
     {
         Rectangle b=layout.Library,list=layout.LibraryList;var mouse=new Point(Main.mouseX,Main.mouseY);
         RoundedBox(b,new Color(13,22,32),12);
+        // 列表底板保持安静，避免高频贴图干扰武器名称与图标。
         Text("随 身 剑 库",new(b.X+18,b.Y+15),InfoWhite,.94f);
         if(b.Height>=240)Text("先选剑位，再选武器预览",new(b.X+18,b.Y+46),InfoQuiet,.60f);
         for(int f=0;f<2&&b.Height>=240;f++)

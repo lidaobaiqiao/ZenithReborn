@@ -7,11 +7,26 @@ internal enum SoulGlyph { Orbit, Spark, Memory, Book, Return, World, Leaf, Ingot
 public partial class SoulUI
 {
     // 同一线宽与留白体系的矢量徽记，不新增贴图；每个页面与信息类别均有独立形状。
+    // 像素风模式下由 SoulUIPixel 统一做整数对齐与色板量化。
     private static void Glyph(SoulGlyph kind,Vector2 at,float size,Color color)
     {
+        bool active=SoulUIPixel.Active;
+        if(active)
+        {
+            color=SoulUIPixel.Quant(color);
+            at=SoulUIPixel.Snap(at);
+            size=MathF.Max(8f,MathF.Round(size));
+        }
         float k=size/24f;
-        void L(float x,float y,float xx,float yy)=>Line(at+new Vector2(x,y)*k,at+new Vector2(xx,yy)*k,color,1.4f*k);
-        void A(float radius,float start,float length)=>Arc(at,radius*k,start,length,color,1.25f*k);
+        void L(float x,float y,float xx,float yy)=>Line(
+            active?SoulUIPixel.Snap(at+new Vector2(x,y)*k):at+new Vector2(x,y)*k,
+            active?SoulUIPixel.Snap(at+new Vector2(xx,yy)*k):at+new Vector2(xx,yy)*k,
+            color,
+            active?MathF.Max(1f,MathF.Round(1.4f*k)):1.4f*k);
+        void A(float radius,float start,float length)=>Arc(at,
+            active?MathF.Round(radius*k):radius*k,
+            start,length,color,
+            active?MathF.Max(1f,MathF.Round(1.25f*k)):1.25f*k);
         switch(kind)
         {
             case SoulGlyph.Orbit:

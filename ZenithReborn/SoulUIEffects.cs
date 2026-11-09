@@ -30,14 +30,26 @@ public partial class SoulUI
         if(glowTexture!=null)return;
         var device=Main.graphics.GraphicsDevice;
         const int n=64;
-        Color[] pixels=new Color[n*n];
-        for(int y=0;y<n;y++)for(int x=0;x<n;x++)
+        Color[] pixels;
+        if(SoulUIPixel.Active)
         {
-            float d=Vector2.Distance(new(x,y),new(31.5f,31.5f))/31.5f;
-            pixels[y*n+x]=Color.White*MathF.Pow(Math.Max(0,1-d),2.4f);
+            // 像素风：直接取 4 档硬边径向光晕的像素数据，替换连续 pow 渐变以消除半透明模糊。
+            pixels=SoulUIPixel.SteppedGlow(n);
+        }
+        else
+        {
+            // 原版：pow 曲线生成连续径向渐变光晕。
+            pixels=new Color[n*n];
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++)
+            {
+                float d=Vector2.Distance(new(x,y),new(31.5f,31.5f))/31.5f;
+                pixels[y*n+x]=Color.White*MathF.Pow(Math.Max(0,1-d),2.4f);
+            }
         }
         glowTexture=new Texture2D(device,n,n);glowTexture.SetData(pixels);
         // 一次生成按切面着色的碎晶轮廓，用于剑环导航装饰。
+        // 切面亮度已是 .95/.58/.78/1 四档离散硬边值，像素模式直接保留原值，
+        // 不再过 Quant 色板，以免压缩掉切面明暗层次。
         const int w=36,h=52;
         pixels=new Color[w*h];
         Vector2[] outline=[new(13,1),new(29,18),new(23,31),new(15,51),new(7,30),new(11,20)];
@@ -57,24 +69,69 @@ public partial class SoulUI
     }
     private static void Glow(Vector2 at,float radius,Color color,float amount)
     {
-        Main.spriteBatch.Draw(glowTexture,at,null,color*amount,0,new(32),radius/32,SpriteEffects.None,0);
+        if(SoulUIPixel.Active)
+        {
+            // 像素风：坐标吸附整数像素、半径取整（最小 1）、颜色过色板；
+            // amount 保持连续，避免呼吸/脉动动画出现台阶跳变。
+            at=SoulUIPixel.Snap(at);
+            radius=MathF.Max(1,MathF.Round(radius));
+            color=SoulUIPixel.Quant(color);
+            Main.spriteBatch.Draw(glowTexture,at,null,color*amount,0,new(32),radius/32,SpriteEffects.None,0);
+        }
+        else
+        {
+            Main.spriteBatch.Draw(glowTexture,at,null,color*amount,0,new(32),radius/32,SpriteEffects.None,0);
+        }
     }
     private static void Line(Vector2 a,Vector2 b,Color color,float width=1)
     {
-        Vector2 v=b-a;
-        // 本机原版像素纹理未必为一乘一，画线时显式指定单个像素。
-        Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value,a,new Rectangle(0,0,1,1),color,
-            v.ToRotation(),new(0,.5f),new Vector2(v.Length(),width),SpriteEffects.None,0);
+        if(SoulUIPixel.Active)
+        {
+            // 像素风：端点吸附整数像素、线宽取整（最小 1）、颜色过色板；
+            // 仍沿用同一个 1x1 MagicPixel 重载与源矩形。
+            a=SoulUIPixel.Snap(a);
+            b=SoulUIPixel.Snap(b);
+            width=MathF.Max(1,MathF.Round(width));
+            color=SoulUIPixel.Quant(color);
+            Vector2 v=b-a;
+            Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value,a,new Rectangle(0,0,1,1),color,
+                v.ToRotation(),new(0,.5f),new Vector2(v.Length(),width),SpriteEffects.None,0);
+        }
+        else
+        {
+            Vector2 v=b-a;
+            // 本机原版像素纹理未必为一乘一，画线时显式指定单个像素。
+            Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value,a,new Rectangle(0,0,1,1),color,
+                v.ToRotation(),new(0,.5f),new Vector2(v.Length(),width),SpriteEffects.None,0);
+        }
     }
     private static void Arc(Vector2 center,float radius,float start,float length,Color color,float width=1)
     {
+        // 分段公式保持不变，避免像素化后圆弧出现断裂缺口。
         int segments=Math.Max(4,(int)(Math.Abs(length)*radius/7));
-        Vector2 prev=center+start.ToRotationVector2()*radius;
-        for(int i=1;i<=segments;i++)
+        if(SoulUIPixel.Active)
         {
-            float angle=start+length*i/segments;
-            Vector2 next=center+angle.ToRotationVector2()*radius;
-            Line(prev,next,color,width);prev=next;
+            // 像素风：圆心、半径、线宽对齐整数像素，折线端点逐点吸附到整数像素。
+            Vector2 c=SoulUIPixel.Snap(center);
+            float r=MathF.Round(radius);
+            float w=MathF.Max(1,MathF.Round(width));
+            Vector2 prev=SoulUIPixel.Snap(c+start.ToRotationVector2()*r);
+            for(int i=1;i<=segments;i++)
+            {
+                float angle=start+length*i/segments;
+                Vector2 next=SoulUIPixel.Snap(c+angle.ToRotationVector2()*r);
+                Line(prev,next,color,w);prev=next;
+            }
+        }
+        else
+        {
+            Vector2 prev=center+start.ToRotationVector2()*radius;
+            for(int i=1;i<=segments;i++)
+            {
+                float angle=start+length*i/segments;
+                Vector2 next=center+angle.ToRotationVector2()*radius;
+                Line(prev,next,color,width);prev=next;
+            }
         }
     }
     private static void CenterText(string value,Vector2 at,Color color,float scale)

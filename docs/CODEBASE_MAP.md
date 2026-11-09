@@ -14,7 +14,7 @@
 |---|---|---|
 | 目标框架 | `net8.0`，`LangVersion 12`，`BuildMod=false` | `ZenithReborn/ZenithReborn.csproj` |
 | tML 版本 | 1.4.4（`tMLMod.targets`），引用 `Luminance` 做 primitive 渲染 | 同上 |
-| 代码规模 | `ZenithReborn/*.cs` = **123** 个，平铺在根目录（无子命名空间分层） | `ls ZenithReborn/*.cs \| wc -l` |
+| 代码规模 | `ZenithReborn/*.cs` = **125** 个，平铺在根目录（无子命名空间分层） | `ls ZenithReborn/*.cs \| wc -l` |
 | 着色器 | 3 个 `.fx`（`ZRSwordFlow` / `ZRGlassScreen` / `ZRMaterialSurface`）+ 3 个同名 `.fxc` 对照产物 | `ZenithReborn/Assets/Effects/` |
 | 资产 | 52 张 PNG（矿石剑身图集 21 / 材质贴图 12 / Boss 立绘 19）+ `SwordSpark.png` + `ZoneMask.zrdata` | 见 §15 |
 | 本地化 | `zh-Hans.hjson` / `en-US.hjson`，各 133 行，仅覆盖 `Items/Buffs/NPCs/Projectiles/Keybinds` | `ZenithReborn/Localization/` |
@@ -38,13 +38,13 @@
 
 | 路径 | 规模 | 职责 | 是否进成品包 |
 |---|---|---|---|
-| `ZenithReborn/` | 123 `.cs` + Assets + Localization | 主模组全部运行时代码；文件平铺，靠文件名前缀表达归属（`Soul*`=剑魂核心/UI，`Wood*`/`Ore*`/`FlyingBlade*`/`HolyHeaven*`/`Living*`/`Environment*`=各族，`Vfx*`/`Sword*`=渲染） | 是 |
+| `ZenithReborn/` | 125 `.cs` + Assets + Localization | 主模组全部运行时代码；文件平铺，靠文件名前缀表达归属（`Soul*`=剑魂核心/UI，`Wood*`/`Ore*`/`FlyingBlade*`/`HolyHeaven*`/`Living*`/`Environment*`=各族，`Vfx*`/`Sword*`=渲染） | 是 |
 | `ZenithReborn/Assets/Effects/` | 3 `.fx` + 3 `.fxc` + 4 `.fxh` + `build-manifest.json` | 着色器与编译对照。4 个 `.fxh` 是**双重孤儿**（无 `#include`，且被 `buildIgnore` 排除） | 是（`.fxh` 被排除） |
 | `ZenithReborn/Assets/Vfx/` | `SwordBody/*.png` 21 张、`Materials/SwordFlow/*` 13 个 | 运行时贴图源（`ModContent.Request` 直接读） | 是 |
 | `ZenithReborn/Assets/UI/BossPortraits/` | 19 张 PNG + `sources.json` | Boss 动态头像图集 | 是 |
 | `checks/ZenithPrototypeCheck/` | 102 `.cs` + `Assets/` + `Localization/` | 独立验收模组，`modReferences = ZenithReborn`，用 **HintPath 引 Release DLL** | 否 |
 | `checks/*.py` / `checks/*.ps1` | 58 / 39 | 构建期代码生成（`emit_*`）、资产校验、GPU 采集启动、打包安装 | 否 |
-| `docs/` | 74 顶层 `.md` + `docs/archive/` 126 `.md` | 版本记录 / 设计定稿 / 参考表 / 索引 | 否 |
+| `docs/` | 75 顶层 `.md` + `docs/archive/` 126 `.md` | 版本记录 / 设计定稿 / 参考表 / 索引 | 否 |
 | `tools/` | 222 文件 | 制作端：`ZenithMaterialLab`（独立模组）、`ilspy`、`decomp`、`xnbcli` 源码与二进制 | 部分（`tools` 目录被排除，但 `ZenithMaterialLab` 源码入库） |
 | `VfxLibrary/` | 11756 文件 | 制作端素材库 + 原版特效浏览器。`library.json` 自报 `runtimeIntegrated: false` | 否 |
 | `artifacts/` | 约 16 GB | 构建产物、备份、安装记录、调查产物。**整目录被 `.gitignore` 忽略** | 否 |
@@ -516,6 +516,9 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | `DrawEnvironments` | `EnvironmentUI.cs:17` | |
 | `DrawWoodPanel` | `SoulUIWoodPanel.cs:33` | 两套木剑口径：`hostedMask`（`:41`）与 `CombatWood`（`:42`） |
 | `SoulInput.Capture/MaskBackground/Begin/End/Restore` | `SoulInput.cs:20` / `:41` / `:48` / `:54` / `:61` | 点击隔离时序 |
+| `SoulUIDecor` 装饰层 | `SoulUIDecor.cs` / `Assets/UI/Decor/*.png`（6 张：`Crest`/`Corner`/`Divider`/`Constellation`/`Blade`/`SoulCrestV2`） | **纯绘制装饰层，不改布局与命中框**（`internal static class`，非 `SoulUI` partial）：加载并绘制 5 张硬边像素装饰元件（生图模型同名替换产出、有限色板、最近邻缩放，`SoulUIDecor.cs` 代码零改动；标题栏剑徽、页脚分隔纹、页面背景织纹、武器页淡剑水印；旧角饰暂不绘制）；归属 §14 UI 层，依赖 `SoulUIStyle.cs`（`DrawChrome`/`DrawPageSurface` 及其 DomainMode 分支等装饰绘制调用点）与 `VfxIsolation.cs`（独立总闸 `UIDecor`，不进 `Branches` 数组）；服务端 `Main.dedServ` 早退、贴图加载失败静默跳过 |
+| 本地生成的华丽装饰候选 | `SoulUIDecor.DrawOrnateFrame` / `DrawActionPlate` / `DrawSlotPlate`、`Assets/UI/Decor/Ornate*.png` | 面板边角、平铺边条、动作按钮和主攻剑位底座；候选未经用户美术确认，不改变交互几何 |
+| `SoulUIPixel` 像素风层 | `SoulUIPixel.cs:11` | **界面像素风唯一规则来源**（`internal static class`，非 `SoulUI` partial）：纯绘制规则，不改布局/命中框/文字。7 类成员 `Active`(`:14`，`VfxIsolation.PixelUI && !Main.dedServ`)、`Sampler`(`:17`，PointClamp 最近邻)、`Quant`(`:21`，RGB 量化到 8 的倍数台阶、Alpha 保留)、`Snap`(`:35`/`:38`)、`SnapScale`(`:42`，字号量化)、`SteppedBox`(`:51`，阶梯切角)、`SteppedGlow`(`:85`)/`SteppedVeil`(`:104`，硬边 4 档渐变纹理数据)；总闸 `VfxIsolation.PixelUI`（`VfxIsolation.cs:43`，独立开关，不进 `Branches`、不参与 `SetAll`）；**中文文字未点阵化**（仓库无点阵字体资源、布局全耦合 `FontAssets.MouseText.Value.MeasureString`），文字只做整数对齐，保留原字号；服务端不加载图形资产；成员行号随实现版本漂移，按符号名 grep 定位为准 |
 
 **关键数据流**：`Toggle` → `ModifyInterfaceLayers` 插层 → `PostUpdateInput` 里 `SoulInput.Capture` 屏蔽世界输入 → `Draw()` → `SoulInput.BeginSoulLayer` → 页面读 `soul.*` 只读数据 → 点击 → `TrySwapHost` → `SyncInventory` + `Sync` → `EndSoulLayer` → `RestoreAfterInterface`。
 
@@ -542,6 +545,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | `PartValue(string)` | `VfxIsolation.cs:141` | **全代码库零调用** |
 | `GlassParts[7]` | `VfxIsolation.cs:226` 区块 | |
 | `ViscousSlash` 开关 | `VfxIsolation.cs:36` | 默认 false，**不在 61 项清单内** |
+| `UIDecor` 开关 | `VfxIsolation.cs:39` | 默认 true，`SoulUIDecor` 界面装饰层独立总闸（三个绘制方法各首行检查）；与 `ViscousSlash` 同类：不进 `Branches` 数组、不参与 `SetAll`、**不在 61 项清单内**，只能改字段关；装饰层职责见 §14 |
 | `VfxPartDebug.PostUpdateEverything` | `VfxPartDebug.cs:23` | F7/F8 移动、F9 切换、F10 全关 |
 | `VfxRenderState.DrawWithRestoredState` | `VfxRenderState.cs:9` | 保存/还原 Blend/Depth/Raster/Scissor + **0~2 号**纹理槽，进入置 Additive |
 | `SoulVisuals.PostDrawTiles` | `SoulVisuals.cs:54` | 世界层主入口；`CompositingReady` 时提前 return |
@@ -588,7 +592,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | 材质绑定（当前空） | `ZenithReborn/Assets/Vfx/Materials/SwordFlow/bindings.json` | `weapons: {}` |
 | 逆向写回（唯一） | `checks/import_material_export.py` | 材质实验室导出 → `--apply` 才写，写前备份到 `artifacts/material-import-backups` |
 
-**运行时代码里的贴图引用**只有两类：`Terraria/Images/*`（24 处，原版资源）与 `ZenithReborn/Assets/Vfx/**`。`SwordSpark.cs:10`、`SoulFlowParticles.cs:77` 还有 `PureCodeOnly → MagicPixel` 降级分支。
+**运行时代码里的贴图引用**分三类：`Terraria/Images/*`（原版资源）、`ZenithReborn/Assets/Vfx/**`（剑身与材质）、`ZenithReborn/Assets/UI/**`（`BossPortraits/` 动态肖像与 `Decor/` 界面装饰贴图，后者由 `SoulUIDecor.cs:15` 的 `Root` 前缀统一加载）。`SwordSpark.cs:10`、`SoulFlowParticles.cs:77` 还有 `PureCodeOnly → MagicPixel` 降级分支。
 
 ---
 

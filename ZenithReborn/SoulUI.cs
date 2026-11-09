@@ -124,10 +124,21 @@ public partial class SoulUI : ModSystem
                 return true;
             }, InterfaceScaleType.UI));
     }
-    private static void Box(Rectangle r, Color color) => Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, r, color);
+    private static void Box(Rectangle r, Color color)
+    {
+        // 像素模式：矩形四边吸附到整数像素、颜色量化到有限调色板；关闭时保持原样。
+        if(SoulUIPixel.Active)
+        {
+            r=new(SoulUIPixel.Snap(r.X),SoulUIPixel.Snap(r.Y),SoulUIPixel.Snap(r.Width),SoulUIPixel.Snap(r.Height));
+            color=SoulUIPixel.Quant(color);
+        }
+        Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value,r,color);
+    }
     private static void Text(string text, Vector2 at, Color color, float scale = .78f)
     {
         Color ink=color*(.35f+.65f*PageFade);
+        // 文字按布局计算的原字号绘制，避免字号与测量不一致而产生拥挤或截断。
+        if(SoulUIPixel.Active)at=SoulUIPixel.Snap(at);
         // 魂域已有稳定暗底，直接绘字保留细节；旧浮窗保留描边。
         if(DomainMode||page!=0&&page!=RecoveryPage)
             Main.spriteBatch.DrawString(FontAssets.MouseText.Value,text,at,ink,0,Vector2.Zero,scale,SpriteEffects.None,0);
@@ -374,7 +385,7 @@ public partial class SoulUI : ModSystem
         Vector2 tl=Vector2.Transform(body.Location.ToVector2(),Main.UIScaleMatrix);
         Vector2 br=Vector2.Transform(new Vector2(body.Right,body.Bottom),Main.UIScaleMatrix);
         device.ScissorRectangle=Rectangle.Intersect(device.Viewport.Bounds,new Rectangle((int)tl.X,(int)tl.Y,(int)Math.Ceiling(br.X-tl.X),(int)Math.Ceiling(br.Y-tl.Y)));
-        Main.spriteBatch.Begin(SpriteSortMode.Deferred,BlendState.AlphaBlend,Main.DefaultSamplerState,DepthStencilState.None,clipState,null,Main.UIScaleMatrix);
+        Main.spriteBatch.Begin(SpriteSortMode.Deferred,BlendState.AlphaBlend,SoulUIPixel.Sampler,DepthStencilState.None,clipState,null,Main.UIScaleMatrix);
         try
         {
             DrawPageSurface(body);
@@ -385,7 +396,7 @@ public partial class SoulUI : ModSystem
         finally
         {
             Main.spriteBatch.End(); device.ScissorRectangle=oldScissor;
-            Main.spriteBatch.Begin(SpriteSortMode.Deferred,BlendState.AlphaBlend,Main.DefaultSamplerState,DepthStencilState.None,oldRasterizer,null,Main.UIScaleMatrix);
+            Main.spriteBatch.Begin(SpriteSortMode.Deferred,BlendState.AlphaBlend,SoulUIPixel.Sampler,DepthStencilState.None,oldRasterizer,null,Main.UIScaleMatrix);
         }
         scroll=Math.Clamp(scroll,0,Math.Max(0,contentHeight-body.Height));
         if(contentHeight>body.Height)

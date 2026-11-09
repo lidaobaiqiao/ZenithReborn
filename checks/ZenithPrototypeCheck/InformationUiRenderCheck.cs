@@ -113,7 +113,7 @@ public class InformationUiRenderCheck : ModSystem
             bool scopeSwitched=!SoulUI.ActiveTraitsOnly;
             Render("category-click",SoulUI.TraitsPage,activeOnly:false,click:new Point(450,158));
             bool filterClicked=SoulUI.TraitCategoryFilter==2;
-            Render("row-click",SoulUI.TraitsPage,activeOnly:false,filter:2,click:new Point(110,285));
+            Render("row-click",SoulUI.TraitsPage,activeOnly:false,filter:2,click:new Point(110,310));
             bool rowSelected=SoulUI.SelectedTraitKey=="ore-tier-2";
             Render("growth-tab-click",2,click:new Point(330,197));
             bool growthSwitched=(int)typeof(SoulUI).GetField("memoryTab",Hidden).GetValue(null)==1;
