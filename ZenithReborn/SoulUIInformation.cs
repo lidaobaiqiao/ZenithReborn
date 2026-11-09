@@ -70,7 +70,10 @@ public partial class SoulUI
         if(height<=bounds.Height)return;
         int track=Math.Max(1,bounds.Height-12),size=Math.Min(track,Math.Max(18,track*bounds.Height/height));
         int y=bounds.Y+6+(track-size)*offset/Math.Max(1,height-bounds.Height);
-        Box(new(bounds.Right-3,y,2,size),tint*.5f);
+        if(SoulUIPixel.Active&&SoulUIPixel.Sprite("Progress")!=null)
+            CmpScrollThumb(new(bounds.Right-3,y,2,size),tint*.5f);
+        else
+            Box(new(bounds.Right-3,y,2,size),tint*.5f);
     }
     private static void InfoSurface(Rectangle r,Color accent,float hover=0)
     {
@@ -161,8 +164,49 @@ public partial class SoulUI
                 Text(SoulUIPages.Name(i),new(r.X+34,r.Center.Y-9),selectedPage?InfoWhite:Muted,scale);
             }
             else Glyph(PageGlyph(i),r.Center.ToVector2(),19,color*(.5f+motion*.5f));
-            if(selectedPage)Line(new(r.X+12,r.Bottom-1),new(r.Right-12,r.Bottom-1),color*.8f,1.6f);
+            if(selectedPage)
+            {
+                if(SoulUIPixel.Active&&SoulUIPixel.Sprite("Tab")!=null)
+                    CmpTabStrip(new(r.X+12,r.Bottom-1,r.Width-24,2),color*.8f);
+                else
+                    Line(new(r.X+12,r.Bottom-1),new(r.Right-12,r.Bottom-1),color*.8f,1.6f);
+            }
             if(hover){Main.HoverItem=new Item();Main.hoverItemName=SoulUIPages.Name(i);}
         }
+    }
+
+    // ===== T3c · 组件级细元件贴图化辅助（private static，仅本文件族共享，不进共享类 public API）=====
+    // 每个替换点都先判 SoulUIPixel.Active && 贴图 != null，缺图/关闸时由调用点原样回退 Box/Line。
+    // 只换绘制方式：坐标、尺寸、命中框、文字、交互、颜色状态表达式全部保持原样。
+    // tint 取 Color.White * 原色 Alpha：贴图自身配色统一呈现，选中/悬停/锁定的不透明度差异保留。
+
+    // 横向 2~3px 状态条：取 Tab.png 顶部高光带做三切片横向拉伸，填进原 Box 矩形。
+    private static void CmpTabStrip(Rectangle r, Color color)
+    {
+        Texture2D tex = SoulUIPixel.Sprite("Tab");   // 调用点已判 Active 且非空
+        if (tex == null) return;
+        int band = Math.Min(4, tex.Height);
+        int edge = Math.Max(1, Math.Min(8, tex.Width / 3));
+        int dstMid = r.Width - 2 * edge, srcMid = tex.Width - 2 * edge;
+        Color tint = Color.White * (color.A / 255f);
+        if (dstMid <= 0 || srcMid <= 0)
+            Main.spriteBatch.Draw(tex, r, new Rectangle(0, 0, tex.Width, band), tint);
+        else
+        {
+            Main.spriteBatch.Draw(tex, new Rectangle(r.X, r.Y, edge, r.Height),
+                new Rectangle(0, 0, edge, band), tint);
+            Main.spriteBatch.Draw(tex, new Rectangle(r.X + edge, r.Y, dstMid, r.Height),
+                new Rectangle(edge, 0, srcMid, band), tint);
+            Main.spriteBatch.Draw(tex, new Rectangle(r.Right - edge, r.Y, edge, r.Height),
+                new Rectangle(tex.Width - edge, 0, edge, band), tint);
+        }
+    }
+
+    // 滚动条拇指：Progress.png 九宫格；宽仅 2px 时 NinePatch 自动退化为整图拉伸。
+    private static void CmpScrollThumb(Rectangle r, Color color)
+    {
+        Texture2D tex = SoulUIPixel.Sprite("Progress");
+        if (tex == null) return;
+        SoulUIPixel.NinePatch(tex, r, 6, Color.White * (color.A / 255f));
     }
 }

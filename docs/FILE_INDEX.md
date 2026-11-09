@@ -4,9 +4,9 @@
 
 ```text
 生成命令 : python checks/build_file_index.py      （配套审计：python checks/map_audit.py）
-生成时间 : 2026-11-09 12:40:46
+生成时间 : 2026-11-09 13:34:44
 数据来源 : docs/archive/codebase-map-survey-2026-11-03/ 下 9 份分组调查报告（A~I）的六列索引表
-索引条目 : 797 条（去重合并 4 次重复出现；报告未覆盖的人工补写 84 条）
+索引条目 : 807 条（去重合并 4 次重复出现；报告未覆盖的人工补写 94 条）
 覆盖口径 : 仓库内全部自有文件，与 checks/map_audit.py 的分母一致
 排除目录 : artifacts/  bin/  obj/  */__pycache__/  *.pyc  *-profile/  *-playtest/  .git/  编辑器配置目录
 整体记录 : VfxLibrary/（11756 个原版素材，按第六节单独核对）
@@ -232,8 +232,18 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/Assets/UI/Pixel/Backdrop.png` | PNG 贴图 | UI 面板主体资产 | 32×32 可平铺深色像素颗粒；大面板内芯与整页底层均由 TileFill 平铺 | SoulUIPixel.Backdrop、SoulUIStyle.RoundedBox / DrawPageSurface | 人工补写 |
 | `ZenithReborn/Assets/UI/Pixel/Emblem.png` | PNG 贴图 | UI 旧候选资产 | 保留的剑徽候选，当前生产绘制路径未使用（标题栏读取 SoulCrestV2） | SoulUIPixel.Emblem | 人工补写 |
 | `ZenithReborn/Assets/UI/Pixel/Footer.png` | PNG 贴图 | UI 面板主体资产 | 页脚装饰横条，StretchH 横向三切片后叠细分隔纹 | SoulUIPixel.FooterBar、SoulUIDecor.DrawFooterRule | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Frame.png` | PNG 贴图 | UI 像素贴图资产 | 48×48 九宫格通用方框贴图，替代中小面板 SteppedBox 逐行矩形 | SoulUIPixel.Frame、SoulUIStyle.RoundedBox、SoulUI.Box / Border | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Glow.png` | PNG 贴图 | UI 像素贴图资产 | 64×64 灰度径向硬台阶光晕贴图（RGB=A），替代运行时 SetData 生成 | SoulUIPixel.GlowSprite、SoulUIEffects.EnsureEffects / Glow | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Glyphs.png` | PNG 贴图 | UI 像素贴图资产 | 96×96 的 4×4 图标图集贴图，每格 24×24，按 SoulGlyph 枚举顺序，替代 Glyph 矢量绘制 | SoulUIPixel.GlyphAtlas、SoulUIGlyphs.Glyph | 人工补写 |
 | `ZenithReborn/Assets/UI/Pixel/Header.png` | PNG 贴图 | UI 面板主体资产 | 浮窗标题栏像素横条，StretchH 横向三切片 | SoulUIPixel.HeaderBar | 人工补写 |
 | `ZenithReborn/Assets/UI/Pixel/Panel.png` | PNG 贴图 | UI 面板主体资产 | 完整双层边框像素面板；大面板由 NinePatchScaled 九宫格铺满（源切角 8px 放大到屏幕 24px），贴图成为界面主体而非细边装饰 | SoulUIPixel.Panel、SoulUIStyle.RoundedBox | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Plate.png` | PNG 贴图 | UI 像素贴图资产 | 32×32 无缝深底纹理贴图，替代大块 Box 纯色填充 | SoulUIPixel.Plate、SoulUI.Box、SoulUIStyle.RoundedBox | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Progress.png` | PNG 贴图 | UI 像素贴图资产 | 32×16 九宫格条贴图，替代状态条 / 进度条 | SoulUIPixel.ProgressBar | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Ring.png` | PNG 贴图 | UI 像素贴图资产 | 256×256 透明环带贴图，替代整圆 Arc 分段折线 | SoulUIPixel.RingSprite、SoulUIEffects.Arc | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Rule.png` | PNG 贴图 | UI 像素贴图资产 | 16×4 水平细线贴图，替代长 Line / Border 细线 | SoulUIPixel.Rule、SoulUIEffects.Line、SoulUI.Border | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Shard.png` | PNG 贴图 | UI 像素贴图资产 | 36×52 碎晶图标贴图，替代运行时多边形填充 | SoulUIPixel.ShardSprite | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Tab.png` | PNG 贴图 | UI 像素贴图资产 | 64×24 页签底板贴图，替代选中下划线 / 页签底 | SoulUIPixel.TabPlate、SoulUIEffects.DrawNavigation | 人工补写 |
+| `ZenithReborn/Assets/UI/Pixel/Veil.png` | PNG 贴图 | UI 像素贴图资产 | 128×128 灰度圆形遮罩贴图（RGB=A），替代 EnsureVeil 的 SetData | SoulUIPixel.VeilSprite、SoulUIStyle.EnsureVeil、SoulUIEffects.EnsureEffects | 人工补写 |
 | `ZenithReborn/Assets/Vfx/Materials/SwordFlow/BrushDefault.png` | PNG | 资产 | PBR/噪声/色场贴图（含 `*_candidate`） | `SurfaceMaterialRenderer.LoadInputs` | 部分待核实（`bindings.json` 为空，当前无一被引用） |
 | `ZenithReborn/Assets/Vfx/Materials/SwordFlow/ColorField.png` | PNG | 资产 | PBR/噪声/色场贴图（含 `*_candidate`） | `SurfaceMaterialRenderer.LoadInputs` | 部分待核实（`bindings.json` 为空，当前无一被引用） |
 | `ZenithReborn/Assets/Vfx/Materials/SwordFlow/EmissionMap.png` | PNG | 资产 | PBR/噪声/色场贴图（含 `*_candidate`） | `SurfaceMaterialRenderer.LoadInputs` | 部分待核实（`bindings.json` 为空，当前无一被引用） |
@@ -275,7 +285,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/ZenithReborn.csproj` | 构建配置 | 配置 | net8.0 / LangVersion12 / `BuildMod=false` / 引 Luminance | 构建 | 已验证 |
 | `ZenithReborn/build.txt` | 构建配置 | 配置 | `buildIgnore = bin/*, obj/*, *.csproj, Assets/Effects/*.fxh` | 打包 | 已验证 |
 | `ZenithReborn/description.txt` | tModLoader 模组描述 | 工程元数据 | 模组列表里显示的描述文本，随版本手写更新（当前停在 0.3.112 的玻璃材质说明，落后于 build.txt 的 0.3.131） | ZenithReborn/build.txt（版本号在此）、README.md | 人工补写 |
-| (合计) | 96 条 |  |  |  |  |
+| (合计) | 106 条 |  |  |  |  |
 
 ---
 
@@ -708,7 +718,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `docs/archive/验证记录-v0.3.11.md` | 历史归档 | 验证 | 0.3.11 的编译/夹具证据清单（零警告、生产与检查项目） | checks/ | 已扫描 |
 | `docs/六祝福-机制定稿与御剑爆发.md` | 设计定稿 | 战斗/祝福 | 六祝福机制表 + 御剑蓄条爆发定稿 | SoulCurses.cs, SoulBlessings.cs, BlessingCamera.cs | 已验证 |
 | `docs/剑灵衍生弹幕视线修复-开发记录.md` | Markdown 开发记录（候选） | 版本记录 / 剑灵 | 剑灵代理发射原版 933 衍生剑气的视线判定修复记录：LivingChannelProjectile 拆分 Origin/Proxy 身份、伤害回调期间建立可嵌套来源上下文、CanHitWithMeleeWeapon 检查时临时切到代理；文档自述为开发候选，未打包安装、未经自然游玩验收 | ZenithReborn/LivingChannelProjectile.cs、checks/ZenithPrototypeCheck/LivingChildSightCheck.cs | 人工补写 |
-| `docs/剑魂UI贴图制作与替换手册.md` | Markdown 文档 | UI 资产文档 | UI 贴图职责、尺寸、替换、生成和验证步骤 | SoulUIDecor.cs、tools/ui_texture_tiles.py | 人工补写 |
+| `docs/剑魂UI贴图制作与替换手册.md` | Markdown 文档 | UI 资产文档 | UI 贴图职责、尺寸、替换、生成和验证步骤，以及统一风格规格（16 色调色板 / 2×2 硬像素 / 二值 alpha / 无抗锯齿无渐变）与资产族切片约束的单一真源 | SoulUIDecor.cs、tools/ui_texture_tiles.py | 人工补写 |
 | `docs/协作开发指南.md` | Markdown 流程文档 | 协作与上手 | 两人及以上共写时的同步流程：权限开放方式、首次上手、分支 + PR 节奏、冲突高发点与处理、不可提交清单、换行符与证据分级约定 | CODEBUDDY.md、checks/dev_setup.ps1、.gitignore | 人工补写 |
 | `docs/原版天顶飞剑源码.md` | 参考表 | 参考资料 | Projectile 933 FinalFractal 反编译摘录与复现命令 | SoulBlade.cs | 已验证 |
 | `docs/战斗乘区总表与减益覆盖审计.md` | 参考表 | 战斗设计 | 12 大类 61 维度乘区目录 + 减益覆盖审计 | SoulCombat.cs, SoulTraits.cs | 部分待核实 |

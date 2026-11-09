@@ -66,7 +66,11 @@ public partial class SoulUI : ModSystem
         editing = null; HoveredSlotRequirement = ""; SoulInput.Reset(); ResetWindowPosition();ResetInformation();ResetArmory();
         clipState?.Dispose(); clipState = null;
         glowTexture?.Dispose(); glowTexture=null; shardTexture?.Dispose(); shardTexture=null;
-        veilTexture?.Dispose(); veilTexture=null;
+        // 这三处都是 tML 托管资产的引用，只清空引用，绝不 Dispose。
+        glowSkin=null; shardSkin=null;
+        // veilTexture 若复用 tML 托管的 VeilSprite 贴图则不可手动释放，否则缓存里会留下已释放纹理。
+        if(!veilIsSkin) veilTexture?.Dispose();
+        veilTexture=null; veilIsSkin=false;
     }
     public override void OnWorldUnload()
     {
@@ -131,6 +135,14 @@ public partial class SoulUI : ModSystem
         {
             r=new(SoulUIPixel.Snap(r.X),SoulUIPixel.Snap(r.Y),SoulUIPixel.Snap(r.Width),SoulUIPixel.Snap(r.Height));
             color=SoulUIPixel.Quant(color);
+            // 大矩形改用平铺像素纹理作为底板主体，scale 固定 4 避免每帧几百次 Draw；
+            // 细条 / 1px 线 / 小方块以及缺图时，仍走原 MagicPixel 纯色填充。
+            Texture2D plate=SoulUIPixel.Plate;
+            if(plate!=null && r.Width>=64 && r.Height>=32)
+            {
+                SoulUIPixel.TileFill(plate,r,SoulUIPixel.SkinTint(color),4);
+                return;
+            }
         }
         Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value,r,color);
     }
@@ -146,7 +158,20 @@ public partial class SoulUI : ModSystem
     }
     private static void Border(Rectangle r, Color color)
     {
-        Box(new(r.X,r.Y,r.Width,1),color); Box(new(r.X,r.Bottom-1,r.Width,1),color);
+        // 像素模式且细线贴图存在时，上/下两条水平边改用统一 Rule 贴图（三段拉伸保留两端阶梯收尾），
+        // 目标仍为 1px 高、位置不变；竖直边旋转 90° 会破坏 1px 定位，按约定保留原 Box。
+        // 缺图 / 关闸时四条边全部退回原 Box 逻辑。
+        Texture2D rule=SoulUIPixel.Active?SoulUIPixel.Rule:null;
+        if(rule!=null)
+        {
+            Color tint=SoulUIPixel.SkinTint(color);
+            SoulUIPixel.StretchH(rule,new(r.X,r.Y,r.Width,1),2,tint);
+            SoulUIPixel.StretchH(rule,new(r.X,r.Bottom-1,r.Width,1),2,tint);
+        }
+        else
+        {
+            Box(new(r.X,r.Y,r.Width,1),color); Box(new(r.X,r.Bottom-1,r.Width,1),color);
+        }
         Box(new(r.X,r.Y,1,r.Height),color); Box(new(r.Right-1,r.Y,1,r.Height),color);
     }
     // 界面层已经把屏幕和鼠标转换为界面单位，布局和命中不能再次应用缩放。
@@ -401,9 +426,16 @@ public partial class SoulUI : ModSystem
         scroll=Math.Clamp(scroll,0,Math.Max(0,contentHeight-body.Height));
         if(contentHeight>body.Height)
         {
-            var track=new Rectangle(panel.Right-12,body.Y+8,2,Math.Max(1,body.Height-16)); Box(track,Color.White*.055f);
+            var track=new Rectangle(panel.Right-12,body.Y+8,2,Math.Max(1,body.Height-16));
+            // 主滚动条与信息页统一：轨道铺 Plate 像素织纹、拇指走 Progress 九宫格贴图；
+            // 缺图/关闸时逐条退回原 Box，保持 2px 宽与位置不变。
+            Texture2D plate=SoulUIPixel.Active?SoulUIPixel.Plate:null;
+            if(plate!=null)SoulUIPixel.TileFill(plate,track,Color.White*.055f,4);
+            else Box(track,Color.White*.055f);
             int h=Math.Max(20,track.Height*body.Height/contentHeight);
-            Box(new(track.X,track.Y+(track.Height-h)*scroll/Math.Max(1,contentHeight-body.Height),2,h),Accent*.5f);
+            var thumb=new Rectangle(track.X,track.Y+(track.Height-h)*scroll/Math.Max(1,contentHeight-body.Height),2,h);
+            if(SoulUIPixel.Active&&SoulUIPixel.Sprite("Progress")!=null)CmpScrollThumb(thumb,Accent*.5f);
+            else Box(thumb,Accent*.5f);
         }
         int fy=panel.Bottom-47;
 

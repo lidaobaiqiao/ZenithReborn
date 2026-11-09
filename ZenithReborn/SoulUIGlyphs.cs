@@ -1,4 +1,6 @@
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Terraria;
 
 namespace ZenithReborn;
 
@@ -11,6 +13,25 @@ public partial class SoulUI
     private static void Glyph(SoulGlyph kind,Vector2 at,float size,Color color)
     {
         bool active=SoulUIPixel.Active;
+        // 像素风总闸开启且 Glyphs.png(96×96，4×4 每格 24×24) 就绪时，用一次图集绘制替代矢量描线；
+        // 缺图 / 关闸一律回退到下方完整保留的 switch 矢量代码。
+        Texture2D atlas=active?SoulUIPixel.Sprite("Glyphs"):null;
+        if(atlas!=null)
+        {
+            Vector2 p=SoulUIPixel.Snap(at);
+            float s=MathF.Max(8f,MathF.Round(size));
+            int idx=(int)kind;   // 严格按 SoulGlyph 枚举顺序，源矩形 = (idx%4*24, idx/4*24, 24, 24)
+            Rectangle src=new(idx%4*24,idx/4*24,24,24);
+            int d=(int)s;        // 原 k=size/24、图形范围 -12..12，故边长 size 恰好对应 24 格宽
+            Rectangle dest=new((int)MathF.Round(p.X-s*.5f),(int)MathF.Round(p.Y-s*.5f),d,d);
+            // 图集为单色剪影：tint 用归一化原色相上色、保留原 alpha(淡入/呼吸语义)，
+            // 绝不一律纯白，保证选中/锁定/不同页面颜色差异仍可见。
+            float cr=color.R,cg=color.G,cb=color.B;
+            float m=MathF.Max(cr,MathF.Max(cg,cb)),a=color.A/255f;
+            Color tint=m>0f?new Color(cr/m,cg/m,cb/m,a):new Color(1f,1f,1f,a);
+            Main.spriteBatch.Draw(atlas,dest,src,tint);
+            return;
+        }
         if(active)
         {
             color=SoulUIPixel.Quant(color);

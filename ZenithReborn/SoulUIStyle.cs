@@ -7,6 +7,9 @@ namespace ZenithReborn;
 public partial class SoulUI
 {
     private static Texture2D veilTexture;
+    // 记录 veilTexture 是否指向 tML 托管的贴图资产（EnsureVeil 复用 VeilSprite 时为 true）。
+    // 外部资产由 tML 负责释放，Unload 不得手动 Dispose，否则缓存里会留下已释放的纹理。
+    private static bool veilIsSkin;
     private static readonly Color Champagne=new(206,187,143);
 
     // 圆角始终使用界面单位；这里只画半透明表面，不进行屏幕模糊。
@@ -33,12 +36,11 @@ public partial class SoulUI
                 // d. 大面板由贴图构成主体，绘制完毕直接返回。
                 return;
             }
-            // 中等面板 / 小元件（以及 Panel 缺失时降级的大面板）：沿用原有阶梯切角逻辑。
-            // framed 决定是否加一圈阶梯硬描边；角饰仅在面板够大且不透明时叠加。
-            int corner=SoulUIPixel.CornerFor(r);
+            // 中等面板 / 小元件（以及 Panel 缺失时降级的大面板）：改用统一方框贴图。
+            // FrameBox 缺图/关闸时自行回退到原有阶梯切角逻辑；framed 只影响回退时是否描边。
             bool framed=r.Width>=160 && r.Height>=60;
             Color edge=SoulUIPixel.Quant(Champagne*.22f);
-            SoulUIPixel.SteppedBox(r,SoulUIPixel.Quant(color),corner,framed?edge:null);
+            SoulUIPixel.FrameBox(r,color,framed?edge:null);
             if(color.A>=180)SoulUIDecor.DrawOrnateFrame(r);
             return;
         }
@@ -60,6 +62,10 @@ public partial class SoulUI
         Color[] pixels;
         if(SoulUIPixel.Active)
         {
+            // 优先复用统一圆形遮罩贴图（RGB=A 灰度，同为 128×128，乘色语义不变）。
+            // 缺图时回退原来的硬边程序生成；贴图资产由 tML 托管，标记后 Unload 不手动释放。
+            Texture2D skin=SoulUIPixel.VeilSprite;
+            if(skin!=null){veilTexture=skin;veilIsSkin=true;return;}
             pixels=SoulUIPixel.SteppedVeil(size);
         }
         else

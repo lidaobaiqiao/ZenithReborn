@@ -47,6 +47,48 @@ internal static class SoulUIPixel
     // 可平铺的像素背景纹理（深色颗粒，用于面板内芯，取代纯色填充）。
     public static Texture2D Backdrop => Sprite("Backdrop");
 
+    // 统一像素元件贴图入口（缺图时 Sprite 返回 null，调用方判空后回退程序化绘制）。
+    // 贴图决定色板；原 color 只决定明度与 alpha，详见 SkinTint。
+    public static Texture2D Frame => Sprite("Frame");
+    public static Texture2D Plate => Sprite("Plate");
+    public static Texture2D Rule => Sprite("Rule");
+    public static Texture2D VeilSprite => Sprite("Veil");
+    public static Texture2D GlowSprite => Sprite("Glow");
+    public static Texture2D ShardSprite => Sprite("Shard");
+    public static Texture2D GlyphAtlas => Sprite("Glyphs");
+    public static Texture2D ProgressBar => Sprite("Progress");
+    public static Texture2D TabPlate => Sprite("Tab");
+    public static Texture2D RingSprite => Sprite("Ring");
+
+    // 贴图决定色板，原 color 只决定明度与 alpha：
+    // 暗色/中性色（Quant 后 max(R,G,B)<=180）→ 纯白 tint，仅保留原 alpha；
+    // 高饱和亮色（Quant 后 max(R,G,B)>180）→ Quant(c) 归一化 RGB 作为 tint，A 用原 alpha。
+    // 总闸关闭时原样返回，保证调用点关闸即回到原行为。
+    public static Color SkinTint(Color c)
+    {
+        if (!Active) return c;
+        Color q = Quant(c);
+        int max = Math.Max((int)q.R, Math.Max((int)q.G, (int)q.B));
+        float a = c.A / 255f;
+        if (max > 180)
+            return new Color(q.R / 255f, q.G / 255f, q.B / 255f, a);
+        return new Color(1f, 1f, 1f, a);
+    }
+
+    // 九宫格方框贴图绘制：Frame 自带边框，edge 非空时也不再叠加程序化阶梯描边。
+    // Frame 为空或总闸关闭时，严格回退到原有 SteppedBox(r, color, CornerFor(r), edge)。
+    public static void FrameBox(Rectangle r, Color color, Color? edge = null)
+    {
+        Texture2D frame = Frame;
+        if (!Active || frame == null)
+        {
+            SteppedBox(r, color, CornerFor(r), edge);
+            return;
+        }
+        int dstBorder = Math.Clamp(Math.Min(r.Width, r.Height) / 6, 6, 16);
+        NinePatchScaled(frame, r, 8, dstBorder, SkinTint(color));
+    }
+
     // 九宫格绘制：四角原样、四边单向拉伸、中心双向拉伸，源与目标共用同一边框宽度。
     // 需要粗颗粒像素时改用 NinePatchScaled，让源图的边框被放大绘制。
     public static void NinePatch(Texture2D tex, Rectangle dest, int border, Color tint)

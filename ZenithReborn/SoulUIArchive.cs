@@ -46,7 +46,10 @@ public partial class SoulUI
         if(InfoAction(activeMode,"当前生效",activeTraitsOnly?accent:InfoQuiet,true,SoulGlyph.Check))SelectTraitScope(true);
         if(InfoAction(allMode,"全部特性",!activeTraitsOnly?accent:InfoQuiet,true,SoulGlyph.Book))SelectTraitScope(false);
         var chosenMode=activeTraitsOnly?activeMode:allMode;
-        Box(new(chosenMode.X+12,chosenMode.Bottom-1,chosenMode.Width-24,2),accent*.8f);
+        if(SoulUIPixel.Active&&SoulUIPixel.Sprite("Tab")!=null)
+            CmpTabStrip(new(chosenMode.X+12,chosenMode.Bottom-1,chosenMode.Width-24,2),accent*.8f);
+        else
+            Box(new(chosenMode.X+12,chosenMode.Bottom-1,chosenMode.Width-24,2),accent*.8f);
         if(!inline)y+=46;
         int filterWidth=Math.Min(840,Math.Max(20,b.Width-28)),columns=Math.Clamp(filterWidth/132,2,5),step=filterWidth/columns;
         for(int i=0;i<8;i++)
@@ -56,7 +59,13 @@ public partial class SoulUI
             string label=(i==0?"全部":SoulTraits.CategoryName((TraitCategory)(i-1)))+" "+count;
             var r=new Rectangle(b.X+14+i%columns*step,y+i/columns*38,step-8,30);
             if(InfoAction(r,label,catalogFilter==i?accent:InfoQuiet,true,i==0?SoulGlyph.Book:CategoryGlyph((TraitCategory)(i-1))))SelectTraitCategory(i);
-            if(catalogFilter==i)Box(new(r.X+12,r.Bottom-1,Math.Max(1,r.Width-24),2),accent*.8f);
+            if(catalogFilter==i)
+            {
+                if(SoulUIPixel.Active&&SoulUIPixel.Sprite("Tab")!=null)
+                    CmpTabStrip(new(r.X+12,r.Bottom-1,Math.Max(1,r.Width-24),2),accent*.8f);
+                else
+                    Box(new(r.X+12,r.Bottom-1,Math.Max(1,r.Width-24),2),accent*.8f);
+            }
         }
         y+=((7+columns-1)/columns)*38+10;
         var panes=SoulInfoLayout.MasterDetail(new(b.X+14,y,b.Width-28,Math.Max(1,b.Bottom-y-12)));

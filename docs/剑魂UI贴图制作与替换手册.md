@@ -13,6 +13,18 @@
 - 绘制基元、三切片函数与采样规则：`ZenithReborn/SoulUIPixel.cs`。开关 `VfxIsolation.UIDecor` 和 `VfxIsolation.PixelUI` 当前默认打开。
 - 素材加载失败时会缓存空值并跳过装饰；替换文件后需重新打包并重启测试客户端，不能只在运行中覆盖 PNG 就判断替换结果。
 
+## 统一风格规格（2026-11-09 起，本手册为单一真源）
+
+本次对全部 UI 贴图（`Decor/` 装饰元件与 `Pixel/` 面板织纹）做统一风格重制，并在 `ZenithReborn/Assets/UI/Pixel/` 新增 10 张共享元件贴图。所有 UI 贴图必须同时满足：
+
+- **16 色调色板**（RGB，不允许第 17 色）：`VOID 8,13,20`；`NAVY0 11,17,26`；`NAVY1 20,32,51`；`NAVY2 30,49,71`；`STEEL 59,85,115`；`SLATE 106,134,163`；`GOLD0 92,74,44`；`GOLD1 143,116,64`；`GOLD2 206,187,143`；`GOLD3 240,223,174`；`CYAN0 28,95,116`；`CYAN1 49,150,173`；`CYAN2 116,224,244`；`CYAN3 182,244,255`；`WHITE 242,240,230`；`RED 217,95,95`。
+- **2×2 硬像素网格**：以 2×2 美术像素为最小绘制单位，硬边对齐。
+- **二值 alpha**：像素要么全不透明、要么全透明，无半透明过渡。**豁免（team-lead 裁决）**：`Glow.png` / `Veil.png` 是乘色遮罩（`RGB==A` 灰度台阶语义），不受「16 色调色板 / 二值 alpha」约束——灰度值同时写入 RGB 与 Alpha，靠档位形成硬台阶；若强行压成 16 色 + 二值硬边会退化成实心板。T5 / 复核口径请勿把这两张的非二值灰度台阶判为缺陷。
+- **1 美术像素 VOID 描边**：向形状**外扩**（膨胀）1 美术像素，新增像素设为 `VOID`（alpha 255）；**不替换形状最外圈原有的颜色**（不是把最外圈改画成 VOID）。
+- **无抗锯齿、无渐变**：不使用平滑/插值色，放大保持硬边。
+
+生成脚本位于仓库外 `C:/Users/15537/Documents/Codex/LocalPixelAI/workflows/ui_style_pass.py`（现有 19 张贴图风格统一）与 `ui_pixel_kit.py`（新元件套件生成）。**重制前后对比图以 `before_after.png`（19 行：左原图 / 右新图 + 文件名）为准**，配套 `stats.txt` 与 `原始备份/`（Decor 14 + Pixel 5 原图），均在两脚本 `OUT` / `OUT_PREVIEW` 常量指向的 `.../outputs/UI贴图统一/` 交付目录（当前完整路径 `C:/Users/15537/Documents/Codex/2026-11-07/referenced-chatgpt-conversation-this-is-an-2/outputs/UI贴图统一/`，以脚本常量为准）。同目录另有 `00_改造前_贴图联系表.png` / `01_统一后_贴图联系表.png` / `02_新套件放大检查.png` 三张中文命名联系表，以及 `kit_preview.png`（10 张新套件联系表：前 9 张 3×3 + 底部整行 `Ring.png` 大格），均由其他 agent 产出、用于肉眼验收，不是本手册所指的 `before_after.png` 对比图。脚本与对比图均不随模组打包，用于批量重制；下方「用本地工作流替换」的 ComfyUI 流程用于单件生图候选，两者用途不同。
+
 ## 正在使用的素材
 
 尺寸是文件的实际像素尺寸，不是屏幕显示尺寸。所有图片均为 PNG；透明区域以 PNG 的 alpha 为准。
@@ -29,6 +41,16 @@
 | `Decor/Divider.png` | 384×119 | 页脚或魂域分隔处的低透明度横纹，整图横向拉伸到目标宽度、高度 6 像素。若换成复杂图案，检查被压扁后的效果。 |
 | `Decor/Constellation.png` | 256×256 | 非配阵页面的低透明度背景纹，透明底。不能影响文字对比度。 |
 | `Decor/Blade.png` | 448×473 | 配阵页极淡的背景剑形水印，透明底。不得挡住剑位。 |
+| `Pixel/Frame.png` | 48×48 | 九宫格通用方框，替代中小面板 `SteppedBox` 逐行矩形；四角与四边切片固定、中心拉伸，中心区域透明不遮内容。 |
+| `Pixel/Plate.png` | 32×32 | 无缝深底纹理，经 `TileFill` 平铺替代大块 `Box` 纯色填充；四边必须无缝衔接。 |
+| `Pixel/Rule.png` | 16×4 | 水平细线，横向拉伸替代长 `Line` / `Border` 细线；拉伸方向不得出现接缝或变形。 |
+| `Pixel/Glow.png` | 64×64 | 灰度径向硬台阶光晕，`RGB=A`（灰度同时写入 RGB 与 Alpha），替代运行时 `SetData` 生成；整图缩放绘制。**豁免 16 色/二值 alpha**（乘色遮罩，见「统一风格规格」）。 |
+| `Pixel/Veil.png` | 128×128 | 灰度圆形遮罩，`RGB=A`，替代 `EnsureVeil` 的 `SetData`；整图缩放绘制。**豁免 16 色/二值 alpha**（乘色遮罩，见「统一风格规格」）。 |
+| `Pixel/Shard.png` | 36×52 | 碎晶图标，替代运行时多边形填充；主体外透明。 |
+| `Pixel/Glyphs.png` | 96×96 | 4×4 图标图集，每格 24×24，格顺序按 `SoulGlyph` 枚举；替代 `Glyph` 矢量绘制，格间不留缝。中性 `WHITE` 剪影 + `VOID` 描边，颜色完全由调用点 tint 决定——图集自带青/金双色时，乘香槟金或紫色 tint 后主线会偏绿发脏，故统一为中性剪影。 |
+| `Pixel/Progress.png` | 32×16 | 九宫格状态条 / 进度条；左右端固定、中段横向拉伸，按填充比例裁中段。 |
+| `Pixel/Tab.png` | 64×24 | 页签底板，替代选中下划线 / 页签底；按页签宽度横向缩放。 |
+| `Pixel/Ring.png` | 256×256 | 透明环带，替代整圆 `Arc` 分段折线；整图按角度旋转 / 缩放绘制，环外全透明。 |
 
 `DrawOrnateFrame` 当前只作用于宽至少 210、高至少 110 且背景 alpha 至少 180 的 `RoundedBox`；它可能覆盖多个信息页中的大面板，而不只是配阵页。角、边或宝石任一加载失败时，整个华丽边框跳过。窄屏仍需检查边框与标题、文字及裁剪边界的关系。
 
@@ -36,7 +58,7 @@
 
 - `Decor/OrnateTop.png`（22×20）和 `OrnateSide.png`（20×22）是 V2 镜像平铺纹理的原始裁片，保留以便重新制作；当前边框读取的是 `V2` 名称。
 - `Decor/Crest.png`、`Decor/Corner.png` 为旧装饰，当前 `DrawHeader` 读取 `SoulCrestV2`，不绘制旧角饰。
-- **上述「未使用」状态已于 2026-11-09 改变**：`Pixel/Panel.png` 现在是大面板主体（九宫格铺满），`Pixel/Backdrop.png` 是内芯与整页平铺织纹，`Pixel/Footer.png` 接入页脚，`Pixel/Header.png` 仍供浮窗标题读取。只有 `Pixel/Emblem.png` 仍是未启用的剑徽候选（标题栏实际读取 `Decor/SoulCrestV2.png`）。
+- **上述「未使用」状态已于 2026-11-09 改变，并在统一风格重制后进一步扩充**：`Pixel/Panel.png`（大面板九宫格铺满）、`Pixel/Backdrop.png`（内芯与整页平铺）、`Pixel/Footer.png`（页脚）、`Pixel/Header.png`（浮窗标题）均按统一风格规格重制并保留原职责；`Pixel/` 另新增 `Frame`/`Plate`/`Rule`/`Glow`/`Veil`/`Shard`/`Glyphs`/`Progress`/`Tab`/`Ring` 十张共享元件，全部进入生产绘制路径（详见上表）。**只有 `Pixel/Emblem.png` 仍是未启用的剑徽候选**（标题栏实际读取 `Decor/SoulCrestV2.png`）。
 - 在本机生成目录中，`codex-takeover/v4-panel_00001_.png` 是当前金属边框裁片的来源；`v6-button_00001_.png` 和 `v6-slot_00001_.png` 分别是按钮、剑位候选来源。它们是外部工作流输出，不随模组打包。之前的 `v4-ring`、`v5-ring` 剑阵圆环方案因杂乱或结构错误未启用。
 
 ## 用本地工作流替换
@@ -56,6 +78,8 @@
 
 ## 本轮范围与后续
 
-本轮把贴图从「细边装饰」升级为「界面主体」，保留全部面板内容与交互几何：`RoundedBox` 大面板走 `Panel` 九宫格铺满 + `Backdrop` 内芯平铺，`DrawPageSurface` 铺整页织纹，`SoulUIDecor` 提亮剑徽/按钮/槽位/边框并接入页脚横条。此前「只改进边条接缝」的范围已结束。
+本轮把贴图从「细边装饰」升级为「界面主体」，保留全部面板内容与交互几何：`RoundedBox` 大面板走 `Panel` 九宫格铺满 + `Backdrop` 内芯平铺，`DrawPageSurface` 铺整页织纹，`SoulUIDecor` 提亮剑徽/按钮/槽位/边框并接入页脚横条。此前「只改进边条接缝」的范围已结束。2026-11-09 起进一步按「统一风格规格」重制全部 UI 贴图并新增 10 张共享元件。
 
 已知边界，后续若要继续打磨：`Constellation.png` 与 `SoulCrestV2.png` 不透明占比只有约 0.01 / 0.05，素材本身近乎全透明，提亮代码透明度也补不回来，需要重做这两张 png；`Footer.png`、`OrnateAction.png`、`OrnateSlot.png` 全不透明，压到 16px 高或提亮后可能形成实心色带、压低白字对比，需在窄屏与不同分辨率下逐项看截图；`DrawOrnateFrame` 在旧浮窗信息页可能与 `Panel` 九宫格边框叠成双层。中文点阵化仍不可行（无字体资源、布局耦合 `MeasureString`）。
+
+**统一风格覆盖边界（明确不纳入）**：`ZenithReborn/Assets/UI/BossPortraits/` 是原版 Boss 立绘，刻意不纳入本次 UI 风格统一，保持原图；中文仍是原版动态字体，未点阵化；`VfxLibrary/` 与战斗特效（飞剑拖尾、星芒、滤镜等）仍未像素化，属于下一阶段范围。

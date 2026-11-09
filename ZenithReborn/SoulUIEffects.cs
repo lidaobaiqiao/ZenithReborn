@@ -9,6 +9,9 @@ namespace ZenithReborn;
 public partial class SoulUI
 {
     private static Texture2D glowTexture,shardTexture;
+    // 像素风贴图由 tML 资产系统托管，单独保存引用：绝不能赋给 glowTexture/shardTexture，
+    // 因为 SoulUI.Unload() 会 Dispose 那两个字段，释放托管资产会导致重进世界时拿到已释放纹理。
+    private static Texture2D glowSkin,shardSkin;
     private static int[] lastSlotType=Enumerable.Repeat(-1,17).ToArray();
     private static double[] slotChangedAt=new double[17];
     private static float[] slotLit=new float[17];
@@ -27,6 +30,14 @@ public partial class SoulUI
 
     private static void EnsureEffects()
     {
+        // 每次调用都刷新一次贴图引用（Sprite 自带缓存，开销可忽略），保证运行中切换总闸也能生效；
+        // 只存入 glowSkin/shardSkin（托管资产，不参与 Dispose）。
+        if(SoulUIPixel.Active)
+        {
+            glowSkin=SoulUIPixel.Sprite("Glow");
+            shardSkin=SoulUIPixel.Sprite("Shard");
+        }
+        // 程序纹理仍照常生成，作为缺图/关闸回退；绘制点优先取 skin，见 Glow / DrawNavigation。
         if(glowTexture!=null)return;
         var device=Main.graphics.GraphicsDevice;
         const int n=64;
@@ -76,24 +87,35 @@ public partial class SoulUI
             at=SoulUIPixel.Snap(at);
             radius=MathF.Max(1,MathF.Round(radius));
             color=SoulUIPixel.Quant(color);
-            Main.spriteBatch.Draw(glowTexture,at,null,color*amount,0,new(32),radius/32,SpriteEffects.None,0);
         }
-        else
-        {
-            Main.spriteBatch.Draw(glowTexture,at,null,color*amount,0,new(32),radius/32,SpriteEffects.None,0);
-        }
+        // 优先用统一 Glow.png(64×64，RGB=A 乘色语义)，缺图/关闸回退程序纹理(同为 64 网格)；
+        // origin 与缩放分母取实际半宽，等价于原 new(32)/radius/32，保证视觉半径不变。
+        Texture2D tex=(SoulUIPixel.Active && glowSkin!=null)?glowSkin:glowTexture;
+        float half=tex.Width*0.5f;
+        Main.spriteBatch.Draw(tex,at,null,color*amount,0,new Vector2(half),radius/half,SpriteEffects.None,0);
     }
     private static void Line(Vector2 a,Vector2 b,Color color,float width=1)
     {
         if(SoulUIPixel.Active)
         {
-            // 像素风：端点吸附整数像素、线宽取整（最小 1）、颜色过色板；
-            // 仍沿用同一个 1x1 MagicPixel 重载与源矩形。
+            // 像素风：端点吸附整数像素、线宽取整（最小 1）、颜色过色板。
             a=SoulUIPixel.Snap(a);
             b=SoulUIPixel.Snap(b);
             width=MathF.Max(1,MathF.Round(width));
             color=SoulUIPixel.Quant(color);
             Vector2 v=b-a;
+            // 长线段用 Rule.png(16×4) 贴图绘制：保持 rotation、origin(0,贴图半高) 与长度/线宽语义；
+            // X 缩放把 16px 拉伸到线长，Y 缩放按 线宽/贴图高 换算并设 0.25 下限，
+            // 保证 1px 细线不会被画成 4px 粗条(1/4=0.25，结果仍是 4*0.25=1px)。
+            var rule=SoulUIPixel.Sprite("Rule");
+            if(rule!=null && v.Length()>=24f)
+            {
+                // origin 的 y 必须落在贴图纵向中点（4px 高 → 2），沿用 1×1 时代的 .5f 会让长线整体上移。
+                Main.spriteBatch.Draw(rule,a,null,color,v.ToRotation(),new Vector2(0,rule.Height*0.5f),
+                    new Vector2(v.Length()/rule.Width,Math.Max(width/rule.Height,0.25f)),SpriteEffects.None,0);
+                return;
+            }
+            // 短线 / 缺图 / 关闸：一律回退原 1x1 MagicPixel 逻辑。
             Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value,a,new Rectangle(0,0,1,1),color,
                 v.ToRotation(),new(0,.5f),new Vector2(v.Length(),width),SpriteEffects.None,0);
         }
@@ -107,6 +129,26 @@ public partial class SoulUI
     }
     private static void Arc(Vector2 center,float radius,float start,float length,Color color,float width=1)
     {
+        // 整圆快速路径：像素风总闸开启、Ring.png 就绪且半径足够大时，用一次贴图绘制替代逐段折线。
+        // 半径 < 40 的小整圆(选中弧/扩散环)仍走折线，避免贴图缩得太小糊成实心；
+        // 非整圆、缺图、关闸一律回退下方原分段折线。
+        if(SoulUIPixel.Active && radius>=40f && Math.Abs(length-MathHelper.TwoPi)<0.01f)
+        {
+            var ring=SoulUIPixel.Sprite("Ring");
+            if(ring!=null)
+            {
+                // Ring.png 自带青/金/暗描边配色：tint 以白色为底(保留贴图本色、不压暗)，
+                // 混入归一化的原色相让不同强调色仍可区分，并用原 color 的低 alpha 控透明度，
+                // 避免整圈贴图被画成过亮的实心环。
+                float cr=color.R,cg=color.G,cb=color.B;
+                float m=MathF.Max(cr,MathF.Max(cg,cb)),a=color.A/255f;
+                float hr=m>0?cr/m:1f,hg=m>0?cg/m:1f,hb=m>0?cb/m:1f;
+                Color tint=new Color(0.7f+0.3f*hr,0.7f+0.3f*hg,0.7f+0.3f*hb,a);
+                // Ring.png 256×256，环形外半径~120：origin(128) 为贴图中心，缩放 radius/120 对齐目标半径。
+                Main.spriteBatch.Draw(ring,SoulUIPixel.Snap(center),null,tint,0f,new Vector2(128),radius/120f,SpriteEffects.None,0f);
+                return;
+            }
+        }
         // 分段公式保持不变，避免像素化后圆弧出现断裂缺口。
         int segments=Math.Max(4,(int)(Math.Abs(length)*radius/7));
         if(SoulUIPixel.Active)
@@ -158,7 +200,11 @@ public partial class SoulUI
             float pulse=.8f+.2f*MathF.Sin(time*2.4f+i);
             Glow(at,active||hover?37:26,c,(active?.34f:hover?.25f:.10f)*pulse);
             float tilt=MathF.Sin(time*.9f+i*1.7f)*.12f+(active?.20f+(1-PageFade)*.8f:0);
-            Main.spriteBatch.Draw(shardTexture,at,null,c*(active||hover?1:.58f),tilt,
+            // 碎晶纹理来源由 EnsureEffects 统一切换：像素风且 Shard.png(36×52) 就绪时指向贴图，
+            // 缺图/关闸回退生成同尺寸程序纹理；两者中心均为 (18,26)，
+            // 故 rotation/tilt/scale/origin 一律保持原语义不变。
+            Texture2D shard=(SoulUIPixel.Active && shardSkin!=null)?shardSkin:shardTexture;
+            Main.spriteBatch.Draw(shard,at,null,c*(active||hover?1:.58f),tilt,
                 new(18,26),orbital?.7f:.58f,SpriteEffects.None,0);
             // 光片缓慢掠过晶体；选中的碎片用流动光环提示。
             if(active||hover)

@@ -19,7 +19,13 @@ public partial class SoulUI
             var r=new Rectangle(x+i*step,y,step-10,34);
             if(InfoAction(r,groups[i],memoryTab==i?Champagne:InfoQuiet,true,i==0?SoulGlyph.Blade:i==1?SoulGlyph.Core:SoulGlyph.Lock))
             {memoryTab=i;growthScroll=0;growthContentHeight=0;}
-            if(memoryTab==i)Box(new(r.X+12,r.Bottom-1,Math.Max(1,r.Width-24),2),Champagne*.8f);
+            if(memoryTab==i)
+            {
+                if(SoulUIPixel.Active&&SoulUIPixel.Sprite("Tab")!=null)
+                    CmpTabStrip(new(r.X+12,r.Bottom-1,Math.Max(1,r.Width-24),2),Champagne*.8f);
+                else
+                    Box(new(r.X+12,r.Bottom-1,Math.Max(1,r.Width-24),2),Champagne*.8f);
+            }
         }
         y+=48;var viewport=new Rectangle(x,y,w,Math.Max(1,b.Bottom-y-12));
         growthScroll=InfoScroll(viewport,growthScroll,growthContentHeight);
@@ -63,7 +69,13 @@ public partial class SoulUI
             InfoItem(SoulProgress.ZenithWeapons[i],center,30,done?1:next?.8f:.32f);
             CenterText((i+1).ToString("00"),new(r.Center.X,r.Y+57),tint,.64f);
             CenterText(done?"已解封":next?"下一剑位":"待解封",new(r.Center.X,r.Y+78),tint,.45f);
-            if(focused==i)Box(new(r.X+12,r.Bottom-1,Math.Max(1,r.Width-24),2),tint);
+            if(focused==i)
+            {
+                if(SoulUIPixel.Active&&SoulUIPixel.Sprite("Tab")!=null)
+                    CmpTabStrip(new(r.X+12,r.Bottom-1,Math.Max(1,r.Width-24),2),tint);
+                else
+                    Box(new(r.X+12,r.Bottom-1,Math.Max(1,r.Width-24),2),tint);
+            }
             if(InfoPressed(r))growthFocus=focused=i;
         }
         y+=rows*(96+SoulInfoLayout.Gap);
