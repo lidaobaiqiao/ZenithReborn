@@ -30,11 +30,11 @@ public sealed class FlyingBladeVisuals
     public const int HaloSegments=20;                // 细环分段数
     public const int SparkInterval=4;                // 尾部火花间隔帧
     public const int BurstCount=8;                   // 命中爆发 dust 数（规格 6~10）
-    public const float BladeScale=.8f;               // 刀刃绘制缩放，沿用旧值
+    public const float BladeScale=1.05f;             // 增强实体可读性，配合短促的甩刃放大
     public const float AxisTolerance=1.2f;           // 长宽比容差：超过即按长轴取正向
     private const float TrailAlphaFlight=.5f;        // 直飞拖尾亮度
     private const float TrailAlphaReturn=.8f;        // 收回拖尾更亮
-    private const float EchoAlpha=.26f;              // 环影单段亮度
+    private const float EchoAlpha=.12f;              // 环影退到刃弧后面，避免整圈剑影糊成亮盘
     private const float CoreRadius=26f;              // 中心光点半径
     private const float CoreAlpha=.5f;               // 中心光点亮度
     private const float HaloFillAlpha=.45f;          // 光环内填充亮度
@@ -66,6 +66,21 @@ public sealed class FlyingBladeVisuals
     private FlyingBladeShot.Stage lastStage=FlyingBladeShot.Stage.Fly;
     private int tintHost=-1;
     private Color tint=Color.White;
+    private int stageAge;
+    private Vector2 impactDirection=Vector2.UnitX;
+    private float lastPoseAngle;
+    private float returnAngle;
+
+    // 只改变画出来的姿态；命中位置、速度、自转周期与碰撞均继续由弹幕行为层负责。
+    private float PoseAngle(Projectile projectile,FlyingBladeShot.Stage stage)
+        => projectile.rotation+(stage==FlyingBladeShot.Stage.Fly
+            ?-.65f*MathF.Pow(MathHelper.Clamp(1f-stageAge/7f,0f,1f),2f)
+            :stage==FlyingBladeShot.Stage.Rotate?.6f*MathF.Sin(spinAge*MathHelper.TwoPi/15f)
+            :MathHelper.WrapAngle(returnAngle-projectile.rotation)*MathF.Exp(-stageAge*.55f));
+
+    private float PoseScale(FlyingBladeShot.Stage stage)
+        => stage==FlyingBladeShot.Stage.Fly?1f+.24f*MathF.Exp(-stageAge*.23f)
+            :stage==FlyingBladeShot.Stage.Rotate?1f+.1f*MathF.Pow(MathF.Max(0f,MathF.Sin(spinAge*MathHelper.TwoPi/15f)),4f):1f;
 
     // 刀刃朝向：速度方向对齐贴图长轴。服务器不加载贴图，这里直接跳过。
     public void Orient(Projectile projectile,int hostType)
@@ -109,6 +124,8 @@ public sealed class FlyingBladeVisuals
         Color now=ColorOf(hostType);
         if(stage!=lastStage)
         {
+            if(stage==FlyingBladeShot.Stage.Return)returnAngle=lastPoseAngle;
+            stageAge=0;
             trailCount=0;trailTimer=0;   // 换阶段就换一条新拖尾，避免跨阶段连线
             if(stage==FlyingBladeShot.Stage.Rotate)
             {
@@ -116,6 +133,7 @@ public sealed class FlyingBladeVisuals
             }
             lastStage=stage;
         }
+        stageAge++;
         switch(stage)
         {
             case FlyingBladeShot.Stage.Fly:
@@ -134,6 +152,7 @@ public sealed class FlyingBladeVisuals
         {sparkTimer=0;EmitSpark(projectile,now);}
         if(VfxIsolation.FlyingBladeGlow)
             Lighting.AddLight(projectile.Center,now.ToVector3()*LightPower);
+        lastPoseAngle=PoseAngle(projectile,stage);
     }
 
     // 命中反馈：直击与收回期都给一次爆发；旋转期是持续伤害，只在转入旋转的那一次爆。
@@ -142,6 +161,7 @@ public sealed class FlyingBladeVisuals
     public void Hit(Projectile projectile,int hostType,FlyingBladeShot.Stage stage)
     {
         if(Main.dedServ||stage==FlyingBladeShot.Stage.Rotate)return;
+        impactDirection=projectile.velocity.SafeNormalize(Vector2.UnitX);
         if(VfxIsolation.FlyingBladeGlow){haloAt=projectile.Center;haloAge=0;}
         if(VfxIsolation.FlyingBladeImpact)EmitBurst(projectile,ColorOf(hostType));
     }
@@ -159,8 +179,7 @@ public sealed class FlyingBladeVisuals
         // 旋转期不采样拖尾（trailCount 被清零），环影必须自己一支条件，
         // 否则它会跟着 trailOn 一起恒假，整个旋转期一段都画不出来。
         bool echoOn=VfxIsolation.FlyingBladeTrail&&stage==FlyingBladeShot.Stage.Rotate&&echoCount>0;
-        bool glowOn=VfxIsolation.FlyingBladeGlow&&
-            (stage==FlyingBladeShot.Stage.Rotate||haloAge<HaloLife);
+        bool glowOn=VfxIsolation.FlyingBladeGlow;
         if(trailOn||echoOn||glowOn)
         {
             // 加法混合：残影是"武器留下的光"，AlphaBlend 低透明度只会画成一团灰。
@@ -173,6 +192,7 @@ public sealed class FlyingBladeVisuals
             if(echoOn)DrawEchoes(blade,pos,origin,scale,now);
             if(glowOn)
             {
+                DrawImpulse(projectile,blade,scale,stage,now);
                 DrawCore(pos,stage,now);
                 DrawHalo(now);
             }
@@ -182,7 +202,7 @@ public sealed class FlyingBladeVisuals
                 DepthStencilState.None,Main.Rasterizer,null,Main.GameViewMatrix.TransformationMatrix);
         }
         Main.spriteBatch.Draw(blade,pos,null,Color.Lerp(lightColor,Color.White,BodyBrighten),
-            projectile.rotation,origin,scale,SpriteEffects.None,0);
+            PoseAngle(projectile,stage),origin,scale*PoseScale(stage),SpriteEffects.None,0);
     }
 
     private void RecordTrail(Projectile projectile,int segments,int interval)
@@ -192,7 +212,7 @@ public sealed class FlyingBladeVisuals
         int last=Math.Min(trailCount,segments-1);
         for(int i=last;i>0;i--){trailAt[i]=trailAt[i-1];trailRot[i]=trailRot[i-1];}
         trailAt[0]=projectile.Center;
-        trailRot[0]=projectile.rotation;
+        trailRot[0]=PoseAngle(projectile,lastStage);
         if(trailCount<segments)trailCount++;
     }
 
@@ -254,16 +274,55 @@ public sealed class FlyingBladeVisuals
             SpriteEffects.None,0);
     }
 
+    // 飞行的窄尾流与旋转的刃尖弧线突出方向；每次旋转只留下短弧，不铺满整个圆盘。
+    private void DrawImpulse(Projectile projectile,Texture2D blade,float scale,FlyingBladeShot.Stage stage,Color now)
+    {
+        Vector2 at=projectile.Center-Main.screenPosition;
+        Color white=Color.Lerp(now,Color.White,.72f);
+        if(stage==FlyingBladeShot.Stage.Rotate)
+        {
+            float angle=PoseAngle(projectile,stage)+Forward(blade);
+            float radius=blade.Size().Length()*scale*.48f;
+            float strike=MathF.Pow(MathF.Max(0f,MathF.Sin(spinAge*MathHelper.TwoPi/15f)),4f);
+            for(int i=0;i<12;i++)
+            {
+                float a=angle-i*.085f;
+                float fade=1f-i/12f;
+                Vector2 from=at+a.ToRotationVector2()*radius;
+                Vector2 to=at+(a-.085f).ToRotationVector2()*radius;
+                DrawLine(from,to,Glow(now*(fade*.55f)),4f+strike*3f);
+                DrawLine(from,to,Glow(white*(fade*.8f)),1.8f);
+            }
+            return;
+        }
+        Vector2 direction=projectile.velocity.SafeNormalize(Vector2.UnitX);
+        Vector2 normal=new(-direction.Y,direction.X);
+        float kick=stage==FlyingBladeShot.Stage.Fly?MathF.Exp(-stageAge*.24f):MathF.Exp(-stageAge*.35f);
+        float length=projectile.velocity.Length()*(stage==FlyingBladeShot.Stage.Return?3.8f:3f)+kick*28f;
+        DrawLine(at-direction*length,at,Glow(now*.45f),3f+kick*3f);
+        DrawLine(at-direction*length*.65f,at,Glow(white*.85f),1.2f);
+        for(int side=-1;side<=1;side+=2)
+            DrawLine(at-direction*length*.8f+normal*side*(5f+kick*5f),
+                at-direction*length*.2f+normal*side*3f,Glow(now*(.22f+kick*.35f)),1f);
+    }
+
     private void DrawHalo(Color now)
     {
         if(haloAge>=HaloLife)return;
         var glow=GlowTexture();
         if(glow is null)return;
         float progress=haloAge/(float)HaloLife;
-        float scale=HaloStart+(HaloEnd-HaloStart)*progress;
+        // 前快后慢的扩散使命中先炸开，再迅速收暗。
+        float scale=HaloStart+(HaloEnd-HaloStart)*(1f-MathF.Pow(1f-progress,3f));
         float fade=(1f-progress)*(1f-progress);
         float radius=HaloRadius*scale;
         Vector2 at=haloAt-Main.screenPosition;
+        Vector2 normal=new(-impactDirection.Y,impactDirection.X);
+        float flash=MathF.Pow(MathF.Max(0f,1f-progress*3f),2f);
+        DrawLine(at-impactDirection*12f,at+impactDirection*(28f+radius*.5f),
+            Glow(Color.White*flash),3f);
+        DrawLine(at-normal*(8f+radius*.45f),at+normal*(8f+radius*.45f),
+            Glow(now*(flash*.8f)),2f);
         Main.spriteBatch.Draw(glow,at,null,Glow(now*(HaloFillAlpha*fade)),0,glow.Size()*.5f,
             radius*2f/glow.Width,SpriteEffects.None,0);
         Color edge=Glow(Color.Lerp(now,Color.White,.75f)*(HaloRingAlpha*fade));

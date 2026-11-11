@@ -4,9 +4,9 @@
 
 ```text
 生成命令 : python checks/build_file_index.py      （配套审计：python checks/map_audit.py）
-生成时间 : 2026-11-09 13:34:44
+生成时间 : 2026-11-09 21:50:45
 数据来源 : docs/archive/codebase-map-survey-2026-11-03/ 下 9 份分组调查报告（A~I）的六列索引表
-索引条目 : 807 条（去重合并 4 次重复出现；报告未覆盖的人工补写 94 条）
+索引条目 : 808 条（去重合并 4 次重复出现；报告未覆盖的人工补写 95 条）
 覆盖口径 : 仓库内全部自有文件，与 checks/map_audit.py 的分母一致
 排除目录 : artifacts/  bin/  obj/  */__pycache__/  *.pyc  *-profile/  *-playtest/  .git/  编辑器配置目录
 整体记录 : VfxLibrary/（11756 个原版素材，按第六节单独核对）
@@ -58,7 +58,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/FlyingBladeFamily.cs` | 静态名册 | 飞刃族 | 31 把名册、1/2/4/6/8/10 阶门槛、+3%×n 加伤、四档能力开关 | `SoulItem.Active/Supports`、`SoulCurses.Blades`、`WeaponFamilyTags` | 已验证 |
 | `ZenithReborn/FlyingBladeHand.cs` | ModPlayer | 飞刃族 | 0.3 秒/把蓄能、挥臂齐射（5° 扇面）、与本体飞剑互斥 | `SoulSwingPlayer.Begin`、`SoulCurses.Blades`、`SoulItem.BladeDamage` | 已验证 |
 | `ZenithReborn/FlyingBladeShot.cs` | ModProjectile | 飞刃族 | 三阶段飞刃（直飞/自旋/收回）、旋转期 50% 伤害、第 4 阶收回留伤 | `FlyingBladeVisuals`（外范围）、`FlyingBladeFamily.Sigil` | 已验证 |
-| `ZenithReborn/FlyingBladeVisuals.cs` | C# 类 | 飞刃 | 拖尾/环影/光点/光环/火花/命中爆发；`PreDraw` 内切批次 | `FlyingBladeShot`、`SoulVisuals.Tint` | 已验证 |
+| `ZenithReborn/FlyingBladeVisuals.cs` | C# 类 | 飞刃 | 飞刃纯视觉层：掷出甩刃姿态、方向尾流、旋转刃尖短弧、命中快扩散光环和冲击闪光；保留三个 VfxIsolation 开关，不改战斗规则 | `FlyingBladeShot`、`SoulVisuals.Tint` | 已验证 |
 | `ZenithReborn/ForestPower.cs` | ModBuff（兼静态契约） | 木质族 | 森林之力成长引擎（6/12 层上限、300 帧/层、脱战 -1/120 帧）、六项收益查询、buff 文案 | `WoodPlayer`、`WoodCrown`、`WoodCombat`、`SoulSupport.FamilyItems` | 已验证 |
 | `ZenithReborn/GlassMaterialPreset.cs` | C# 生成常量 | 折射 | 玻璃光学常量（Ior/Thickness/Dispersion/Ssr/Emission/SpaceWarp） | `SwordFlowMaterial`、`SoulSceneRefraction`、`SwordSpaceDistortion` | 已验证 |
 | `ZenithReborn/GlobalUsings.cs` | 编译配置 | 存档兼容/工程 | 补齐 tModLoader 编译器缺失的 System 系列全局 using | 全项目 | 已验证 |
@@ -335,6 +335,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/ZenithPrototypeCheck/EnvironmentRenderCheck.cs` | GPU 渲染 ModSystem | K 渲染 | 环境属性视觉，写 `environment-gpu.json` / `environment-gpu-error.txt` | `ZENITH_ENV_RENDER` | 部分待核实 |
 | `checks/ZenithPrototypeCheck/FlowParticleCheck.cs` | 静态断言套件 | B 核心 | 挥砍粒子：火花沿正向扫掠切线、镜像火花反向、传送不发射桥接粒子、非法姿态不发射、持久挥砍视觉受每次发射预算限制、离开挥砍重置发射器、脱离的尘埃无 projectile/父位置仍移动减速、脱离火花在父挥砍结束后仍按时消亡 | `SwordFlow` 粒子通道 | 已验证 |
 | `checks/ZenithPrototypeCheck/FlyingBladeCheck.cs` | 静态断言套件 | F 飞刃 | 飞刃族（30 条）：可合成与掉落两组名册成员就位、弹幕剑与非常规不入族、名册 31 把、名册全部无引擎弹幕、族内无武器不激活、1 把即激活、首个蓄能周期叠出第 1 把、同周期不重复叠层、间隔 18 帧叠第 2 把、蓄能到独行上限待命、齐射掷出全部、掷出后清空重新蓄能、相邻飞刃相隔 5° 且速度一致、直飞 600 像素后进入旋转、旋转 45 帧存活、旋转结束转收回、收回途中不再造成伤害、射程/旋转周期/持续伤害/速度为暂定初值、2 把进第 2 阶并按数量放大伤害、4 把进第 3 阶、第 3 阶让非本族主剑也能掷飞刃、6 把进第 4 阶、第 4 阶把收回期伤害开关写进弹幕、第 4 阶收回期保留伤害并可命中、未解咒时族内数量照常统计、族激活时本体飞剑完全不发射、族激活时挥臂只掷飞刃且场上无本体飞剑、族无武器时取代不生效、族未激活时挥臂照常发本体飞剑、族未激活时挥臂不出飞刃、族激活但无蓄能飞刃时本次挥臂不取代 | `FlyingBladeFamily`、`FlyingBladeShot`；依赖 `CurseFixture.NeutralDefaults=true` | 已验证 |
+| `checks/ZenithPrototypeCheck/FlyingBladeRenderCheck.cs` | GPU 固定输入回放 | 验证体系 / 飞刃 | ZENITH_FLYING_BLADE_GPU 指定输出目录；生产视觉函数在明暗背景下回放两把剑的飞出、自旋、收回，输出 45 张 PNG 与包哈希；不验证自然游玩或真实多人 | FlyingBladeVisuals、FlyingBladeShot.Stage | 已编译；GPU 结果见本轮记录 |
 | `checks/ZenithPrototypeCheck/FlyingBladeSurveyCheck.cs` | 普查探针（不判定） | F 飞刃 | 遍历 `1..ItemID.Count` 全部原版可寄宿近战物品，逐项记录 `Item.shoot` 弹幕字段与合成配方情况，写 JSON 数组（`FlyingBladeSurveyCheck.cs:32`）。注释（`:8-10`）明确只读引擎数据、不改行为不写档；走特殊机制而非 `shoot` 的挥舞弹幕会显示为"无弹幕"，需另行核对 | 消费 `SoulItem.CanHost`；产出 `flying-blade-survey.json`；决定名册"可合成/仅购买掉落"分组 | 已验证 |
 | `checks/ZenithPrototypeCheck/FollowupCheck.cs` | 静态断言套件 | B 核心 | 后续回收路径：审计构造真能激活 11 个共享支援、掉到 0 授予时保留各自暂停命中目标、真实暂停槽点击取回自己那把、保留的传奇/皇冠 ID 不能撞未来第 15 个支援或重复可见槽、超越传奇/皇冠 ID 的未来暂停支援可取回且不碰传奇存储、图鉴主材质拆分与冷却文案与已确认诅咒例外一致 | `SupportIntegrationCheck` 的 11 支援上限；`TraitCheck` 图鉴 | 已验证 |
 | `checks/ZenithPrototypeCheck/GlassBloomRenderCheck.cs` | 渲染（静态） | K 渲染 | 玻璃泛光（bloom）阈值/扩散对照，返回结果对象 | `prepare_glass_reflection_lowpass.py` | 部分待核实 |
@@ -532,7 +533,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/verify_own_effect.py` | py | C 静态检查 | 无第三方素材包与原包 GPU 图逐像素一致 | 产出 soul-trail-gpu-<ver>/independence.json（package_install:156 消费） | 部分待核实 |
 | `checks/vfx_library.py` | py | C 编目校验 | validate：id/类别/目录层级/引用环/清单齐全；search 检索 | VfxLibrary/library.json、run_swordbody_batch 收尾 | 已验证 |
 | (分组) checks/archived-oneoff/（20 个 .py） | 历史归档脚本 | 归档·一次性 | 20 个扁平存放的一次性取证/生成脚本：14 个 `make_*_evidence.py`/`make_*_preview.py`（截图与取证图）、3 个 `make_*`（mask/colorfields/gif 工具）、1 个 `extract_`（从 Calamity 抄剑弧）、1 个 `localize_`（批量改注释语言）。**无一条断言**，只产 png/json 供人看；无 csproj、无执行入口，`run_*.ps1`/`*.py` 全文检索零命中 | 成员清单 `artifacts/codebase-map/archived-oneoff-manifest.txt`；目录成因见 `artifacts/codebase-map/F-checks-fixtures.md` 5.1~5.2 | 已扫描（分组索引） |
-| (合计) | 236 条 |  |  |  |  |
+| (合计) | 237 条 |  |  |  |  |
 
 ---
 

@@ -84,6 +84,7 @@ ROOT_PREFIXES = ("ZenithReborn/", "checks/", "docs/", "tools/", "VfxLibrary/")
 
 # 调查报告是只读历史快照；源码变化后的职责修订集中放这里，再生成索引。
 CURRENT_DUTY_OVERRIDES = {
+    "ZenithReborn/FlyingBladeVisuals.cs": "飞刃纯视觉层：掷出甩刃姿态、方向尾流、旋转刃尖短弧、命中快扩散光环和冲击闪光；保留三个 VfxIsolation 开关，不改战斗规则",
     "ZenithReborn/SoulCurses.cs": "18 位个人铭刻、6 组诅咒分级、出剑数与命中次数、特性入口、诅咒存档网络及通用地形几何；旧穿地深度惩罚已删除，偏锋与薄刃分别由独立模块负责",
 }
 
@@ -252,6 +253,9 @@ SURVEY_ARCHIVE_ROWS = [
 # 报告没有覆盖、由人工核对补写的条目（每一条都按源码/正文核过，不是占位符）。
 # 补写条目在状态列标 `人工补写`，方便与报告来源的条目区分。
 SUPPLEMENT_ROWS = [
+    ("checks/ZenithPrototypeCheck/FlyingBladeRenderCheck.cs", "GPU 固定输入回放", "验证体系 / 飞刃",
+     "ZENITH_FLYING_BLADE_GPU 指定输出目录；生产视觉函数在明暗背景下回放两把剑的飞出、自旋、收回，输出 45 张 PNG 与包哈希；不验证自然游玩或真实多人",
+     "FlyingBladeVisuals、FlyingBladeShot.Stage", "已编译；GPU 结果见本轮记录"),
     # --- 仓库根 ---
     ("AGENTS.md", "Markdown 硬规则 + 版本状态流水",
      "仓库根", "不可让渡的硬规则与逐版本状态：每条记录安装版本、验证证据等级、未验证面；新版本往顶部追加，旧内容降级为历史",

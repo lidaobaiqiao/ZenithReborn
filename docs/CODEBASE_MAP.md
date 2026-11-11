@@ -18,7 +18,7 @@
 | 着色器 | 3 个 `.fx`（`ZRSwordFlow` / `ZRGlassScreen` / `ZRMaterialSurface`）+ 3 个同名 `.fxc` 对照产物 | `ZenithReborn/Assets/Effects/` |
 | 资产 | 52 张 PNG（矿石剑身图集 21 / 材质贴图 12 / Boss 立绘 19）+ `SwordSpark.png` + `ZoneMask.zrdata` | 见 §15 |
 | 本地化 | `zh-Hans.hjson` / `en-US.hjson`，各 133 行，仅覆盖 `Items/Buffs/NPCs/Projectiles/Keybinds` | `ZenithReborn/Localization/` |
-| 验证体系 | 独立附属模组 `checks/ZenithPrototypeCheck`（102 个 `.cs`）+ `checks/*.py` 58 个 + `checks/*.ps1` 40 个 | §17 |
+| 验证体系 | 独立附属模组 `checks/ZenithPrototypeCheck`（103 个 `.cs`）+ `checks/*.py` 58 个 + `checks/*.ps1` 40 个 | §17 |
 | 打包排除 | `docs` / `checks` / `VfxLibrary` / `tools` 四目录不进成品包 | `checks/package_install.py:70` |
 
 ### 验证等级约定（全文通用）
@@ -42,7 +42,7 @@
 | `ZenithReborn/Assets/Effects/` | 3 `.fx` + 3 `.fxc` + 4 `.fxh` + `build-manifest.json` | 着色器与编译对照。4 个 `.fxh` 是**双重孤儿**（无 `#include`，且被 `buildIgnore` 排除） | 是（`.fxh` 被排除） |
 | `ZenithReborn/Assets/Vfx/` | `SwordBody/*.png` 21 张、`Materials/SwordFlow/*` 13 个 | 运行时贴图源（`ModContent.Request` 直接读） | 是 |
 | `ZenithReborn/Assets/UI/BossPortraits/` | 19 张 PNG + `sources.json` | Boss 动态头像图集 | 是 |
-| `checks/ZenithPrototypeCheck/` | 102 `.cs` + `Assets/` + `Localization/` | 独立验收模组，`modReferences = ZenithReborn`，用 **HintPath 引 Release DLL** | 否 |
+| `checks/ZenithPrototypeCheck/` | 103 `.cs` + `Assets/` + `Localization/` | 独立验收模组，`modReferences = ZenithReborn`，用 **HintPath 引 Release DLL** | 否 |
 | `checks/*.py` / `checks/*.ps1` | 58 / 39 | 构建期代码生成（`emit_*`）、资产校验、GPU 采集启动、打包安装 | 否 |
 | `docs/` | 75 顶层 `.md` + `docs/archive/` 126 `.md` | 版本记录 / 设计定稿 / 参考表 / 索引 | 否 |
 | `tools/` | 222 文件 | 制作端：`ZenithMaterialLab`（独立模组）、`ilspy`、`decomp`、`xnbcli` 源码与二进制 | 部分（`tools` 目录被排除，但 `ZenithMaterialLab` 源码入库） |
@@ -352,6 +352,8 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 
 **核心文件**：`FlyingBladeFamily.cs`（71）、`FlyingBladeHand.cs`、`FlyingBladeShot.cs`、`FlyingBladeVisuals.cs`
 
+**视觉入口**：`FlyingBladeVisuals` 的 `PoseAngle/PoseScale` 负责甩刃与周期形变，`DrawImpulse` 画方向尾流及刃尖短弧，`DrawHalo` 画命中冲击；全部属于客户端表现，不修改弹幕阶段、速度与伤害。`FlyingBladeRenderCheck` 用 `ZENITH_FLYING_BLADE_GPU` 输出固定输入 GPU 回放，不能代替自然游玩或真实多人。
+
 | 入口 | 位置 | 说明 |
 |---|---|---|
 | `Weapons` | `FlyingBladeFamily.cs:19` | 31 把（7 光剑 + 7 晶光刃 + 3 + 14） |
@@ -556,7 +558,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | `GlassScreenData` | `SoulSceneRefraction.cs:127` | 滤镜合成 |
 | `SwordFlowPalette` | `SwordFlowPalette.cs` | 剑色 → 暗/中/亮三阶 |
 | `SoulZenithEffects.DrawTip` / `EmitFlying` | `SoulZenithEffects.cs:44` / `:25` | 星芒 / 飞行 dust + 两处光照 |
-| `FlyingBladeVisuals.Draw` | `FlyingBladeVisuals.cs:150` | `PreDraw` 内部 End/Begin 切加法混合（已知技术债） |
+| `FlyingBladeVisuals.Draw` | `FlyingBladeVisuals.cs:170` | `PreDraw` 内部 End/Begin 切加法混合（已知技术债） |
 | `BlessingCamera` | `BlessingCamera.cs:33` 区块 | ILHook `Main.InitTargets` 扩离屏留白 |
 
 **渲染管线（一帧顺序）**：`PostUpdateEverything`（滤镜启停/队列推进）→ `OnPreDraw`（`BlessingCamera`、`VfxSwordMask.PrepareFrame`）→ 世界绘制 → `SoulVisuals.PostDrawTiles`（主拖尾 + 消散片）→ 实体 `PreDraw`（残影/剑体/星芒）→ 弹幕 `PreDraw`（飞刃）→ Dust → `On_Main.DrawDust`（`ViscousSlash`）→ `On_FilterManager.BeginCapture`（`PrepareNormals`）→ 滤镜合成。
