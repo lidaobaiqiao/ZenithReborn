@@ -1,6 +1,6 @@
 # 开发热区速查（HOTSPOTS）
 
-> 基线：`ZenithReborn/build.txt` → `version = 0.3.137`。配套文档：[CODEBASE_MAP.md](./CODEBASE_MAP.md)（结构全图）、[PROBLEM_INDEX.md](./PROBLEM_INDEX.md)（按现象反查）。
+> 基线：`ZenithReborn/build.txt` → `version = 0.3.138`。配套文档：[CODEBASE_MAP.md](./CODEBASE_MAP.md)（结构全图）、[PROBLEM_INDEX.md](./PROBLEM_INDEX.md)（按现象反查）。
 > 本文只回答一件事：**要改某类东西，从哪个文件的哪一行下手，以及会连带打破什么。**
 
 ## 用法与约定
@@ -153,7 +153,7 @@
 
 | 功能 | 精确路径:行号 | 关键符号 | 常见修改场景 | 相关依赖 |
 |---|---|---|---|---|
-| 版本号源头 | `ZenithReborn/build.txt:3` | `version = 0.3.137` | 每次发版 | 与 `:1` `displayName` 一起决定包名与备份名 |
+| 版本号源头 | `ZenithReborn/build.txt:3` | `version = 0.3.138` | 每次发版 | 与 `:1` `displayName` 一起决定包名与备份名 |
 | 版本索引 | `docs/CHANGELOG.md:8` | 表格首行（倒序） | 新增一行 | 版本号**不保证单调**（0.3.118 的安装晚于 119） |
 | 结构图基线 | `docs/CODEBASE_MAP.md:3` | `> 基线版本：...0.3.132` | 发版同步 | 本文与 `PROBLEM_INDEX.md` 的行号也依赖它 |
 | 协作上下文 | `AGENTS.md:3` | "当前正式安装0.3.132…" | 写验证结论/未验证项 | `CODEBUDDY.md:14`（当前 0.3.132，已同步） |
@@ -181,7 +181,7 @@
 - 首次生成包：来源魂必须在 `FlyingBladeShot.OnSpawn` 取得，阶位必须传入 `NewProjectile` 参数；不要改回返回后补字段。
 - 真实联机隔离入口：`run_flying_multiplayer.ps1`，当前验收使用 `-PrepareOnly` 准备、PTY 专服及 `-ExternalServer` 连接两个客户端。所有资料仅在 `artifacts/flying-mp-*`。
 
-## 肉前矿石与创建流量（0.3.137）
+## 肉前矿石与创建流量（0.3.136）
 
 | 入口 | 文件与符号 | 归属边界 |
 |---|---|---|
@@ -191,7 +191,7 @@
 | 木质快照 | `WoodCombat.cs`：Apply / SendExtraAI / ReceiveExtraAI；`PrehardOreWood.cs` | 催化仅新快照，转移预算不放大 |
 | 网络创建额度 | `SoulProjectileTraffic.cs`：AcceptIncoming / SoulSpawnQuota.Take | 只在SoulSource网络首次来源接收后退回一次合法创建计数 |
 
-## 当前旅程与章节
+## 当前旅程与章节（0.3.137）
 
 | 功能 | 权威入口 | 注意点 |
 |---|---|---|
@@ -200,3 +200,13 @@
 | 六章回忆 | `SoulMemoryStories.cs`：Read | 使用真实Count/Total，旧档能力不伪造回忆 |
 | 共用章节排版 | `SoulUIBossUnlocks.cs`：DrawBossUnlocks → DrawMemoryStory | 特性/成长共用，draw=false测量与draw=true一致 |
 | 生产UI回放 | `JourneyUiRenderCheck.cs` | 仅临时人物；记录生产命中框再点击，无生产调试坐标 |
+
+## 138共享专属与木质合同
+
+| 功能 | 权威入口 | 边界 |
+|---|---|---|
+| 十材料/支援专属射弹 | SoulWeaponSpecial.Release | 9把实际生成，铜短剑不放附属；原冷却/伤害/暴击/来源不另复制 |
+| 飞刃专属时机 | FlyingBladeCombat.AimAt/Tick | 既有缓入6帧结束一次，拥有端生成 |
+| 服务端真实来源 | SoulSource.TryResolve | 当前持魂与有效主槽、类型、主攻序号；流量和中继共用 |
+| 木质action12 | WoodBondRelay.Receive | 七字段原帧，不接受客户端D；魔光/永夜 |
+| 三羁绊直伤 | WoodBondHit.Strike | 显式SendStrikeNPC，不进入主攻派发 |

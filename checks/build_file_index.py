@@ -84,10 +84,13 @@ ROOT_PREFIXES = ("ZenithReborn/", "checks/", "docs/", "tools/", "VfxLibrary/")
 
 # 调查报告是只读历史快照；源码变化后的职责修订集中放这里，再生成索引。
 CURRENT_DUTY_OVERRIDES = {
+    "ZenithReborn/WoodBondForge.cs": "锻根共生层数、补斩与清理；共享中继已独立到WoodBondRelay，三羁绊直伤由WoodBondHit.Strike共用广播",
+    "ZenithReborn/WoodBondCore.cs": "四羁绊有效组合与真实命中上下文；腐林凋蚀为用户指定魔光/永夜；WoodBondHit.Strike统一直接伤害和服务器广播",
+    "ZenithReborn/SoulSource.cs": "剑魂与原主槽身份/衍生继承，TryResolve集中重判当前合法来源；环境/附属入口与首次创建预算协调",
     "ZenithReborn/SoulUIMemories.cs": "成长三分组、十剑路线和魂芯收藏；当前旅程与可执行操作交给SoulJourney/SoulUIJourney，封印列表复用共享章节",
     "ZenithReborn/description.txt": "模组列表的当前产品说明与中英文基础操作，0.3.137替换过时的玻璃研究说明",
     "ZenithReborn/WoodCombat.cs": "玩家/魂隔离的8种木质贡献与DoT、转移预算、NPC同步；调用PrehardOreWood处理新快照催化和自有强度，网络同处收发ForgeBonus与催化次数",
-    "ZenithReborn/SoulBlade.cs": "实体主剑的运动、剑影姿态、碰撞与次数预算、专属射弹和绘制；来源总线已拆到SoulSource，共用主攻命中派发在SoulPrimaryCombat",
+    "ZenithReborn/SoulBlade.cs": "实体主剑的运动、剑影姿态、碰撞与次数预算、专属释放时机和绘制；射弹派发在SoulWeaponSpecial，来源在SoulSource，共用主攻命中在SoulPrimaryCombat",
     "checks/ZenithPrototypeCheck/FlyingBladeCheck.cs": "飞刃41项隔离检查：名册、数量分阶、蓄刃、互斥、阶段同步往返与同帧结束、非拥有端命中保护、死亡/离线/换魂/容量收敛及中文名加载；已纳入全量回归",
     "checks/run_flying_blade_check.ps1": "独立目录原生构建两包并运行102项飞刃隔离检查，不触碰正式人物世界；不是图形或真实多人验证",
     "ZenithReborn/FlyingBladeShot.cs": "飞刃三阶段与生命周期；OnSpawn 取得来源魂，extra AI 同步阶段、计时和命中事件；真实命中交印记模块，表现委托 FlyingBladeVisuals",
@@ -263,6 +266,12 @@ SURVEY_ARCHIVE_ROWS = [
 # 报告没有覆盖、由人工核对补写的条目（每一条都按源码/正文核过，不是占位符）。
 # 补写条目在状态列标 `人工补写`，方便与报告来源的条目区分。
 SUPPLEMENT_ROWS = [
+    ("ZenithReborn/SoulWeaponSpecial.cs", "共享专属射弹", "战斗 / 材料武器", "实体剑/飞刃共用十材料与支援专属派发，沿用来源快照/冷却，修养蜂人早退和星怒方向", "SoulBlade、FlyingBladeCombat、SoulPlayer、WoodPlayer", "候选验证中"),
+    ("ZenithReborn/WoodBondRelay.cs", "羁绊中继", "木质族 / 网络", "独立action12收发、魔光/永夜映射，核对真实魂/主槽/序号/弹幕与当前持魂，不接受客户端D", "SoulSource.TryResolve、WoodBondCore/Forge/Rot/Ember", "候选验证中"),
+    ("checks/ZenithPrototypeCheck/SwordSpecialCheck.cs", "专属引擎夹具", "验证体系 / 材料武器", "114项实际实体剑/飞刃AI生成、9把材料武器、快照/来源/单次/支援冷却/旁观保护与星怒方向", "SoulWeaponSpecial、FlyingBladeCombat", "候选验证中"),
+    ("checks/ZenithPrototypeCheck/WoodBondContractCheck.cs", "木质合同夹具", "验证体系 / 木质", "59项真实主攻凋蚀两档扣预算与掉血，村正反例，服务器正例及24种独立伪造/失效帧拒绝", "WoodBondRelay、SoulSource.TryResolve", "候选验证中"),
+    ("docs/0.3.138-跨族专属射弹与木质合同.md", "版本记录", "版本记录 / 跨族合同", "既定规格纠偏、共享专属射弹、木质来源重判和直伤广播、分级验证", "完整版本开发路线、武器全集实现覆盖", "候选验证中"),
+
     ("docs/武器全集实现覆盖.md", "冻结覆盖表", "内容制作 / 武器全集", "冻结136提交21e8e5c逐项核对91项103类型，区分具名规则/局部与漂移/代理/待专属；两处规格反证和下一批制作组", "WeaponCatalogue、完整版本开发路线", "已核对；非最终验收"),
     ("ZenithReborn/SoulJourney.cs", "旅程模型", "成长 / 引导", "基于当前剑魂事实组织可执行目标，真实主攻、魂芯、主线、复生缺项与探索续接，不保存额外任务进度", "SoulProgress、SoulItem、EnvironmentRules", "候选验证中"),
     ("ZenithReborn/SoulMemoryStories.cs", "六章叙事", "成长 / 封印记忆", "按真实个人铭刻阶段提供回忆，旧档解咒能力与叙事进度分离", "SoulBossUnlockView", "候选验证中"),

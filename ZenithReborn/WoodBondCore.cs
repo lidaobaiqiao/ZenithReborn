@@ -42,7 +42,7 @@ internal static class WoodBondCore
         int mask = WoodMask(soul);
         return System.Numerics.BitOperations.PopCount((uint)mask) >= 6 &&
             (mask & (1 << (int)WoodKind.Mahogany)) != 0 && (mask & (1 << (int)WoodKind.Ebon)) != 0 &&
-            Hosted(soul, ItemID.Muramasa) && Hosted(soul, ItemID.NightsEdge);
+            Hosted(soul, ItemID.LightsBane) && Hosted(soul, ItemID.NightsEdge);
     }
 
     // C 灰烬繁生：木质≥第四阶段（≥6种）且含红木剑与白蜡木剑，火山有效寄宿。
@@ -77,4 +77,13 @@ public readonly record struct WoodBondHit(
     NPC Target,          // 命中目标
     float D,             // 本次命中实际伤害快照
     bool IsPrimary)      // 是否主命中（派发入口恒为 true；衍生伤害不得以主命中身份回流）
-{ }
+{
+    // 三羁绊共用的权威直伤与广播；不会生成主攻或再次施加状态。
+    public void Strike(NPC victim,int damage)
+    {
+        if(damage<=0)return;
+        var info=new NPC.HitInfo{Damage=damage};
+        victim.PlayerInteraction(Player.whoAmI);victim.StrikeNPC(info);
+        if(Main.netMode==NetmodeID.Server)NetMessage.SendStrikeNPC(victim,info);
+    }
+}

@@ -19,6 +19,18 @@ public class SoulSource : GlobalProjectile
     private bool environmentFirstHit;
     private bool localSpawn,networkSpawnSeen;
     public bool EnvironmentServerHit;
+    // 服务端共用的来源重判：同一把当前有效主剑、真实槽号与序号，不能用另一枚魂借身份。
+    public bool TryResolve(Projectile projectile,out Player player,out SoulItem soul)
+    {
+        player=null;soul=null;
+        if(projectile.owner<0||projectile.owner>=Main.maxPlayers)return false;
+        player=Main.player[projectile.owner];
+        if(!player.active||player.dead||player.HeldItem.ModItem is not SoulItem held||!held.Attached||held.SoulId!=SoulId||
+            HostSlot<0||PrimaryOrdinal<0||!held.VisibleSlotIds.Contains(HostSlot))return false;
+        Item host=held.ItemAt(HostSlot);
+        if(host.IsAir||host.type!=SourceWeapon||Array.FindIndex(held.Active.ToArray(),i=>ReferenceEquals(i,host))!=PrimaryOrdinal)return false;
+        soul=held;return true;
+    }
     public override void OnHitNPC(Projectile p,NPC target,NPC.HitInfo hit,int damageDone)
     {
         if(string.IsNullOrEmpty(SoulId) || damageDone<=0 || p.owner<0 || p.owner>=Main.maxPlayers)return;

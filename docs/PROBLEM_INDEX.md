@@ -1,6 +1,6 @@
 # 天顶复苏 · 诅咒残魂 — 问题反向索引
 
-> 基线：`ZenithReborn/build.txt` `version = 0.3.137`。本文按**当前磁盘内容**描述；偏锋替换后诅咒口径见 0.3.131 记录。
+> 基线：`ZenithReborn/build.txt` `version = 0.3.138`。本文按**当前磁盘内容**描述；偏锋替换后诅咒口径见 0.3.131 记录。
 > 用法：从玩家/开发者的**现象**出发，按表内顺序（1 = 最可能）逐个检查「优先检查」列的符号；「关联检查位置」是能复现或证伪该分支的夹具/脚本。
 > 所有行号均对照源码核过一次；不确定级别的只写文件名。
 
@@ -85,7 +85,7 @@
 | 1 | 命中链是**隐式优先级链**，不是事件总线 | `ZenithReborn/SoulBlade.cs:251`（`OnHitNPC` 五族唯一扇出点：木质 → 矿石 → 神圣 → 祝福）；倍率侧在 `:333`（`ModifyHitNPC`） | `checks/ZenithPrototypeCheck/SwingCheck.cs` |
 | 2 | 木质八条标记未施加 | `ZenithReborn/WoodCombat.cs:59`（`PreparePrimaryHit` 打标记）→ `:70`（`FinishPrimaryHit` 派发）→ `:152`（`ModifyPrimaryHit`：霜寂 +1%×S / 净辉 +1.5%×S / 盐蚀 +2×S 穿甲） | `checks/ZenithPrototypeCheck/WoodCheck.cs` |
 | 3 | 复合羁绊走直伤，不回灌管道 | `ZenithReborn/WoodBondCore.cs:71`（`WoodBondHit` 上下文 + `NPC.StrikeNPC` 直伤）→ 会被别处的增伤再吃一次或完全不吃 | — |
-| 4 | 环境乘区只叠在 `SoulSource` 上 | `ZenithReborn/SoulSource.cs:30`（`SoulSource.ModifyHitNPC`）→ `ZenithReborn/EnvironmentPlayer.cs:155`（`Hit`，21 环境总表） | `checks/ZenithPrototypeCheck/EnvironmentCheck.cs` |
+| 4 | 环境乘区只叠在 `SoulSource` 上 | `ZenithReborn/SoulSource.cs:42`（`SoulSource.ModifyHitNPC`）→ `ZenithReborn/EnvironmentPlayer.cs:155`（`Hit`，21 环境总表） | `checks/ZenithPrototypeCheck/EnvironmentCheck.cs` |
 | 5 | 飞刃来源与阶位校验 | `FlyingBladeShot.OnSpawn` 取得来源魂，`FlyingBladeMarks.Receive/Execute` 重判当前来源、阶位、宿主与距离；爆发不递归触发其他命中链 | `checks/ZenithPrototypeCheck/FlyingBladeCheck.cs` |
 | 6 | 觉醒 / 祝福期的额外乘区 | `ZenithReborn/SoulBlessings.cs:123`（`DistanceMultiplier` 近身 1 → 远端 +50%）；`ZenithReborn/SoulItem.cs:419` 的 `Unbounded=1e6` 分支会吞掉后续 ×2 | — |
 
@@ -238,3 +238,7 @@
 ### 现象：成长下一步与当前能做的事不同
 
 当前旅程标题与操作卡均读`SoulJourney.Read`；普通主线条件依旧由`SoulProgress.Missing/SlotGates`维护。无有效主攻优先引导寄宿，支援/暂停槽不作主攻；魂芯可补办时调用原`RequestCoreRecovery`。回忆提前展开先查`SoulMemoryStories`是否仍使用真实铭刻Count，不能改用含LegacyReleased的能力阶段。
+
+### 现象：飞刃混编后材料剑的专属射弹丢失
+
+看FlyingBladeCombat的AimAt/Tick与每把specialReleased，不应回到飞刃命中事件反复生成。共享派发在SoulWeaponSpecial；养蜂人原版shoot为0须先做显式蜜蜂覆盖再判断；星怒改出生点后必须重算方向。来源、支援冷却和旁观保护由SwordSpecialCheck的生产AI路径检查。凋蚀组合核对魔光LightsBane而非旧误接Muramasa；服务端中继和创建共用SoulSource.TryResolve。

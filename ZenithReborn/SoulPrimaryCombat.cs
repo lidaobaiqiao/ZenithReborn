@@ -9,6 +9,16 @@ namespace ZenithReborn;
 public static class SoulPrimaryCombat
 {
     public static bool IsPrimary(Projectile p)=>p.ModProjectile is SoulBlade or FlyingBladeShot;
+    // 原版射弹会占用NPC的拥有者免疫；剑魂主攻只服从各自的局部冷却，不能被附属蜜蜂等长期封锁。
+    // 只为有效敌人给出明确许可；友善、无敌及无剑魂的旧路径仍交还引擎判定，不清写全局免疫数组。
+    public static bool? IndependentHit(Projectile projectile,NPC target)
+    {
+        if(target==null||!target.active||!WoodCombat.Eligible(target)||SourceSoul(projectile)==null||
+            !projectile.usesLocalNPCImmunity||target.whoAmI<0||target.whoAmI>=projectile.localNPCImmunity.Length)return null;
+        if(projectile.localNPCImmunity[target.whoAmI]!=0)return false;
+        // 引擎会优先保留前面的明确true，因此先尊重NPC自己的阶段/兼容禁伤，避免后续false被吞掉。
+        return Terraria.ModLoader.NPCLoader.CanBeHitByProjectile(target,projectile)==false?false:true;
+    }
     public static SoulItem SourceSoul(Projectile p)=>p.owner>=0&&p.owner<Main.maxPlayers?
         WoodCombat.FindSoul(Main.player[p.owner],p.GetGlobalProjectile<SoulSource>().SoulId):null;
     public static BladeBlessings Blessings(Projectile p)=>p.ModProjectile switch {
@@ -65,7 +75,7 @@ public static class SoulPrimaryCombat
                 int weapon = bondSource.SourceWeapon;
                 if (weapon is ItemID.CopperBroadsword or ItemID.IronBroadsword && WoodBondCore.ActiveForge(soul))
                     WoodBondForge.OnPrimaryHit(NewBondHit(projectile,bondSource, soul, target, damageDone), projectile.identity);
-                else if (weapon is ItemID.Muramasa or ItemID.NightsEdge && WoodBondCore.ActiveRot(soul))
+                else if (weapon is ItemID.LightsBane or ItemID.NightsEdge && WoodBondCore.ActiveRot(soul))
                     WoodBondRot.OnPrimaryHit(NewBondHit(projectile,bondSource, soul, target, damageDone), projectile.identity);
                 else if (weapon == ItemID.FieryGreatsword && WoodBondCore.ActiveEmber(soul))
                     WoodBondEmber.OnPrimaryHit(NewBondHit(projectile,bondSource, soul, target, damageDone), projectile.identity);

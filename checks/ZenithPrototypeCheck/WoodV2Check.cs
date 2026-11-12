@@ -62,8 +62,12 @@ internal static class WoodV2Check
             check(!Bond(forgeThin, "wood-bond-forge"), "Forge: three woods stay below the fourth stage");
 
             var rot = Soul(); Host(rot, 0, 1, 2, 3, 4, 5);
-            rot.Hosts[6] = new Item(ItemID.Muramasa); rot.Hosts[7] = new Item(ItemID.NightsEdge);
-            check(Bond(rot, "wood-bond-rot"), "Rot: six woods with mahogany and ebon plus Muramasa and Night's Edge");
+            rot.Hosts[6] = new Item(ItemID.LightsBane); rot.Hosts[7] = new Item(ItemID.NightsEdge);
+            check(Bond(rot, "wood-bond-rot"), "腐林凋蚀：六木含红木/乌木，魔光与永夜同时有效寄宿");
+            rot.Hosts[6] = new Item(ItemID.Muramasa);
+            check(!Bond(rot,"wood-bond-rot"),"村正不能代替用户指定的魔光剑");
+            rot.Hosts[6] = new Item(ItemID.LightsBane);
+            check(WeaponFamilies.Of(ItemID.CactusSword)==BladeFamily.Swift,"仙人掌按V2既定归属使用迅刃");
             rot.Hosts[3] = new Item(WoodTypes.Types[7]);
             check(!Bond(rot, "wood-bond-rot"), "Rot: losing mahogany breaks the bond");
 

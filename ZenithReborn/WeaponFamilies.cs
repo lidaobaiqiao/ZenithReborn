@@ -9,10 +9,10 @@ public static class WeaponFamilies
 {
     private static readonly HashSet<int> Swift = [ItemID.CopperShortsword,ItemID.TinShortsword,
         ItemID.IronShortsword,ItemID.LeadShortsword,ItemID.SilverShortsword,ItemID.TungstenShortsword,
-        ItemID.GoldShortsword,ItemID.PlatinumShortsword,ItemID.Terragrim,ItemID.Arkhalis];
+        ItemID.GoldShortsword,ItemID.PlatinumShortsword,ItemID.CactusSword,ItemID.Terragrim,ItemID.Arkhalis];
     private static readonly HashSet<int> Solid = [ItemID.CopperBroadsword,ItemID.TinBroadsword,
         ItemID.IronBroadsword,ItemID.LeadBroadsword,ItemID.SilverBroadsword,ItemID.TungstenBroadsword,
-        ItemID.GoldBroadsword,ItemID.PlatinumBroadsword,ItemID.BoneSword,ItemID.CactusSword];
+        ItemID.GoldBroadsword,ItemID.PlatinumBroadsword,ItemID.BoneSword];
     public static BladeFamily Of(int type) => WoodTypes.IsWood(type) ? BladeFamily.Plain : Swift.Contains(type) ? BladeFamily.Swift :
         Solid.Contains(type) ? BladeFamily.Solid : type == ItemID.IceBlade ? BladeFamily.Frost :
         type == ItemID.BladeofGrass ? BladeFamily.Nature :

@@ -121,7 +121,7 @@ public class SoulBlade : ModProjectile
         var soul=SourceSoul;
         if(soul==null)return null;
         long key=WoodCombat.Root(target).GetGlobalNPC<HardOreTarget>().Id;
-        return targetHits.GetValueOrDefault(key)>=SoulCurses.HitLimit(soul)?false:null;
+        return targetHits.GetValueOrDefault(key)>=SoulCurses.HitLimit(soul)?false:SoulPrimaryCombat.IndependentHit(Projectile,target);
     }
     public override void SendExtraAI(BinaryWriter writer)
     { writer.Write(TargetOffset.X); writer.Write(TargetOffset.Y); writer.Write(SwordScale); writer.Write(Vertical); writer.Write(SpecialDamage); writer.Write(Reborn);writer.Write(retired);writer.Write(retireAge);writer.Write(CurseOffset.X);writer.Write(CurseOffset.Y);writer.Write(ThinbladeDisabled); }
@@ -216,7 +216,7 @@ public class SoulBlade : ModProjectile
         if (!released && !retired && phase >= 24)
         {
             released = true;
-            if (Projectile.owner == Main.myPlayer) ReleaseSpecial(player);
+            if (Projectile.owner == Main.myPlayer) SoulWeaponSpecial.Release(Projectile,player.Center+TargetOffset,SpecialDamage);
         }
     }
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
@@ -260,67 +260,6 @@ public class SoulBlade : ModProjectile
         HitUnit=Math.Max(0,ResolveHitUnit(target.Hitbox));
         modifiers.FinalDamage*=SoulEchoDamage.Multiplier(SourceSoul,HitUnit);
         SoulPrimaryCombat.Modify(Projectile,target,Blessings,ref modifiers);
-    }
-    private void ReleaseSpecial(Player player)
-    {
-        ReleaseWeaponSpecial(player, (int)Projectile.ai[0]);
-        var soul = WoodCombat.FindSoul(player, Projectile.GetGlobalProjectile<SoulSource>().SoulId);
-        if (soul == null) return;
-        var woodPlayer = player.GetModPlayer<WoodPlayer>();
-        foreach (var support in soul.TraitSupports)
-            if (!WoodTypes.IsWood(support.type) && SoulProgress.ZenithWeapons.Contains(support.type) &&
-                woodPlayer.Ready(soul.SoulId + ":special:" + support.type, PrehardOreTypes.Cooldown(soul,45)))
-                ReleaseWeaponSpecial(player, support.type);
-    }
-    private void ReleaseWeaponSpecial(Player player, int type)
-    {
-        var soul=SourceSoul;
-        if(soul!=null && !soul.TraitEnabled(type))return;
-        bool arcane=WeaponFamilies.Of(type)==BladeFamily.Arcane;
-        if(arcane)
-        {
-            string soulId = Projectile.GetGlobalProjectile<SoulSource>().SoulId;
-            if(!player.GetModPlayer<SoulPlayer>().TryArcane(soulId,type)) return;
-        }
-        if (!SoulProgress.ZenithWeapons.Contains(type) || type == ItemID.CopperShortsword) return;
-        Item template = new(type);
-        int shot = template.shoot;
-        if (shot <= 0) return;
-        Vector2 toward = TargetOffset.SafeNormalize(Vector2.UnitX * player.direction);
-        Vector2 origin = Projectile.Center;
-        Vector2 velocity = toward * Math.Max(8, template.shootSpeed);
-        int count = 1;
-        float power = .5f;
-        if (type is ItemID.Starfury or ItemID.StarWrath)
-        {
-            origin = player.Center + TargetOffset + new Vector2(Main.rand.Next(-100,101), -400);
-            velocity = (player.Center + TargetOffset - origin).SafeNormalize(Vector2.UnitY) * 16;
-            count = type == ItemID.StarWrath ? 3 : 1;
-            power = .4f;
-        }
-        if (type == ItemID.BeeKeeper) { shot = ProjectileID.Bee; count = 3; power = .2f; }
-        if (type == ItemID.Seedler) { shot = ProjectileID.SeedlerNut; velocity = toward * 10; }
-        if (type == ItemID.TheHorsemansBlade) { shot = ProjectileID.FlamingJack; velocity = toward * 10; }
-        if(arcane)
-        {
-            power=.3f;
-            if(type==ItemID.Starfury) origin=player.Center+TargetOffset+new Vector2(0,-220);
-        }
-        for (int i = 0; i < count; i++)
-        {
-            int index = Projectile.NewProjectile(Projectile.GetSource_FromThis(), origin,
-                velocity.RotatedBy((i - (count - 1) * .5f) * .12f), shot,
-                Math.Max(1, (int)((SpecialDamage > 0 ? SpecialDamage : Projectile.damage) * power)), Projectile.knockBack * .5f, Projectile.owner);
-            if (index >= Main.maxProjectiles) continue;
-            Main.projectile[index].DamageType = DamageClass.Melee;
-            Main.projectile[index].CritChance = Projectile.CritChance;
-            if(arcane)
-            {
-                Main.projectile[index].timeLeft=Math.Min(Main.projectile[index].timeLeft,30);
-                Main.projectile[index].GetGlobalProjectile<SoulSource>().LeashRadius=400;
-            }
-            Main.projectile[index].netUpdate = true;
-        }
     }
     // 按实际记录的剑身位置和朝向铺材质；不再由玩家中心重新猜一条圆弧。
     private void CaptureTrailEndings(bool force=false)

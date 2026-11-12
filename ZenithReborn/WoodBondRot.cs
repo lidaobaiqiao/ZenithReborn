@@ -5,7 +5,7 @@ namespace ZenithReborn;
 
 // 腐林凋蚀 · 凋蚀释放（组合 B 机制，V2）。
 // 派发入口：SoulBlade.OnHitNPC → WoodBondCore.ActiveRot 已确认激活后，
-// 以魔光剑（ItemID.Muramasa）或永夜刃（ItemID.NightsEdge）来源主剑影调用本方法。
+// 以魔光剑（ItemID.LightsBane）或永夜刃（ItemID.NightsEdge）来源主剑影调用本方法。
 // 机制规格（V2）：
 //  - 触发条件：主剑影命中带“本剑魂”施加的瘴毒（JungleToxin，红木木效果，WoodCombat 贡献通道 index 3）的目标；
 //  - 数值：命中时提前结算该剑魂剩余自有 DoT 预算（瘴毒+烬燃通道的未结算总量）的 25%，
@@ -60,6 +60,6 @@ internal static class WoodBondRot
         // 结算后从两通道按预算占比等比扣除（折算算法见 WoodCombat.ConsumeOwnDot 中文注释）。
         WoodCombat.ConsumeOwnDot(hit.Target, hit.Player.whoAmI, soul, settle);
         // 直伤结算：StrikeNPC 直调（HitInfo 无参构造已默认不暴击/零击退/零方向），不产生新 DoT、不进 SoulBlade 命中管道，无递归。
-        hit.Target.StrikeNPC(new NPC.HitInfo { Damage = Math.Max(1, (int)settle) });
+        hit.Strike(hit.Target,Math.Max(1,(int)settle));
     }
 }

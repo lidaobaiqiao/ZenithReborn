@@ -16,6 +16,7 @@ public class FlyingBladeMultiplayerCheck : ModSystem
     private string Output=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_OUTPUT")??"";
     private bool Mixed=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_MIXED")=="1";
     private bool Prehard=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_PREHARD")=="1";
+    private bool WoodSpecial=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_WOOD_SPECIAL")=="1";
     private bool Enabled=>Role.Length>0&&Output.Length>0&&Main.SavePath.Contains("flying-mp-",StringComparison.OrdinalIgnoreCase);
     private bool entering,prepared,finished,serverWorld,serverDamaged;
     private int tick,waitingTicks,target=-1,hits,bursts,remoteImpacts,captured,lastCapture,holyFrames,oreFrames,environmentLayers;
@@ -23,11 +24,60 @@ public class FlyingBladeMultiplayerCheck : ModSystem
     private int guardMaximum,guardBlocked,dotSnapshots;
     private float dotForgeBonus,spamMaximum;
     private int acceptedSpawns;
+    private int beamFrames,beeFrames,rotSettlements,rotDirectHits,rotDirectDamage,remoteBondHits,pendingRot=-1;
+    private float rotBudgetConsumed;
+    private readonly Dictionary<int,int> rotDamages=[],otherServerDamages=[],remoteDamages=[];
+    private static void CountDamage(Dictionary<int,int> counts,int damage)=>counts[damage]=counts.GetValueOrDefault(damage)+1;
+    private static FlyingBladeMultiplayerCheck current;
+    private MonoMod.RuntimeDetour.Hook consumeHook,strikeHook,packetHook;
+    private int woodPackets,bondPackets,markPackets;
+    private delegate void PacketOriginal(global::ZenithReborn.ZenithReborn mod,System.IO.BinaryReader reader,int who);
+    private delegate void ConsumeOriginal(NPC npc,int player,string soul,float amount);
+    private delegate int StrikeOriginal(NPC npc,NPC.HitInfo hit,bool fromNet,bool noPlayerInteraction);
     private Vector2 Anchor=>new(Main.spawnTileX*16,Main.spawnTileY*16-160);
     private string RunSoulId(string role)=>Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
         System.Text.Encoding.UTF8.GetBytes(Path.GetFullPath(Output)+"/"+role)))[..32].ToLowerInvariant();
-    public override void Load(){if(!Main.dedServ){Main.OnPreDraw+=Enter;Main.OnPostDraw+=Capture;}}
-    public override void Unload(){Main.OnPreDraw-=Enter;Main.OnPostDraw-=Capture;}
+    public override void Load()
+    {
+        if(!Main.dedServ){Main.OnPreDraw+=Enter;Main.OnPostDraw+=Capture;}
+        if(!Enabled||!WoodSpecial)return;
+        current=this;var flags=System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic;
+        consumeHook=new(typeof(WoodCombat).GetMethod(nameof(WoodCombat.ConsumeOwnDot)),typeof(FlyingBladeMultiplayerCheck).GetMethod(nameof(Consume),flags));
+        strikeHook=new(typeof(NPC).GetMethod(nameof(NPC.StrikeNPC),[typeof(NPC.HitInfo),typeof(bool),typeof(bool)]),typeof(FlyingBladeMultiplayerCheck).GetMethod(nameof(Strike),flags));
+        packetHook=new(typeof(global::ZenithReborn.ZenithReborn).GetMethod("HandlePacket"),typeof(FlyingBladeMultiplayerCheck).GetMethod(nameof(Packet),flags));
+    }
+    public override void Unload(){Main.OnPreDraw-=Enter;Main.OnPostDraw-=Capture;consumeHook?.Dispose();strikeHook?.Dispose();packetHook?.Dispose();current=null;}
+    private static void Packet(PacketOriginal original,global::ZenithReborn.ZenithReborn mod,System.IO.BinaryReader reader,int who)
+    {
+        // 只统计真实到达的帧，复位读取位置后交还生产处理，不代替任何服务器校验。
+        long position=reader.BaseStream.Position;byte action=reader.ReadByte();reader.BaseStream.Position=position;
+        if(current!=null&&Main.netMode==NetmodeID.Server)
+        {if(action==3)current.woodPackets++;else if(action==12)current.bondPackets++;else if(action==13)current.markPackets++;}
+        original(mod,reader,who);
+    }
+    private static void Consume(ConsumeOriginal original,NPC npc,int player,string soul,float amount)
+    {
+        float before=WoodCombat.OwnDotBudget(npc,player,soul);original(npc,player,soul,amount);
+        var fixture=current;
+        if(fixture==null||Main.netMode!=NetmodeID.Server||soul!=fixture.RunSoulId("owner"))return;
+        float consumed=before-WoodCombat.OwnDotBudget(npc,player,soul);
+        if(consumed<=0)return;
+        fixture.rotSettlements++;fixture.rotBudgetConsumed+=consumed;fixture.pendingRot=npc.whoAmI;
+    }
+    private static int Strike(StrikeOriginal original,NPC npc,NPC.HitInfo hit,bool fromNet,bool noPlayerInteraction)
+    {
+        var fixture=current;bool tracked=fixture!=null&&Main.netMode==NetmodeID.Server&&fixture.pendingRot==npc.whoAmI;
+        if(tracked)fixture.pendingRot=-1;
+        bool remote=fixture!=null&&Main.netMode==NetmodeID.MultiplayerClient&&fromNet&&npc.ModNPC is FlyingBladeTestTarget&&
+            hit.DamageType==new NPC.HitInfo().DamageType&&!hit.Crit&&hit.HitDirection==0&&hit.Knockback==0;
+        int before=npc.life,result=original(npc,hit,fromNet,noPlayerInteraction);
+        if(tracked&&npc.life<before)
+        {fixture.rotDirectHits++;fixture.rotDirectDamage+=before-npc.life;CountDamage(fixture.rotDamages,hit.Damage);}
+        else if(fixture!=null&&Main.netMode==NetmodeID.Server&&!fromNet&&npc.ModNPC is FlyingBladeTestTarget&&npc.life<before)
+            CountDamage(fixture.otherServerDamages,hit.Damage);
+        if(remote&&npc.life<before){fixture.remoteBondHits++;CountDamage(fixture.remoteDamages,hit.Damage);}
+        return result;
+    }
     private void Capture(GameTime time)
     {
         if(!Enabled||Role=="server"||Main.gameMenu||captured>=3||tick-lastCapture<90||
@@ -89,6 +139,17 @@ public class FlyingBladeMultiplayerCheck : ModSystem
                     soul.Hosts[8]=new Item(ItemID.Starfury);soul.Hosts[9]=new Item(ItemID.TungstenBroadsword);
                     soul.SupportHosts[0]=new Item(ItemID.RichMahoganySword);soul.SupportHosts[1]=new Item(ItemID.AshWoodSword);
                 }
+                if(WoodSpecial)
+                {
+                    // 真实可达的六飞刃＋六木组合；已取得矿石圆满开放两奖励位，不伪造支援容量。
+                    int[] mains=[ItemID.BluePhaseblade,ItemID.RedPhaseblade,ItemID.GreenPhaseblade,ItemID.PurplePhaseblade,ItemID.WhitePhaseblade,
+                        ItemID.BeeKeeper,ItemID.LightsBane,ItemID.NightsEdge,ItemID.WoodenSword,ItemID.CopperBroadsword];
+                    for(int i=0;i<10;i++)soul.Hosts[i]=new Item(mains[i]);
+                    soul.OreCollectionMask=OreFamily.AllMaterials;
+                    soul.ForestHosts[0]=new Item(ItemID.BorealWoodSword);soul.ForestHosts[1]=new Item(ItemID.PearlwoodSword);
+                    int[] supports=[ItemID.PalmWoodSword,ItemID.RichMahoganySword,ItemID.EbonwoodSword,ItemID.EnchantedSword];
+                    for(int i=0;i<supports.Length;i++)soul.SupportHosts[i]=new Item(supports[i]);
+                }
                 player.inventory[0]=soul.Item;player.selectedItem=0;soul.RefreshStats();
                 NetMessage.SendData(MessageID.SyncEquipment,number:Main.myPlayer,number2:0);
                 NetMessage.SendData(MessageID.PlayerControls,number:Main.myPlayer);
@@ -111,6 +172,8 @@ public class FlyingBladeMultiplayerCheck : ModSystem
                 if(projectile.ModProjectile is FlyingBladeMarkBurst)bursts++;
                 if(projectile.ModProjectile is HolyHeavenStar)holyFrames++;
                 if(projectile.ModProjectile is OreFlyingSword)oreFrames++;
+                if(projectile.type==ProjectileID.EnchantedBeam)beamFrames++;
+                if(projectile.type==ProjectileID.Bee)beeFrames++;
                 if(projectile.ModProjectile is FlyingBladeShot blade)
                 {
                     if(blade.DebugState.Contains("phase=Rotate"))hits++;
@@ -136,6 +199,7 @@ public class FlyingBladeMultiplayerCheck : ModSystem
             {
                 bool mixedPassed=!Mixed||holyFrames>0&&oreFrames>0&&(Role!="owner"||environmentLayers>0&&soul.YujianCharge>0);
                 mixedPassed&=!Prehard||dotForgeBonus>0&&dotSnapshots>0&&(Role!="owner"||guardMaximum>0&&guardBlocked>0);
+                mixedPassed&=!WoodSpecial||beamFrames>0&&beeFrames>0&&remoteBondHits>0;
                 finished=true;Write(hits>0&&bursts>0&&captured>0&&(Role!="observer"||remoteImpacts>0)&&mixedPassed,"completed");
                 Netplay.Disconnect=true;Main.autoSave=false;Main.instance.Exit();
             }
@@ -161,7 +225,8 @@ public class FlyingBladeMultiplayerCheck : ModSystem
         npc.noGravity=true;npc.noTileCollide=true;npc.knockBackResist=0;
         if(npc.life<1000000)serverDamaged=true;
         if(Prehard)ObserveWood(npc);
-        if(tick%30==0){npc.netUpdate=true;Write(serverDamaged,"running life="+npc.life);}
+        bool woodPassed=!WoodSpecial||rotSettlements>0&&rotBudgetConsumed>0&&rotDirectHits>0&&rotDirectDamage>0;
+        if(tick%30==0){npc.netUpdate=true;Write(serverDamaged&&woodPassed,"running life="+npc.life);}
     }
     private void ObserveWood(NPC npc)
     {
@@ -173,14 +238,19 @@ public class FlyingBladeMultiplayerCheck : ModSystem
     }
     private void Write(bool passed,string state)
     {
+        if(Role=="server"&&WoodSpecial)passed&=rotSettlements>0&&rotBudgetConsumed>0&&rotDirectHits>0&&rotDirectDamage>0;
         Directory.CreateDirectory(Output);
         string report=JsonSerializer.Serialize(new {
             role=Role,passed,state,tick,netMode=Main.netMode,player=Main.myPlayer,hits,bursts,remoteImpacts,captured,
             mixedFamilySetup=Mixed,holyFrames,oreFrames,environmentLayers,charge=soul?.YujianCharge??0,
             prehardOreSetup=Prehard,guardMaximum,guardBlocked,dotSnapshots,dotForgeBonus,spamMaximum,acceptedSpawns,
+            woodSpecialSetup=WoodSpecial,beamFrames,beeFrames,rotSettlements,rotBudgetConsumed,rotDirectHits,rotDirectDamage,remoteBondHits,
+            woodPackets,bondPackets,markPackets,
+            rotDamages,otherServerDamages,remoteDamages,
             worldReady=Main.dedServ?serverWorld:!Main.gameMenu,connectedPlayers=Main.player.Count(p=>p.active),
             targets=Main.npc.Where(n=>n.active&&n.ModNPC is FlyingBladeTestTarget).Select(n=>new {n.life,valid=HardOrePlayer.ValidTarget(n),layers=n.GetGlobalNPC<FlyingBladeMarks>().Ledger.Display(Main.GameUpdateCount).Layers}).ToArray(),
-            sources=Main.player.Where(p=>p.active).Select(p=>new {p.name,souls=p.inventory.Select(i=>i.ModItem).OfType<SoulItem>().Select(s=>new{s.SoulId,s.Attached,count=FlyingBladeFamily.Count(s)}).ToArray()}).ToArray(),
+            sources=Main.player.Where(p=>p.active).Select(p=>new {p.name,p.selectedItem,heldSoul=(p.HeldItem.ModItem as SoulItem)?.SoulId,
+                souls=p.inventory.Select(i=>i.ModItem).OfType<SoulItem>().Select(s=>new{s.SoulId,s.Attached,count=FlyingBladeFamily.Count(s),wood=s.HostedWood.Count,support=s.SupportCapacity}).ToArray()}).ToArray(),
             blades=Main.projectile.Where(p=>p.active&&p.ModProjectile is FlyingBladeShot).Take(5).Select(p=>new{p.owner,p.identity,p.damage,id=((FlyingBladeShot)p.ModProjectile).SoulId,tier=((FlyingBladeShot)p.ModProjectile).MarkTier}).ToArray(),
             productionPackageSha256=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
                 File.ReadAllBytes(Path.Combine(Main.SavePath,"Mods/ZenithReborn.tmod")))).ToLowerInvariant(),

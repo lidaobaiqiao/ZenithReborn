@@ -1,6 +1,7 @@
-param([int]$TimeoutSec=240,[string]$RunRoot='', [switch]$PrepareOnly,[switch]$ExternalServer,[switch]$Mixed,[switch]$PrehardOre)
+param([int]$TimeoutSec=240,[string]$RunRoot='', [switch]$PrepareOnly,[switch]$ExternalServer,[switch]$Mixed,[switch]$PrehardOre,[switch]$WoodSpecial)
 $ErrorActionPreference='Stop'
-if($PrehardOre){$Mixed=$true}
+if($PrehardOre -and $WoodSpecial){throw '请选择一种专项组合'}
+if($PrehardOre -or $WoodSpecial){$Mixed=$true}
 $taskRoot=Split-Path $PSScriptRoot -Parent
 $loaderRoot='E:/SteamLibrary/steamapps/common/tModLoader'
 if(-not $RunRoot){$RunRoot=Join-Path $taskRoot ('artifacts/flying-mp-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))}
@@ -42,6 +43,7 @@ foreach($arg in @('tModLoader.dll','-server','-nosteam','-steamworkshopfolder',$
 $startInfo.Environment['ZENITH_FLYING_MP_ROLE']='server';$startInfo.Environment['ZENITH_FLYING_MP_OUTPUT']=$runRoot
 $startInfo.Environment['ZENITH_FLYING_MP_MIXED']=if($Mixed){'1'}else{'0'}
 $startInfo.Environment['ZENITH_FLYING_MP_PREHARD']=if($PrehardOre){'1'}else{'0'}
+$startInfo.Environment['ZENITH_FLYING_MP_WOOD_SPECIAL']=if($WoodSpecial){'1'}else{'0'}
 $startInfo.Environment.Remove('ZENITH_CHECK_REPORT')|Out-Null
 $server=if($ExternalServer){$null}else{[Diagnostics.Process]::Start($startInfo)}
 $clients=@()
@@ -59,6 +61,7 @@ try{
         $env:ZENITH_CHECK_REPORT=''
         $env:ZENITH_FLYING_MP_MIXED=if($Mixed){'1'}else{'0'}
         $env:ZENITH_FLYING_MP_PREHARD=if($PrehardOre){'1'}else{'0'}
+        $env:ZENITH_FLYING_MP_WOOD_SPECIAL=if($WoodSpecial){'1'}else{'0'}
         $clients+=Start-Process -FilePath "$loaderRoot/dotnet/dotnet.exe" -WorkingDirectory $loaderRoot -WindowStyle Hidden -PassThru `
             -ArgumentList @('tModLoader.dll','-nosteam','-steamworkshopfolder',('"{0}"' -f $isolatedWorkshop),'-tmlsavedirectory',('"{0}"' -f $profiles[$role])) `
             -RedirectStandardOutput "$runRoot/$role-stdout.log" -RedirectStandardError "$runRoot/$role-stderr.log"

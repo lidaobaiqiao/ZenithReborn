@@ -1,6 +1,6 @@
 # 天顶复苏 · 诅咒残魂 — 架构总览
 
-> 基线 `ZenithReborn/build.txt` = `0.3.137`。本文的 `文件:行号` 均对照当前工作区源码核验；未核验处只写文件名。
+> 基线 `ZenithReborn/build.txt` = `0.3.138`。本文的 `文件:行号` 均对照当前工作区源码核验；未核验处只写文件名。
 > 事实来源：`docs/CODEBASE_MAP.md`（19 模块总图）+ `artifacts/codebase-map/{A,B,D,E}-*.md`。
 > 阅读顺序建议：先看 §1 边界表定"该改谁"，再看 §2 数据流定"改在哪一行"，§5/§6 用于评估爆炸半径。
 
@@ -16,7 +16,7 @@ M01 是 CODEBASE_MAP §0/§1 之外补入的"入口层"（`ZenithReborn.cs`）�
 | M02 | 剑魂数据 / 槽位引擎 | 5 组槽位数组、槽号映射、`Active`/`Supports`/容量/效力/射程、`TrySwapHost`、`RefreshStats` | 不决定"打多少伤害"（在 `SoulCombat.BladeDamage`）；不画 UI | `SoulItem.cs`、`SoulCombat.cs` |
 | M03 | 支援格引擎 | 族门槛 → 支援格数的**不动点求解**、`SetItems`/`FamilyItems`/`GrantedBy` | 不判定某个 Item 属于哪族（只调 `WoodTypes`/`OreFamily` 的 Mask） | `SoulSupport.cs` |
 | M04 | 诅咒 / 祝福 / 难度 | 18 位铭刻 → 四档等级 → 出剑数/命中期/穿地深度；御剑爆发；`SoulDifficulty.Toggle` | 不写 `Seals`（唯一写入方是 `SoulBossCredit.OnKill`）；不改槽位容量 | `SoulCurses.cs`、`SoulBlessings.cs`、`SoulEchoDamage.cs`、`SoulDifficulty.cs` |
-| M05 | 出剑与战斗 | 挥臂→发射预算→实体剑运动学/剑影/命中单元，公共主攻协调、来源与特技 | 不持有族数据（只调各族 `OnMainHit`）；不画最终像素（交给 M16） | `SoulSwingPlayer.cs`、`SoulBlade.cs`、`SoulSource.cs`、`SoulPrimarySpawn.cs`、`SoulPrimaryCombat.cs`、`SoulProjectileTraffic.cs`、`WeaponFamilies.cs` |
+| M05 | 出剑与战斗 | 挥臂→发射预算→实体剑运动学/剑影/命中单元，公共主攻协调、来源与特技 | 不持有族数据（只调各族 `OnMainHit`）；不画最终像素（交给 M16） | `SoulSwingPlayer.cs`、`SoulBlade.cs`、`SoulSource.cs`、`SoulPrimarySpawn.cs`、`SoulPrimaryCombat.cs`、`SoulWeaponSpecial.cs`、`SoulProjectileTraffic.cs`、`WeaponFamilies.cs` |
 | M06 | 进度 / 魂芯 / 解锁 | 12 位击杀掩码 + 6 枚魂芯 → 10 槽；参与记录、补办、附着叙事、月总修复 | 不负责 18 位诅咒位（那是 `Seals`，两套映射） | `Progression.cs`、`SlotProgression.cs`、`SoulBossUnlocks.cs`、`AttachmentStory.cs`、`SoulJourney.cs`、`SoulMemoryStories.cs`、`LunarSummonRecovery.cs` |
 | M07 | 羁绊快照 | 数量→阶段→进度→颜色的**只读**展示模型，供核心环/木质面板/详情页共用 | 不参与战斗数值；不写任何状态 | `BondSnapshot.cs` |
 | M08 | 族·木质 | 8 木剑的 S 倍率/生命、8 条命中补丁、森林之力、圣林归冠、三组复合羁绊 | **不产生弹幕**，全部挂在既有 `SoulBlade` 与 DoT 通道上 | `WoodTypes.cs`、`WoodCombat.cs`、`WoodPlayer.cs`、`ForestPower.cs`、`WoodCrown.cs`、`WoodBond*.cs` |
@@ -45,7 +45,7 @@ Player.ItemCheck
  → WeaponFamilies.Of (WeaponFamilies.cs:18)        判族：木质/矿石先短路返回 Plain
  → SoulCombat.BladeDamage (SoulCombat.cs:9)        加伤：GetWeaponDamage × Potency × OreFamily.MainDamageMultiplier
  → SoulItem.EmitBlade (SoulItem.cs:449)            生成 SoulBlade，写 SoulSource 四字段
- → SoulSource.OnSpawn (SoulSource.cs:38)            身份继承：SoulId / SourceWeapon / PrimaryOrdinal / HostSlot
+ → SoulSource.OnSpawn (SoulSource.cs:50)            身份继承：SoulId / SourceWeapon / PrimaryOrdinal / HostSlot
  → SoulBlade.AI (SoulBlade.cs:130)                 椭圆轨迹 + trailCenters 历史 + SoulTerrain.Sweep 穿地
  → SoulBlade.ModifyHitNPC (SoulBlade.cs:257)       剑影倍率 SoulEchoDamage.Multiplier + WoodCombat.ModifyPrimaryHit
  → SoulBlade.OnHitNPC (SoulBlade.cs:251)           调用 SoulPrimaryCombat，共用主攻派发
@@ -248,3 +248,7 @@ flowchart TD
 ## 旅程展示的单一来源
 
 旅程不新增任务存档或世界标记。`SoulJourney`读取原容量/铭刻/魂芯/真实主槽/永久复生/环境字段，`SoulUIJourney`负责可执行入口；魂芯仍走`SoulProgress.RequestCoreRecovery`服务端重校验。章节读取`SoulBossUnlockView.Count`的真实铭刻阶段，独立于兼容位的当前能力阶段。
+
+## 138派发与来源重判
+
+实体剑和飞刃只维护各自的运动及单次专属时机，共用SoulWeaponSpecial；不把支援射弹伪装成新的主攻。WoodBondRelay从Forge职责拆出，七字段协议保持，服务端与创建流量调用SoulSource.TryResolve，避免同类身份判定分散。WoodBondHit持有源上下文并统一直伤广播。

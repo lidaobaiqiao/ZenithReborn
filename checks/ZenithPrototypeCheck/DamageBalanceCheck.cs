@@ -147,7 +147,6 @@ internal static class DamageBalanceCheck
     private static void VerifySpecials(Player player,SoulItem soul,Action<bool,string> check)
     {
         foreach(var p in Main.projectile) p.active=false;
-        var method=typeof(SoulBlade).GetMethod("ReleaseWeaponSpecial",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);
         SoulBlade Make(int type)
         {
             var host=new Item(type);
@@ -156,16 +155,16 @@ internal static class DamageBalanceCheck
         var enchanted=Make(ItemID.EnchantedSword);var star=Make(ItemID.Starfury);
         int enchantedType=new Item(ItemID.EnchantedSword).shoot,starType=new Item(ItemID.Starfury).shoot;
         int Count(int type)=>Main.projectile.Count(p=>p.active && p.type==type);
-        method.Invoke(enchanted,[player,ItemID.EnchantedSword]);method.Invoke(star,[player,ItemID.Starfury]);
+        SoulWeaponSpecial.Release(enchanted.Projectile,player.Center+enchanted.TargetOffset,enchanted.SpecialDamage);SoulWeaponSpecial.Release(star.Projectile,player.Center+star.TargetOffset,star.SpecialDamage);
         check(Count(enchantedType)==1 && Count(starType)==1,"Enchanted sword and Starfury both trigger on the same frame");
         var beam=Main.projectile.First(p=>p.active && p.type==enchantedType);
         var fallingStar=Main.projectile.First(p=>p.active && p.type==starType);
         check(beam.damage==Math.Max(1,(int)(enchanted.SpecialDamage*.3f)) && fallingStar.damage==Math.Max(1,(int)(star.SpecialDamage*.3f)),
             "Each special projectile derives its damage from its own sword");
-        method.Invoke(enchanted,[player,ItemID.EnchantedSword]);method.Invoke(star,[player,ItemID.Starfury]);
+        SoulWeaponSpecial.Release(enchanted.Projectile,player.Center+enchanted.TargetOffset,enchanted.SpecialDamage);SoulWeaponSpecial.Release(star.Projectile,player.Center+star.TargetOffset,star.SpecialDamage);
         check(Count(enchantedType)==1 && Count(starType)==1,"Independent cooldowns still prevent repeated same-sword procs");
         for(int frame=0;frame<45;frame++) player.GetModPlayer<SoulPlayer>().PostUpdate();
-        method.Invoke(enchanted,[player,ItemID.EnchantedSword]);method.Invoke(star,[player,ItemID.Starfury]);
+        SoulWeaponSpecial.Release(enchanted.Projectile,player.Center+enchanted.TargetOffset,enchanted.SpecialDamage);SoulWeaponSpecial.Release(star.Projectile,player.Center+star.TargetOffset,star.SpecialDamage);
         check(Count(enchantedType)==2 && Count(starType)==2,"Both sword-specific cooldowns expire after 45 frames");
     }
 }

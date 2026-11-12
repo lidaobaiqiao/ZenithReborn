@@ -10,6 +10,11 @@ public sealed class FlyingBladeCombat
     private readonly HashSet<long> primaryTargets=[];
     private bool oreSpent,hasPrevious;
     private Vector2 previous;
+    private Vector2 specialTarget;
+    private bool specialAimReady,specialReleased;
+    private int specialAge;
+    public void AimAt(Vector2 target)
+    {if(float.IsFinite(target.X)&&float.IsFinite(target.Y)){specialTarget=target;specialAimReady=true;}}
     public BladeBlessings Blessings {get;}=new();
     public int SpecialDamage {get;private set;}
     public void Initialize(Projectile p,SoulItem soul,Item host)
@@ -34,6 +39,9 @@ public sealed class FlyingBladeCombat
     }
     public void Tick(Projectile p)
     {
+        // 起飞缓入结束时释放一次，近距离提前旋转也保留该次专属能力；旁观端不重放生成。
+        if(specialAimReady&&!specialReleased&&Valid(p)&&++specialAge>=FlyingBladeShot.LaunchEaseFrames)
+        {specialReleased=true;SoulWeaponSpecial.Release(p,specialTarget,SpecialDamage);}
         if(hasPrevious)Blessings.CrossedSolid(p,previous,p.Center);
         previous=p.Center;hasPrevious=true;
     }

@@ -41,11 +41,8 @@ public class SoulProjectileTraffic : ModPlayer
     {
         if(Main.netMode!=NetmodeID.Server||p.owner<0||p.owner>=Main.maxPlayers||
             !(SoulPrimaryCombat.IsPrimary(p)||p.ModProjectile is OreFlyingSword))return false;
-        Player player=Main.player[p.owner];
-        if(!player.active||player.dead||player.HeldItem.ModItem is not SoulItem soul||!soul.Attached||soul.SoulId!=source.SoulId)return false;
-        if(source.HostSlot<0||!soul.VisibleSlotIds.Contains(source.HostSlot))return false;
+        if(!source.TryResolve(p,out var player,out var soul))return false;
         Item host=soul.ItemAt(source.HostSlot);
-        if(host==null||host.IsAir||host.type!=source.SourceWeapon||Array.FindIndex(soul.Active.ToArray(),i=>ReferenceEquals(i,host))!=source.PrimaryOrdinal||source.PrimaryOrdinal<0)return false;
         if(SoulPrimaryCombat.IsPrimary(p)&&(int)p.ai[0]!=host.type)return false;
         if(p.ModProjectile is FlyingBladeShot&&(!FlyingBladeFamily.Enabled(soul)||!FlyingBladeFamily.Pass(soul)&&!FlyingBladeFamily.IsMember(host.type)))return false;
         if(p.ModProjectile is OreFlyingSword&&(!OreFamily.TriggerEligible(soul,host.type,source.PrimaryOrdinal)||OreFamily.Count(soul)<=0))return false;

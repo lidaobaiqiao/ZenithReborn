@@ -119,8 +119,8 @@ public static class SoulTraits
             (ItemID.Meowmere,"彩虹猫","飞行途中释放彩虹猫弹幕，取来源主剑D的50%。")};
         foreach(var(type,name,description) in specials)
         {
-            // 与原版发射模板的检查一致：没有发射弹幕时，不把原版命中行为宣传为剑魂特效。
-            if(Terraria.ID.ContentSamples.ItemsByType[type].shoot<=ProjectileID.None)continue;
+            // 养蜂人的模板没有shoot，但专属派发明确覆盖为蜜蜂；其余仍要求合法原版射弹。
+            if(type!=ItemID.BeeKeeper&&Terraria.ID.ContentSamples.ItemsByType[type].shoot<=ProjectileID.None)continue;
             Add("special-"+type,name,description,
                 "对应天顶材料剑处于有效主槽或支援槽；支援触发独立45帧冷却，使用实际主攻来源伤害。",TraitCategory.Sword,
                 hasMain&&equipped.Any(i=>i.type==type));

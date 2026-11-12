@@ -135,7 +135,7 @@ public class FlyingBladeShot : ModProjectile
         Projectile.velocity=Vector2.Zero;
         SyncState();
     }
-    public override bool? CanHitNPC(NPC target)=>stage==Stage.Return && !ReturnHits?false:null;
+    public override bool? CanHitNPC(NPC target)=>stage==Stage.Return && !ReturnHits?false:SoulPrimaryCombat.IndependentHit(Projectile,target);
     public string KillReason=""; // 夹具诊断：记录收回期 Kill 的触发条件
     public string DebugState=>$"phase={stage} rotateLeft={rotateLeft} travel={travel:F0} vel={Projectile.velocity} timeLeft={Projectile.timeLeft} active={Projectile.active} {KillReason}";
     public override void OnHitNPC(NPC target,NPC.HitInfo hit,int damageDone)

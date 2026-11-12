@@ -56,18 +56,18 @@ internal static class WoodBondEmber
         int damage = Math.Max(1, (int)(hit.D * DamageRatio));
         // 64 像素半径爆发：触发目标必入选（含触发目标，每个敌人每次爆发至多一跳）；
         // 其余按 Main.npc 顺序补满 3 个名额，按根NPC的 HardOreTarget.Id 去重——蠕虫多节段视为同一敌人。
-        long rootId = WoodCombat.Root(hit.Target).GetGlobalNPC<HardOreTarget>().Id;
+        HashSet<long> roots = [WoodCombat.Root(hit.Target).GetGlobalNPC<HardOreTarget>().Id];
         List<NPC> victims = [hit.Target];
         foreach (NPC npc in Main.npc)
         {
             if (npc == hit.Target) continue;
             if (!HardOrePlayer.ValidTarget(npc)) continue;
-            if (WoodCombat.Root(npc).GetGlobalNPC<HardOreTarget>().Id == rootId) continue;
             if (Vector2.Distance(npc.Center, hit.Target.Center) > Radius) continue;
+            if (!roots.Add(WoodCombat.Root(npc).GetGlobalNPC<HardOreTarget>().Id)) continue;
             victims.Add(npc);
             if (victims.Count >= MaxTargets) break;
         }
         // 直伤路径：StrikeNPC 逐目标直调（HitInfo 无参构造已默认不暴击/零击退/零方向），不重施加瘴毒/烬燃、不发射弹幕，无递归。
-        foreach (NPC victim in victims) victim.StrikeNPC(new NPC.HitInfo { Damage = damage });
+        foreach (NPC victim in victims) hit.Strike(victim,damage);
     }
 }
