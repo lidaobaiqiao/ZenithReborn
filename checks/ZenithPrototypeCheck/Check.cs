@@ -167,6 +167,7 @@ public class Check : ModSystem
                 EnvironmentCombatCheck.Run(Assert);
                 FlowParticleCheck.Run(Assert);
                 OrePierceCheck.Run(Assert);
+                FlyingBladeCheck.Run(Assert);
                 File.WriteAllText(path,$"PASS: {checks} focused checks; fullscreen domain layout, direct inventory sword exchange/return and loss protection, native legendary toggle/restoration/world-state persistence; six curse groups and distinct personal boss stages, actual blessed ItemCheck cadence up to ten blades, direct-hit limits and terrain interception, legacy migration and HERO/reforge/save/network preservation; active-only traits/codex, ten primary slots, additive shared supports and legacy recovery, UI click-through shielding, drag/viewport/slot mappings; six hardmode ore mechanisms, independent damage, cumulative ore mastery and piercing multi-target frame damage; actual native ItemCheck cadence across prefixes/speed modifiers, native two-update flight without phase rescaling, seeded actual vanilla dust comparison, tip flare envelope; compact tooltips, palettes, lunar recovery, progression, wood and DoT regressions. Graphical checks recorded separately; no live multiplayer validation.\n");
                 Console.WriteLine("ZENITH_WOOD_PASS "+checks); Environment.Exit(0); return;
             }

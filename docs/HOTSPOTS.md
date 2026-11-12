@@ -1,6 +1,6 @@
 # 开发热区速查（HOTSPOTS）
 
-> 基线：`ZenithReborn/build.txt` → `version = 0.3.132`。配套文档：[CODEBASE_MAP.md](./CODEBASE_MAP.md)（结构全图）、[PROBLEM_INDEX.md](./PROBLEM_INDEX.md)（按现象反查）。
+> 基线：`ZenithReborn/build.txt` → `version = 0.3.133`。配套文档：[CODEBASE_MAP.md](./CODEBASE_MAP.md)（结构全图）、[PROBLEM_INDEX.md](./PROBLEM_INDEX.md)（按现象反查）。
 > 本文只回答一件事：**要改某类东西，从哪个文件的哪一行下手，以及会连带打破什么。**
 
 ## 用法与约定
@@ -134,7 +134,7 @@
 |---|---|---|---|---|
 | 调度入口 | `checks/ZenithPrototypeCheck/Check.cs:11` | `class Check : ModSystem` | 加分支 | `PostAddRecipes`(服务端) / `PostUpdateEverything`(客户端) |
 | 路由机制 | `checks/ZenithPrototypeCheck/Check.cs:34` | 读 `ZENITH_CHECK_REPORT`，为空整体退出 | 新增 `ZENITH_*` 套件 | 14 个现成分支各自硬编码清单并 `Environment.Exit(0)` |
-| 总回归入口 | `checks/ZenithPrototypeCheck/Check.cs:125` | `ZENITH_WOOD`（串联 29 个套件） | 改完主模组跑它 | 先 `dotnet build` 刷新 DLL，否则静默测旧逻辑 |
+| 总回归入口 | `checks/ZenithPrototypeCheck/Check.cs:125` | `ZENITH_WOOD`（串联各模块套件） | 改完主模组跑它 | 先 `dotnet build` 刷新 DLL，否则静默测旧逻辑 |
 | 断言原语 | `checks/ZenithPrototypeCheck/Check.cs:15` | `Assert(bool,string)`（失败即抛） | 写新夹具 | `PASS: N` 是成功数不是总数；fail-fast |
 | 夹具引用方式 | `checks/ZenithPrototypeCheck/ZenithPrototypeCheck.csproj:4` | `HintPath` → `bin/Release/.../ZenithReborn.dll` | 改主模组后必须重编 | 引的是**上次构建产物**；`:3` 的 tML 路径硬编码 `E:/...`，不可移植 |
 | 改这类东西必看 | — | — | `CurseFixture.NeutralDefaults`(`Check.cs:115`/`:127`/`:150`) 是全局毒开关，顺序不可颠倒，否则"多剑生效"类断言集体假阴性；`-server` 下 26 个渲染夹具直接 return，PASS 不能证明画面 | `checks/run_*.ps1`、`artifacts/*.json` |
@@ -153,7 +153,7 @@
 
 | 功能 | 精确路径:行号 | 关键符号 | 常见修改场景 | 相关依赖 |
 |---|---|---|---|---|
-| 版本号源头 | `ZenithReborn/build.txt:3` | `version = 0.3.132` | 每次发版 | 与 `:1` `displayName` 一起决定包名与备份名 |
+| 版本号源头 | `ZenithReborn/build.txt:3` | `version = 0.3.133` | 每次发版 | 与 `:1` `displayName` 一起决定包名与备份名 |
 | 版本索引 | `docs/CHANGELOG.md:8` | 表格首行（倒序） | 新增一行 | 版本号**不保证单调**（0.3.118 的安装晚于 119） |
 | 结构图基线 | `docs/CODEBASE_MAP.md:3` | `> 基线版本：...0.3.132` | 发版同步 | 本文与 `PROBLEM_INDEX.md` 的行号也依赖它 |
 | 协作上下文 | `AGENTS.md:3` | "当前正式安装0.3.132…" | 写验证结论/未验证项 | `CODEBUDDY.md:14`（当前 0.3.132，已同步） |

@@ -84,6 +84,10 @@ ROOT_PREFIXES = ("ZenithReborn/", "checks/", "docs/", "tools/", "VfxLibrary/")
 
 # 调查报告是只读历史快照；源码变化后的职责修订集中放这里，再生成索引。
 CURRENT_DUTY_OVERRIDES = {
+    "checks/ZenithPrototypeCheck/FlyingBladeCheck.cs": "飞刃41项隔离检查：名册、数量分阶、蓄刃、互斥、阶段同步往返与同帧结束、非拥有端命中保护、死亡/离线/换魂/容量收敛及中文名加载；已纳入全量回归",
+    "checks/run_flying_blade_check.ps1": "独立目录原生构建两包并运行41项飞刃隔离检查，不触碰正式人物世界；不是图形或真实多人验证",
+    "ZenithReborn/FlyingBladeShot.cs": "飞刃三阶段行为与拥有者生命周期；通过 extra AI 同步阶段、计时、行程、缓入及角度，拥有者控制命中转换；表现委托 FlyingBladeVisuals",
+    "ZenithReborn/FlyingBladeHand.cs": "按剑魂身份管理蓄刃，处理死亡、换魂和容量下降；本地齐射、实际生成扣量及主飞剑互斥",
     "ZenithReborn/FlyingBladeVisuals.cs": "飞刃纯视觉层：掷出甩刃姿态、方向尾流、旋转刃尖短弧、命中快扩散光环和冲击闪光；保留三个 VfxIsolation 开关，不改战斗规则",
     "ZenithReborn/SoulCurses.cs": "18 位个人铭刻、6 组诅咒分级、出剑数与命中次数、特性入口、诅咒存档网络及通用地形几何；旧穿地深度惩罚已删除，偏锋与薄刃分别由独立模块负责",
 }
@@ -253,6 +257,8 @@ SURVEY_ARCHIVE_ROWS = [
 # 报告没有覆盖、由人工核对补写的条目（每一条都按源码/正文核过，不是占位符）。
 # 补写条目在状态列标 `人工补写`，方便与报告来源的条目区分。
 SUPPLEMENT_ROWS = [
+    ("docs/后续开发清单.md", "开发工作台", "开发计划", "全权开发后的剩余实现、发布验证与推进顺序；每项保留完成状态和证据边界", "CODEBUDDY.md、docs/CHANGELOG.md", "持续维护"),
+    ("docs/0.3.133-飞刃状态同步与生命周期.md", "版本记录", "版本记录 / 飞刃", "飞刃阶段同步、拥有者失效、蓄刃身份与容量收敛、中文缺口修订及证据边界", "FlyingBladeShot、FlyingBladeHand、FlyingBladeCheck", "本轮实现"),
     ("checks/ZenithPrototypeCheck/FlyingBladeRenderCheck.cs", "GPU 固定输入回放", "验证体系 / 飞刃",
      "ZENITH_FLYING_BLADE_GPU 指定输出目录；生产视觉函数在明暗背景下回放两把剑的飞出、自旋、收回，输出 45 张 PNG 与包哈希；不验证自然游玩或真实多人",
      "FlyingBladeVisuals、FlyingBladeShot.Stage", "已编译；GPU 结果见本轮记录"),

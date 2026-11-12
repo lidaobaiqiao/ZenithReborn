@@ -1,6 +1,6 @@
 # 天顶复苏 · 诅咒残魂 — 代码地图
 
-> 基线版本：`ZenithReborn/build.txt` → `version = 0.3.132`（`displayName = 天顶复苏 · 诅咒残魂`）
+> 基线版本：`ZenithReborn/build.txt` → `version = 0.3.133`（`displayName = 天顶复苏 · 诅咒残魂`）
 > 本文所有 `文件:行号` 均已对照当前工作区源码抽查核验；与既有调查稿不一致处以源码为准（差异清单见文末）。
 > 描述的是 2026-11-04 清理提交 `e59f29bd` 之后的磁盘内容；此后每次提交都会由 pre-commit 钩子核对索引新鲜度、行号越界、版本号与源码计数，**但模块职责的描述准确度仍需改代码的人在同一提交里更新**。
 
@@ -44,7 +44,7 @@
 | `ZenithReborn/Assets/UI/BossPortraits/` | 19 张 PNG + `sources.json` | Boss 动态头像图集 | 是 |
 | `checks/ZenithPrototypeCheck/` | 103 `.cs` + `Assets/` + `Localization/` | 独立验收模组，`modReferences = ZenithReborn`，用 **HintPath 引 Release DLL** | 否 |
 | `checks/*.py` / `checks/*.ps1` | 58 / 39 | 构建期代码生成（`emit_*`）、资产校验、GPU 采集启动、打包安装 | 否 |
-| `docs/` | 75 顶层 `.md` + `docs/archive/` 126 `.md` | 版本记录 / 设计定稿 / 参考表 / 索引 | 否 |
+| `docs/` | 77 顶层 `.md` + `docs/archive/` 126 `.md` | 版本记录 / 设计定稿 / 参考表 / 索引 | 否 |
 | `tools/` | 222 文件 | 制作端：`ZenithMaterialLab`（独立模组）、`ilspy`、`decomp`、`xnbcli` 源码与二进制 | 部分（`tools` 目录被排除，但 `ZenithMaterialLab` 源码入库） |
 | `VfxLibrary/` | 11756 文件 | 制作端素材库 + 原版特效浏览器。`library.json` 自报 `runtimeIntegrated: false` | 否 |
 | `artifacts/` | 约 16 GB | 构建产物、备份、安装记录、调查产物。**整目录被 `.gitignore` 忽略** | 否 |
@@ -352,6 +352,8 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 
 **核心文件**：`FlyingBladeFamily.cs`（71）、`FlyingBladeHand.cs`、`FlyingBladeShot.cs`、`FlyingBladeVisuals.cs`
 
+**可靠性入口**：0.3.133 飞刃阶段与计时由拥有者 extra AI 同步；死亡或离线结束弹幕；蓄刃绑定剑魂身份并随容量收敛。剩余机制和验证见《后续开发清单》。
+
 **视觉入口**：`FlyingBladeVisuals` 的 `PoseAngle/PoseScale` 负责甩刃与周期形变，`DrawImpulse` 画方向尾流及刃尖短弧，`DrawHalo` 画命中冲击；全部属于客户端表现，不修改弹幕阶段、速度与伤害。`FlyingBladeRenderCheck` 用 `ZENITH_FLYING_BLADE_GPU` 输出固定输入 GPU 回放，不能代替自然游玩或真实多人。
 
 | 入口 | 位置 | 说明 |
@@ -362,8 +364,8 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | `Activated/Tally/Pass/Sigil` | `FlyingBladeFamily.cs:57-60` | 1/2/4/6 把四档能力 |
 | `DamageBonus` | `FlyingBladeFamily.cs:63` | |
 | `Enabled` | `FlyingBladeFamily.cs:70` | `Attached && TraitMains.Any() && Activated` |
-| `FlyingBladeHand.Launch` | `FlyingBladeHand.cs:32` | 本地生成、扇面、写 `ai[0]=host.type` |
-| `FlyingBladeShot.AI` | `FlyingBladeShot.cs:50` | 三阶段 |
+| `FlyingBladeHand.Launch` | `FlyingBladeHand.cs:35` | 本地生成、扇面、写 `ai[0]=host.type` |
+| `FlyingBladeShot.AI` | `FlyingBladeShot.cs:69` | 三阶段 |
 
 **关键数据流**：`SoulSwingPlayer.Begin` → `FlyingBladeHand.Launch` → 取宿主列表（`Pass ? Active : Active.Where(IsMember)`）→ 逐把 `BladeDamage × DamageBonus` → `NewProjectile(FlyingBladeShot)` → 清空 `Loaded`；成功后 `budget=0`（本体飞剑完全不发）。
 
@@ -607,7 +609,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | Items | 10 条（`SoulItem`、`GuardianGel`、4 个召唤物、6 个魂芯） | 原缺口为 `SlashZenithTest` 中文侧两键被注释 → 走类型名；该遗留测试剑及本地化键已随 T5 删除，缺口已消失（已删除，保留历史记录） |
 | Buffs | 10 条全覆 | — |
 | NPCs | `GuardianSlimeKing.DisplayName` | — |
-| Projectiles | 英文 11 / 中文 5 | **中文缺 `FlyingBladeShot`、`HolyHeavenStar`、`HolyHeavenImpact`、`LivingArmament`、`EnvironmentEffect`、`EnvironmentDomain`** —— 这 6 个都有绘制代码 |
+| Projectiles | 英文 11 / 中文 11 | 0.3.133 补齐原有六项中文缺口；其余界面文字的英文本地化仍待完成 |
 | Keybinds | `OpenSoul`、`ActivateYujian` | — |
 
 **重要事实**：
@@ -628,7 +630,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | 硬编码路径 | `<Import Project="E:/SteamLibrary/.../tMLMod.targets" />` → **不可移植** |
 | 调度入口 | `Check.cs:11` `class Check : ModSystem`；`PostAddRecipes`（服务端）/ `PostUpdateEverything`（客户端） |
 | 路由机制 | **环境变量**：`Check.cs:34` 读 `ZENITH_CHECK_REPORT`，为空则整体退出；`:38-170` 14 个 `ZENITH_*` 分支各自硬编码套件清单并 `Environment.Exit(0)` |
-| 总回归入口 | `ZENITH_WOOD`（`Check.cs:125` 区块）串联 29 个套件 |
+| 总回归入口 | `ZENITH_WOOD`（`Check.cs:125` 区块）串联各模块套件 |
 | 断言原语 | `Check.cs:15` `Assert(bool,string)` —— 失败即抛异常，**快速失败**；`PASS: N` 是成功数不是总数 |
 | 第二调度体系 | 49 个文件不经过 `Check.cs`，各自在 `ModSystem` 钩子里读 `ZENITH_*_RENDER/GPU/GUI`，由 `checks/run_*.ps1` 启动 |
 | 脚本 | `checks/*.py` 58 个（生成/校验/采集）、`checks/*.ps1` 40 个（构建/启动/上手配置） |

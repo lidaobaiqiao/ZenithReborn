@@ -181,7 +181,7 @@ flowchart TD
 | 3 | `VfxIsolation` — 唯一特效总闸 | `VfxIsolation.cs:8` | 所有 `Vfx*`/`Soul*` 绘制入口。`Branches` 10 项（`:63`）真生效；`Parts` P01–P26（`:107`）+ `GlassParts` 7 项（`:226`）共 **33 项是空开关**：`PartValue`（`:141`）全库零调用、shader 无 `uPart`/`uGlassPart` uniform |
 | 4 | `SoulSource` — 跨模块身份总线 | `SoulBlade.cs:14`，字段 `:17-21` | `BlessingPlayer.ValidSource`、`WoodBondHit`、`SoulBossCredit`、`FlyingBladeFamily`、`EnvironmentPlayer` |
 | 5 | `ZenithReborn.HandlePacket` — 唯一网络入口 | `ZenithReborn.cs:18` | **action 1–12 已全部占用**：1/7 附着、2 推进、3 木质特性、4 森林成长、5 魂芯、6 史莱姆王对白、8 Boss 授勋、9 月总修复、10 祝福、11 环境命中、12 木质 A/B/C 中继。新增同步必须开 13+ |
-| 6 | `Check.cs` — 夹具唯一总调度 | `checks/ZenithPrototypeCheck/Check.cs:11` | 环境变量路由：`:34` 读 `ZENITH_CHECK_REPORT`（空则整体退出）、`:38-170` 十几个 `ZENITH_*` 分支、`:125` `ZENITH_WOOD` 串 29 套件、`:15` `Assert` 快速失败 |
+| 6 | `Check.cs` — 夹具唯一总调度 | `checks/ZenithPrototypeCheck/Check.cs:11` | 环境变量路由：`:34` 读 `ZENITH_CHECK_REPORT`（空则整体退出）、`:38-170` 十几个 `ZENITH_*` 分支、`:125` `ZENITH_WOOD` 串各模块套件、`:15` `Assert` 快速失败 |
 | 7 | `SoulItem.TrySwapHost` — 唯一寄宿写入口 | `SoulItem.cs:95` | UI 点击 / `SoulArmoryPreview`（克隆后试算，不写回）/ 网络接收 |
 | 8 | `SoulArmoryLayout.Slot` — UI 与点击判定的唯一共享几何源 | `SoulArmoryLayout.cs:31` | `SoulUI.SlotBounds`（`SoulUI.cs:211`）、`SoulItem.SupportOrdinal`（`:28`）必须同口径 |
 

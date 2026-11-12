@@ -47,8 +47,30 @@ public class FlyingBladeShot : ModProjectile
         Projectile.usesLocalNPCImmunity=true;Projectile.localNPCHitCooldown=RotationTick;
         Projectile.timeLeft=600;
     }
+    // 阶段与计时由拥有者纠正，远端平滑推进同一状态；中途加入也能接上旋转和收回。
+    public override void SendExtraAI(System.IO.BinaryWriter writer)
+    {
+        writer.Write((byte)stage);writer.Write(rotateLeft);writer.Write(travel);writer.Write(easeFrame);
+        writer.Write(Projectile.rotation);
+    }
+    public override void ReceiveExtraAI(System.IO.BinaryReader reader)
+    {
+        byte value=reader.ReadByte();stage=value<=(byte)Stage.Return?(Stage)value:Stage.Return;
+        rotateLeft=Math.Clamp(reader.ReadInt32(),0,RotationFrames);
+        float distance=reader.ReadSingle();travel=float.IsFinite(distance)?Math.Clamp(distance,0f,MaxRange):MaxRange;
+        easeFrame=Math.Clamp(reader.ReadInt32(),0,LaunchEaseFrames);
+        float rotation=reader.ReadSingle();Projectile.rotation=float.IsFinite(rotation)?rotation:0f;
+        if(stage==Stage.Return&&!ReturnHits)Projectile.damage=0;
+    }
+    private void SyncState()
+    {
+        if(Main.netMode==NetmodeID.SinglePlayer||Projectile.owner==Main.myPlayer)Projectile.netUpdate=true;
+    }
     public override void AI()
     {
+        if(Projectile.owner<0||Projectile.owner>=Main.maxPlayers||
+            !Main.player[Projectile.owner].active||Main.player[Projectile.owner].dead)
+        {Projectile.Kill();return;}
         switch(stage)
         {
             case Stage.Fly:
@@ -62,8 +84,9 @@ public class FlyingBladeShot : ModProjectile
                 Projectile.velocity=Vector2.Zero;
                 Projectile.rotation+=MathHelper.TwoPi/15f;
                 rotateLeft--;
-                // 印刃未寄宿时收回期无伤害；寄宿后保留 50%（见 ModifyHitNPC）。
-                if(rotateLeft<=0){stage=Stage.Return;if(!ReturnHits)Projectile.damage=0;}
+                // 六把阶段保留收回伤害；阶段转换与周期校正只由拥有者发包。
+                if(rotateLeft<=0){stage=Stage.Return;if(!ReturnHits)Projectile.damage=0;SyncState();}
+                else if(rotateLeft%15==0)SyncState();
                 break;
             case Stage.Return:
                 var back=Main.player[Projectile.owner].Center-Projectile.Center;
@@ -88,12 +111,15 @@ public class FlyingBladeShot : ModProjectile
     {
         stage=Stage.Rotate;rotateLeft=RotationFrames;
         Projectile.velocity=Vector2.Zero;
+        SyncState();
     }
     public override bool? CanHitNPC(NPC target)=>stage==Stage.Return && !ReturnHits?false:null;
     public string KillReason=""; // 夹具诊断：记录收回期 Kill 的触发条件
     public string DebugState=>$"phase={stage} rotateLeft={rotateLeft} travel={travel:F0} vel={Projectile.velocity} timeLeft={Projectile.timeLeft} active={Projectile.active} {KillReason}";
     public override void OnHitNPC(NPC target,NPC.HitInfo hit,int damageDone)
     {
+        // 非拥有端不能根据本地碰撞重新触发阶段转换，等待拥有端同步。
+        if(Main.netMode!=NetmodeID.SinglePlayer&&Projectile.owner!=Main.myPlayer)return;
         // 视觉反馈先按命中时的阶段结算（旋转期的持续伤害不重复爆），再决定是否转入旋转。
         visuals.Hit(Projectile,HostType,stage);
         if(stage==Stage.Fly)EnterRotation(); // 刺中后转入旋转

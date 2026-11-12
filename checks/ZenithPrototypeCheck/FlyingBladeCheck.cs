@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using System.IO;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -152,5 +153,42 @@ internal static class FlyingBladeCheck
         check(Main.projectile.Count(p=>p.active&&p.ModProjectile is SoulBlade)==1&&
             !Main.projectile.Any(p=>p.active&&p.ModProjectile is FlyingBladeShot),
             "族激活但无蓄能飞刃时本次挥臂不取代，本体飞剑照常");
+
+        // 同一玩家换魂时不携带旧魂的蓄刃；死亡及容量下降也必须收敛。
+        hand.Loaded=10;soul.Seals=0;soul.LegacyReleased=0;hand.PostUpdate();
+        check(hand.Loaded==2,"独行容量下降后已有蓄刃立即收敛到两把");
+        string previousId=soul.SoulId;soul.SoulId=Guid.NewGuid().ToString("N");hand.PostUpdate();
+        check(hand.Loaded==1,"更换剑魂身份后重新蓄第一把，不继承满仓");
+        soul.SoulId=previousId;player.dead=true;hand.PostUpdate();
+        check(hand.Loaded==0&&hand.NextStack==0,"死亡清空蓄刃和计时");player.dead=false;
+
+        FlyingBladeShot Fresh()
+        {
+            var p=new Projectile();p.SetDefaults(ModContent.ProjectileType<FlyingBladeShot>());
+            p.active=true;p.owner=0;p.Center=player.Center+new Vector2(300,0);p.velocity=new Vector2(12,0);p.damage=100;
+            return (FlyingBladeShot)p.ModProjectile;
+        }
+        byte[] Packet(FlyingBladeShot blade)
+        {
+            using var stream=new MemoryStream();using(var writer=new BinaryWriter(stream,System.Text.Encoding.UTF8,true))blade.SendExtraAI(writer);
+            return stream.ToArray();
+        }
+        var original=Fresh();original.Projectile.netUpdate=false;
+        original.OnHitNPC(new NPC(),default,1);
+        check(original.Projectile.netUpdate&&original.DebugState.Contains("phase=Rotate"),"命中转旋转并请求同步");
+        for(int i=0;i<7;i++)original.AI();
+        var replica=Fresh();byte[] packet=Packet(original);
+        using(var stream=new MemoryStream(packet))using(var reader=new BinaryReader(stream))
+        {replica.ReceiveExtraAI(reader);check(stream.Position==stream.Length,"同步包精确消费阶段、计时、行程、缓入与角度");}
+        check(Packet(replica).SequenceEqual(packet),"中途加入的旋转状态精确往返");
+        for(int i=0;i<38;i++){original.AI();replica.AI();}
+        check(original.DebugState.Contains("phase=Return")&&replica.DebugState.Contains("phase=Return"),"拥有端与副本在同一帧进入收回");
+        check(replica.Projectile.damage==0&&replica.CanHitNPC(null)==false,"同步后无收回祝福的飞刃不恢复伤害");
+        Main.netMode=NetmodeID.MultiplayerClient;Main.myPlayer=1;var remote=Fresh();remote.OnHitNPC(new NPC(),default,1);
+        check(remote.DebugState.Contains("phase=Fly"),"非拥有端的本地碰撞不能抢先改写阶段");
+        Main.netMode=NetmodeID.SinglePlayer;Main.myPlayer=0;var orphan=Fresh();player.active=false;orphan.AI();
+        check(!orphan.Projectile.active,"玩家离线后飞刃结束生命周期");player.active=true;
+        Terraria.Localization.LanguageManager.Instance.SetLanguage(Terraria.Localization.GameCulture.FromName("zh-Hans"));
+        check(Terraria.Localization.Language.GetTextValue("Mods.ZenithReborn.Projectiles.FlyingBladeShot.DisplayName")=="寄宿飞刃","中文弹幕名由真实本地化加载");
     }
 }

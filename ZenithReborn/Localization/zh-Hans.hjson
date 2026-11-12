@@ -65,7 +65,7 @@ Mods: {
 
 			ForestPower: {
 				DisplayName: 森林之力
-				Description: 全木共鸣：额外两个真实剑位，属性随有效战斗成长
+				Description: 全木共鸣：有效战斗积累森林层数，提升剑伤与攻速，脱战逐层衰减
 			}
 
 			FrostStill: {
@@ -112,12 +112,12 @@ Mods: {
 			HardOreShot.DisplayName: 锻金衍刃
 			OreFlyingSword.DisplayName: 百炼飞剑
 			OreSkyfall.DisplayName: 天铸巨剑
-			// EnvironmentDomain.DisplayName: Environment Domain
-			// EnvironmentEffect.DisplayName: Environment Effect
-			// FlyingBladeShot.DisplayName: Flying Blade Shot
-			// HolyHeavenImpact.DisplayName: Holy Heaven Impact
-			// HolyHeavenStar.DisplayName: Holy Heaven Star
-			// LivingArmament.DisplayName: Living Armament
+			EnvironmentDomain.DisplayName: 环境领域
+			EnvironmentEffect.DisplayName: 环境之力
+			FlyingBladeShot.DisplayName: 寄宿飞刃
+			HolyHeavenImpact.DisplayName: 星陨冲击
+			HolyHeavenStar.DisplayName: 神圣落星
+			LivingArmament.DisplayName: 剑灵化身
 		}
 
 		Keybinds: {

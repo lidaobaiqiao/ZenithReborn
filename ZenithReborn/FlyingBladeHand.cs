@@ -16,12 +16,15 @@ public class FlyingBladeHand : ModPlayer
     public const float SpreadDegrees=5f; // 齐射扇面相邻间隔
     public Func<uint> Clock=null;     // 夹具注入的虚拟时钟；生产路径为 null，读全局更新计数
     public Vector2 AimOverride=Vector2.Zero; // 夹具注入的瞄准点；生产路径为零向量，读真实鼠标世界坐标
+    private string chargedSoulId;
 
     public override void PostUpdate()
     {
-        if(Player.HeldItem.ModItem is not SoulItem soul || !soul.Attached || !FlyingBladeFamily.Enabled(soul))
-        {Loaded=0;NextStack=0;return;}
+        if(!Player.active||Player.dead||Player.HeldItem.ModItem is not SoulItem soul || !soul.Attached || !FlyingBladeFamily.Enabled(soul))
+        {Loaded=0;NextStack=0;chargedSoulId=null;return;}
+        if(chargedSoulId!=soul.SoulId){Loaded=0;NextStack=0;chargedSoulId=soul.SoulId;}
         int capacity=SoulCurses.Blades(soul);
+        Loaded=Math.Clamp(Loaded,0,capacity);
         uint now=Clock!=null?Clock():(uint)Main.GameUpdateCount;
         if(Loaded<capacity && now>=NextStack){Loaded++;NextStack=now+StackInterval;}
     }
@@ -31,8 +34,10 @@ public class FlyingBladeHand : ModPlayer
     // 仅本地玩家生成弹幕，飞刃弹幕不携带SoulId，初版不与祝福/环境联动。
     public bool Launch(SoulItem soul)
     {
-        if(Player.whoAmI!=Main.myPlayer || Main.netMode==NetmodeID.Server || Loaded<=0 ||
+        if(!Player.active||Player.dead||Player.whoAmI!=Main.myPlayer || Main.netMode==NetmodeID.Server || Loaded<=0 ||
             !FlyingBladeFamily.Enabled(soul))return false;
+        if(chargedSoulId!=null&&chargedSoulId!=soul.SoulId){Loaded=0;NextStack=0;return false;}
+        Loaded=Math.Clamp(Loaded,0,SoulCurses.Blades(soul));
         // 第3阶（4 把）起，非本族主剑也能掷飞刃；否则只掷本族成员。
         Item[] members=FlyingBladeFamily.Pass(soul)
             ?soul.Active.ToArray()
@@ -62,7 +67,8 @@ public class FlyingBladeHand : ModPlayer
             Main.projectile[index].netUpdate=true;
             spawned++;
         }
-        Loaded=0;NextStack=0;
+        // 弹幕池耗尽时只扣除成功生成的数量，剩余蓄刃保留。
+        Loaded=Math.Max(0,Loaded-spawned);NextStack=0;
         return spawned>0;
     }
 }
