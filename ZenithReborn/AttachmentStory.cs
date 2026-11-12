@@ -123,7 +123,11 @@ public class GuardianSlimeKing : ModNPC
         if ((int)NPC.ai[0] != Main.myPlayer) return "我正在守护另一位旅人的剑魂。带上你的残魂，用凝胶信物呼唤我吧。";
         var soul = AttachmentStory.FindSoul(Main.LocalPlayer, SoulId);
         if (soul == null) return "把天顶残魂带在背包里，再来与我相见。";
-        if (soul.KingMemory || NPC.ai[2] > 0) return "「附着」会一直陪着你。下一步：" + SoulProgress.Next(soul);
+        if (soul.KingMemory || NPC.ai[2] > 0)
+        {
+            var journey=SoulJourney.Read(soul);
+            return "「附着」会一直陪着你。"+journey.Title+"。\n"+journey.Description;
+        }
         return AttachmentStory.Lines[Math.Clamp((int)NPC.ai[1],0,3)];
     }
     public override void SetChatButtons(ref string button, ref string button2)

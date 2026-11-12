@@ -1,1 +1,3 @@
-0.3.112：玻璃反光由连续曲面法线与虚拟面光源计算，笔刷不再铺出拉丝亮纹；金属度改为0以使用介电玻璃反射。沿用独立透射合成，主体密度0.1、粗糙度0、虚拟厚度18及原有攻击规则保持。
+天顶复苏：从诅咒残魂开始，寻找武器、接受友善史莱姆王的附着祝福，凭这枚剑魂自己的首领铭刻解封十个普通剑位，重获永久复生。主剑逐把保留伤害；木质、矿石、飞刃、神圣天堂与剑灵可以混编，支援按有效寄宿提供特性。游戏内提供91项武器图鉴、六封印记忆、21环境共鸣与当前旅程指引。P打开魂域；御剑祝福充满后由O手动开启。
+
+Zenith Reborn: restore a cursed sword soul through personal boss records and hosted weapons. Independent sword damage, shared support slots, five combat families, an in-game weapon catalogue, curse memories and environment resonance. Open the soul interface with P; activate the charged Yujian blessing manually with O.

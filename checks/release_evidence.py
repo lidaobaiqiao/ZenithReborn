@@ -14,10 +14,19 @@ def content_evidence(output, package_hash):
                 continue
         return None
 
-    ui = latest("information-ui-*/*/gpu.json", lambda d:
+    def production_ui(d):
+        return (
         d.get("passed") is True and d.get("actualGpu") is True and
         d.get("actualProductionUi") is True and d.get("readOnlySoulSnapshotUnchanged") is True and
         d.get("testedPackageSha256") == package_hash)
+    ui = latest("information-ui-*/*/gpu.json", production_ui)
+    def journey_ui(d):
+        if not production_ui(d) or not isinstance(d.get("journey"), dict):
+            return False
+        journey = d["journey"]
+        return (all(journey.get(k) is True for k in ("passed", "readOnly", "targetsFit", "host", "core", "seals", "catalogue", "environments", "narrowFocus", "bluntTargetVisible", "syntheticProductionInput")) and
+                type(journey.get("scenes")) is int and journey["scenes"] >= 10)
+    journey = latest("information-ui-*/*/gpu.json", journey_ui)
 
     def multiplayer(data):
         if data.get("passed") is not True or data.get("actualDedicatedServer") is not True or data.get("actualClients") != 2:
@@ -50,6 +59,7 @@ def content_evidence(output, package_hash):
                                  for r in record.values()) and positive(owner, "guardMaximum") and
                    positive(owner, "guardBlocked") and positive(record["server"], "acceptedSpawns"))
     return dict(graphics_information_ui_tested=ui is not None, graphics_information_ui_report=ui,
+                journey_progression_ui_tested=journey is not None, journey_progression_ui_report=journey,
                 flying_blade_multiplayer_fixture_tested=mp is not None,
                 flying_blade_multiplayer_fixture_report=mp,
                 flying_blade_cross_family_multiplayer_tested=mixed,

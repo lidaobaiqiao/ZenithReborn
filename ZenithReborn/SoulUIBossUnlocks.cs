@@ -51,7 +51,7 @@ public partial class SoulUI
                 if(draw)DrawBossReward(reward,view.Curse,new(x,y,width,h));y+=h+14;
             }
         }
-        return y+12;
+        return DrawMemoryStory(view,x,y+12,width,draw)+12;
     }
     private static int BossRewardHeight(SoulBossReward reward,int width)=>
         Math.Max(132,InfoLines(reward.Description,0,70,Math.Max(12,width-42),Color.White,.71f,draw:false)+20);

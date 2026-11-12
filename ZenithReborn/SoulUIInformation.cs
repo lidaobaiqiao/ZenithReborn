@@ -14,7 +14,7 @@ public partial class SoulUI
     private static double detailStarted;
     private static int environmentFocus=1;
     private static void ResetInformation()
-    {infoMotion.Clear();ResetWeaponCatalogue();traitSelection="";traitListScroll=traitDetailScroll=environmentGridScroll=environmentDetailScroll=0;environmentFocus=1;detailStarted=0;bossAnimationStarted=UiTime;activeTraitsOnly=true;environmentHelp=false;memoryTab=growthScroll=growthContentHeight=0;}
+    {infoMotion.Clear();ResetWeaponCatalogue();traitSelection="";traitListScroll=traitDetailScroll=environmentGridScroll=environmentDetailScroll=0;environmentFocus=1;detailStarted=0;bossAnimationStarted=UiTime;activeTraitsOnly=true;environmentHelp=false;memoryTab=growthScroll=growthContentHeight=0;pendingSealFocus=sealFocusOffset=-1;}
     private static float DetailReveal=>.2f+.8f*SoulInfoLayout.Ease((float)(UiTime-detailStarted)/.2f);
     private static float InfoHover(string key,bool target)
     {

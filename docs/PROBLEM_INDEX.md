@@ -1,6 +1,6 @@
 # 天顶复苏 · 诅咒残魂 — 问题反向索引
 
-> 基线：`ZenithReborn/build.txt` `version = 0.3.136`。本文按**当前磁盘内容**描述；偏锋替换后诅咒口径见 0.3.131 记录。
+> 基线：`ZenithReborn/build.txt` `version = 0.3.137`。本文按**当前磁盘内容**描述；偏锋替换后诅咒口径见 0.3.131 记录。
 > 用法：从玩家/开发者的**现象**出发，按表内顺序（1 = 最可能）逐个检查「优先检查」列的符号；「关联检查位置」是能复现或证伪该分支的夹具/脚本。
 > 所有行号均对照源码核过一次；不确定级别的只写文件名。
 
@@ -234,3 +234,7 @@
 ### 现象：满编主攻加百炼被Projectile spam踢出
 
 先核对`SoulSource.ReceiveExtraAI`首次网络创建分支，再看`SoulProjectileTraffic.AcceptIncoming`的魂身份、真实槽号/序号、类型、阶位和伤害边界；合法创建配额在`SoulSpawnQuota`。原版阈值不改，错误来源/超额仍计入原版保护；检查服务器报告的`acceptedSpawns`和`spamMaximum`。真实回归入口`run_flying_multiplayer.ps1 -PrehardOre`，原生来源边界夹具`SoulProjectileTrafficCheck`。不能靠关闭保护将失败标为通过。
+
+### 现象：成长下一步与当前能做的事不同
+
+当前旅程标题与操作卡均读`SoulJourney.Read`；普通主线条件依旧由`SoulProgress.Missing/SlotGates`维护。无有效主攻优先引导寄宿，支援/暂停槽不作主攻；魂芯可补办时调用原`RequestCoreRecovery`。回忆提前展开先查`SoulMemoryStories`是否仍使用真实铭刻Count，不能改用含LegacyReleased的能力阶段。

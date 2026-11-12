@@ -7,18 +7,19 @@ namespace ZenithReborn;
 public partial class SoulUI
 {
     private static int growthFocus=-1,memoryTab,growthScroll,growthContentHeight;
+    private static int pendingSealFocus=-1,sealFocusOffset=-1;
     private static int DrawProgress(SoulItem soul,Rectangle b,int unused)
     {
         int x=b.X+14,w=b.Width-28,unlocked=soul.Attached?soul.Capacity:0;
         int y=InfoTitle(b,"成长记忆",$"普通剑位 {unlocked}/10 · 魂芯 {System.Numerics.BitOperations.PopCount((uint)(soul.Cores&63))}/6",SoulGlyph.Memory,Champagne);
-        y=InfoLines("下一步 · "+SoulProgress.Next(soul),x+6,y,w-12,Champagne,.78f,3)+16;
+        y=InfoLines("当前旅程 · "+SoulJourney.Read(soul).Title,x+6,y,w-12,Champagne,.78f,3)+16;
         string[] groups=["剑位路线","魂芯收藏","封印铭刻"];
         int step=Math.Min(196,w/3);
         for(int i=0;i<3;i++)
         {
             var r=new Rectangle(x+i*step,y,step-10,34);
             if(InfoAction(r,groups[i],memoryTab==i?Champagne:InfoQuiet,true,i==0?SoulGlyph.Blade:i==1?SoulGlyph.Core:SoulGlyph.Lock))
-            {memoryTab=i;growthScroll=0;growthContentHeight=0;}
+            {memoryTab=i;growthScroll=0;growthContentHeight=0;pendingSealFocus=-1;}
             if(memoryTab==i)
             {
                 if(SoulUIPixel.Active&&SoulUIPixel.Sprite("Tab")!=null)
@@ -28,15 +29,26 @@ public partial class SoulUI
             }
         }
         y+=48;var viewport=new Rectangle(x,y,w,Math.Max(1,b.Bottom-y-12));
+        int drawnTab=memoryTab;sealFocusOffset=-1;
         growthScroll=InfoScroll(viewport,growthScroll,growthContentHeight);
         int top=viewport.Y-growthScroll,bottom=top;
         InfoClip(viewport,()=>bottom=memoryTab==0?DrawSwordMemories(soul,x,top,w):memoryTab==1?DrawCoreMemories(soul,x,top,w):DrawSealUnlockList(soul,x,top,w));
-        growthContentHeight=bottom-top;growthScroll=Math.Clamp(growthScroll,0,Math.Max(0,growthContentHeight-viewport.Height));
+        // 旅程按钮可能在旧路线绘制中切组；旧路线的高度不能裁掉新封印的定位请求。
+        if(memoryTab!=drawnTab){growthContentHeight=0;growthScroll=0;return b.Bottom;}
+        growthContentHeight=bottom-top;
+        int maximum=Math.Max(0,growthContentHeight-viewport.Height);
+        if(memoryTab==2&&pendingSealFocus>=0&&sealFocusOffset>=0)
+        {
+            growthScroll=Math.Clamp(sealFocusOffset-viewport.Y+growthScroll,0,maximum);
+            pendingSealFocus=-1;
+        }
+        else growthScroll=Math.Clamp(growthScroll,0,maximum);
         InfoScrollMark(viewport,growthScroll,growthContentHeight,Champagne);return b.Bottom;
     }
     private static int DrawSwordMemories(SoulItem soul,int x,int y,int w)
     {
         int unlocked=soul.Attached?soul.Capacity:0;
+        if(soul.Attached)y=DrawJourneyObjective(soul,x,y,w);
         var king=AttachmentStory.FindKing(Main.LocalPlayer,soul.SoulId);
         if(king!=null)
         {

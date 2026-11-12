@@ -1,6 +1,6 @@
 # 天顶复苏 · 诅咒残魂 — 架构总览
 
-> 基线 `ZenithReborn/build.txt` = `0.3.136`。本文的 `文件:行号` 均对照当前工作区源码核验；未核验处只写文件名。
+> 基线 `ZenithReborn/build.txt` = `0.3.137`。本文的 `文件:行号` 均对照当前工作区源码核验；未核验处只写文件名。
 > 事实来源：`docs/CODEBASE_MAP.md`（19 模块总图）+ `artifacts/codebase-map/{A,B,D,E}-*.md`。
 > 阅读顺序建议：先看 §1 边界表定"该改谁"，再看 §2 数据流定"改在哪一行"，§5/§6 用于评估爆炸半径。
 
@@ -17,7 +17,7 @@ M01 是 CODEBASE_MAP §0/§1 之外补入的"入口层"（`ZenithReborn.cs`）�
 | M03 | 支援格引擎 | 族门槛 → 支援格数的**不动点求解**、`SetItems`/`FamilyItems`/`GrantedBy` | 不判定某个 Item 属于哪族（只调 `WoodTypes`/`OreFamily` 的 Mask） | `SoulSupport.cs` |
 | M04 | 诅咒 / 祝福 / 难度 | 18 位铭刻 → 四档等级 → 出剑数/命中期/穿地深度；御剑爆发；`SoulDifficulty.Toggle` | 不写 `Seals`（唯一写入方是 `SoulBossCredit.OnKill`）；不改槽位容量 | `SoulCurses.cs`、`SoulBlessings.cs`、`SoulEchoDamage.cs`、`SoulDifficulty.cs` |
 | M05 | 出剑与战斗 | 挥臂→发射预算→实体剑运动学/剑影/命中单元，公共主攻协调、来源与特技 | 不持有族数据（只调各族 `OnMainHit`）；不画最终像素（交给 M16） | `SoulSwingPlayer.cs`、`SoulBlade.cs`、`SoulSource.cs`、`SoulPrimarySpawn.cs`、`SoulPrimaryCombat.cs`、`SoulProjectileTraffic.cs`、`WeaponFamilies.cs` |
-| M06 | 进度 / 魂芯 / 解锁 | 12 位击杀掩码 + 6 枚魂芯 → 10 槽；参与记录、补办、附着叙事、月总修复 | 不负责 18 位诅咒位（那是 `Seals`，两套映射） | `Progression.cs`、`SlotProgression.cs`、`SoulBossUnlocks.cs`、`AttachmentStory.cs`、`LunarSummonRecovery.cs` |
+| M06 | 进度 / 魂芯 / 解锁 | 12 位击杀掩码 + 6 枚魂芯 → 10 槽；参与记录、补办、附着叙事、月总修复 | 不负责 18 位诅咒位（那是 `Seals`，两套映射） | `Progression.cs`、`SlotProgression.cs`、`SoulBossUnlocks.cs`、`AttachmentStory.cs`、`SoulJourney.cs`、`SoulMemoryStories.cs`、`LunarSummonRecovery.cs` |
 | M07 | 羁绊快照 | 数量→阶段→进度→颜色的**只读**展示模型，供核心环/木质面板/详情页共用 | 不参与战斗数值；不写任何状态 | `BondSnapshot.cs` |
 | M08 | 族·木质 | 8 木剑的 S 倍率/生命、8 条命中补丁、森林之力、圣林归冠、三组复合羁绊 | **不产生弹幕**，全部挂在既有 `SoulBlade` 与 DoT 通道上 | `WoodTypes.cs`、`WoodCombat.cs`、`WoodPlayer.cs`、`ForestPower.cs`、`WoodCrown.cs`、`WoodBond*.cs` |
 | M09 | 族·矿石 | 14 材质 22 把，按材质去重；首击集结环阵齐射；16条肉前单剑及跨族连接，6 条肉后连击；14 材质奖励位 + 天空落剑 | 不把 `HardOreTypes`（6 把）当族名册 | `OreFamily.cs`、`OreFlyingSword.cs`、`OreSkyfall.cs`、`HardOrePlayer.cs`、`PrehardOre*.cs` |
@@ -244,3 +244,7 @@ flowchart TD
 ## 多剑创建流量
 
 `SoulSource.ReceiveExtraAI`在服务器首次收到网络新实体来源后调用`SoulProjectileTraffic`。只识别实体主剑、手掷飞刃和百炼，核对当前手持魂、真实有效主槽与主攻序号、类型、阶位和伤害上界，按(魂,槽,来源武器,主攻/百炼)独立配额计量。每类每源突发6、每秒24；核验及配额通过才退回该实体一次原版创建计数。本地创建不退、更新不重退、非法来源与其他弹幕不退；不更改服务器阈值。
+
+## 旅程展示的单一来源
+
+旅程不新增任务存档或世界标记。`SoulJourney`读取原容量/铭刻/魂芯/真实主槽/永久复生/环境字段，`SoulUIJourney`负责可执行入口；魂芯仍走`SoulProgress.RequestCoreRecovery`服务端重校验。章节读取`SoulBossUnlockView.Count`的真实铭刻阶段，独立于兼容位的当前能力阶段。

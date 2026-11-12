@@ -12,6 +12,7 @@ public partial class SoulUI
         int sealColumns=SoulInfoLayout.Columns(w);
         for(int start=0;start<6;start+=sealColumns)
         {
+            if(pendingSealFocus>=start&&pendingSealFocus<Math.Min(6,start+sealColumns))sealFocusOffset=y;
             int opened=-1;
             for(int col=0;col<sealColumns&&start+col<6;col++)
             {

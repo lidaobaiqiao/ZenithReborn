@@ -67,7 +67,9 @@ public class InformationUiRenderCheck : ModSystem
                     Render(name,0,width,height,click:click,continuation:true),out bool interactionPassed);
                 Render("24-trait-row",SoulUI.TraitsPage,activeOnly:false,filter:2,click:new Point(110,285));
                 bool traitRow=SoulUI.SelectedTraitKey=="ore-tier-2";
-                Field("growthFocus",-1);Render("25-growth-node",2,click:new Point(100,320));
+                Field("growthFocus",-1);
+                var gateBounds=JourneyUiRenderCheck.CaptureBounds(()=>Render("25-growth-node-layout",2),96);
+                Render("25-growth-node",2,click:gateBounds.Center);
                 bool growthNode=(int)typeof(SoulUI).GetField("growthFocus",Hidden).GetValue(null)==0;
                 Field("sealFocus",-1);Render("26-seal-card",2,group:2,click:new Point(700,320));
                 bool sealCard=(int)typeof(SoulUI).GetField("sealFocus",Hidden).GetValue(null)==1;
@@ -131,11 +133,12 @@ public class InformationUiRenderCheck : ModSystem
             Field("weaponFocus",34);Render("weapon-catalogue-phase-colors",SoulUIPages.Catalogue);
             Render("weapon-catalogue-scope",SoulUIPages.Catalogue,click:new Point(100,158));
             bool catalogueScope=(int)typeof(SoulUI).GetField("weaponScope",Hidden).GetValue(null)==1;
+            var journey=JourneyUiRenderCheck.Run(soul,player,(name,width,height,click,continuation)=>Render(name,2,width,height,click:click,continuation:continuation),out bool journeyPassed);
             bool unchanged=before.SequenceEqual(Snapshot());
-            bool passed=unchanged&&scopeSwitched&&filterClicked&&rowSelected&&growthSwitched&&environmentSelected&&armoryPassed&&catalogueScope;
+            bool passed=unchanged&&scopeSwitched&&filterClicked&&rowSelected&&growthSwitched&&environmentSelected&&armoryPassed&&catalogueScope&&journeyPassed;
             File.WriteAllText(Path.Combine(root,"gpu.json"),JsonSerializer.Serialize(new {
                 passed,actualGpu=true,actualProductionUi=true,images,readOnlySoulSnapshotUnchanged=unchanged,
-                syntheticInputReplay=new{scopeSwitched,filterClicked,rowSelected,growthSwitched,environmentSelected,catalogueScope},armory,
+                syntheticInputReplay=new{scopeSwitched,filterClicked,rowSelected,growthSwitched,environmentSelected,catalogueScope},armory,journey,
                 controlledRevealFrames=28,physicalMouseTested=false,worldCombatTested=false,multiplayerTested=false,
                 testedPackageSha256=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
                     File.ReadAllBytes(Path.Combine(Main.SavePath,"Mods/ZenithReborn.tmod")))).ToLowerInvariant()

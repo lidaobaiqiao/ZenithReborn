@@ -84,6 +84,8 @@ ROOT_PREFIXES = ("ZenithReborn/", "checks/", "docs/", "tools/", "VfxLibrary/")
 
 # 调查报告是只读历史快照；源码变化后的职责修订集中放这里，再生成索引。
 CURRENT_DUTY_OVERRIDES = {
+    "ZenithReborn/SoulUIMemories.cs": "成长三分组、十剑路线和魂芯收藏；当前旅程与可执行操作交给SoulJourney/SoulUIJourney，封印列表复用共享章节",
+    "ZenithReborn/description.txt": "模组列表的当前产品说明与中英文基础操作，0.3.137替换过时的玻璃研究说明",
     "ZenithReborn/WoodCombat.cs": "玩家/魂隔离的8种木质贡献与DoT、转移预算、NPC同步；调用PrehardOreWood处理新快照催化和自有强度，网络同处收发ForgeBonus与催化次数",
     "ZenithReborn/SoulBlade.cs": "实体主剑的运动、剑影姿态、碰撞与次数预算、专属射弹和绘制；来源总线已拆到SoulSource，共用主攻命中派发在SoulPrimaryCombat",
     "checks/ZenithPrototypeCheck/FlyingBladeCheck.cs": "飞刃41项隔离检查：名册、数量分阶、蓄刃、互斥、阶段同步往返与同帧结束、非拥有端命中保护、死亡/离线/换魂/容量收敛及中文名加载；已纳入全量回归",
@@ -261,6 +263,14 @@ SURVEY_ARCHIVE_ROWS = [
 # 报告没有覆盖、由人工核对补写的条目（每一条都按源码/正文核过，不是占位符）。
 # 补写条目在状态列标 `人工补写`，方便与报告来源的条目区分。
 SUPPLEMENT_ROWS = [
+    ("docs/武器全集实现覆盖.md", "冻结覆盖表", "内容制作 / 武器全集", "冻结136提交21e8e5c逐项核对91项103类型，区分具名规则/局部与漂移/代理/待专属；两处规格反证和下一批制作组", "WeaponCatalogue、完整版本开发路线", "已核对；非最终验收"),
+    ("ZenithReborn/SoulJourney.cs", "旅程模型", "成长 / 引导", "基于当前剑魂事实组织可执行目标，真实主攻、魂芯、主线、复生缺项与探索续接，不保存额外任务进度", "SoulProgress、SoulItem、EnvironmentRules", "候选验证中"),
+    ("ZenithReborn/SoulMemoryStories.cs", "六章叙事", "成长 / 封印记忆", "按真实个人铭刻阶段提供回忆，旧档解咒能力与叙事进度分离", "SoulBossUnlockView", "候选验证中"),
+    ("ZenithReborn/SoulUIJourney.cs", "UI partial", "成长 / 操作", "旅程卡导航/原魂芯入口、共享章节排版；封印焦点延迟到新分组完成测量后定位，不用旧路线高度裁剪", "SoulJourney、SoulMemoryStories、SoulUIMemories", "候选验证中"),
+    ("checks/ZenithPrototypeCheck/SoulJourneyCheck.cs", "旅程夹具", "验证体系 / 成长", "94项目标条件、真实普通主槽、永久复生、六章全组合、旧档能力与快照只读检查", "SoulJourney、SoulMemoryStories", "候选验证中"),
+    ("checks/ZenithPrototypeCheck/JourneyUiRenderCheck.cs", "生产UI回放", "验证体系 / 成长", "捕获生产命中框后点击五类旅程入口；10个临时场景及窄屏末组连续帧目标可见性，读取快照不变", "InformationUiRenderCheck", "候选验证中"),
+    ("docs/0.3.137-旅程指引与封印记忆.md", "版本记录", "版本记录 / 成长", "旅程操作路径、六章记忆、窄屏定位修复与9055项/生产GPU/独立复核和备份安装", "完整版本开发路线", "已安装"),
+
     ("ZenithReborn/SoulProjectileTraffic.cs", "创建流量预算", "联机 / 剑魂来源", "服务器核验真实主槽、类型和伤害边界后按独立配额退回一次原版新实体计数；更新/非法/超额不退，不改阈值", "SoulSource.ReceiveExtraAI、SoulSpawnQuota", "本轮修复"),
     ("checks/ZenithPrototypeCheck/SoulProjectileTrafficCheck.cs", "创建流量夹具", "验证体系 / 联机", "令牌恢复/突发上限、真实首包一次计数、更新不重退、伪造/负槽号/错序号/异常伤害拒绝与原阈值保留", "SoulProjectileTraffic、SoulSource", "本轮实现"),
     ("ZenithReborn/PrehardOreTypes.cs", "肉前矿石资料", "矿石族 / 肉前", "16项短阔剑资料、有效寄宿位掩码与整数帧参数", "SoulTraits、SoulUIWeaponCatalogue、PrehardOreCombat", "本轮实现"),
