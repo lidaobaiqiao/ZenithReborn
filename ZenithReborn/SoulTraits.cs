@@ -58,7 +58,7 @@ public static class SoulTraits
             "当前有效不同矿材达到4种。",TraitCategory.Ore,oreCount>=4);
         Add("ore-tier-6","锻金 · 回锋","飞剑完成一次贯穿后沿原路径折返，再贯穿攻击一次；每趟保留6帧命中间隔。",
             "当前有效不同矿材达到6种。",TraitCategory.Ore,oreCount>=6);
-        Add("ore-tier-8","锻金 · 铸魂","每把飞剑首次有效命中可直接触发其矿剑已有特效；肉后六矿保留原触发冷却和治疗预算，飞剑效果与主剑分别计数。帧伤和折返不重复触发、不递归积攒飞剑。铜、锡的成阵联动独立生效，不要求8材质；其他肉前矿材的新独有机制尚未实装。",
+        Add("ore-tier-8","锻金 · 铸魂","每把飞剑首次有效命中可直接触发其矿剑已有特效；肉后六矿保留原触发冷却和治疗预算，飞剑效果与主剑分别计数。帧伤和折返不重复触发、不递归积攒飞剑。铜、锡的成阵联动独立生效，不要求8材质。肉前十六剑的新特性按下方各自通道结算，不借铸魂重复施加主攻或木质状态。",
             "当前有效不同矿材达到8种。",TraitCategory.Ore,oreCount>=8);
         Add("ore-copper-echo","铜质剑 · 叠影入阵","本体及三个实体剑影各有一次百炼积攒资格；伤害与共享命中间隔仍按断锋诅咒及原有规则结算，不把外观拖尾当成额外攻击。短剑和阔剑共享此材质特性。",
             "有效普通主槽或支援槽中存在铜质剑，需要主攻剑；武器特性正常生效。",TraitCategory.Ore,OreSwordTraits.EchoStacking(soul));
@@ -72,6 +72,10 @@ public static class SoulTraits
             $"累计登记 {soul.OreCollected}/14种。已登记：{(registered.Length>0?registered:"无")}。尚缺：{missing}。全收集后飞剑伤害+30%、距离+50%，解锁2个共享奖励剑位，并在完整齐射时召来天铸巨剑（来源主剑基础12倍伤害，同魂5秒冷却）。",
             "同一枚已附着剑魂，累计将14种矿石材质放入有效主攻或支援槽；短剑/阔剑同材质算一种。暂停槽、旧扩展取回区、未附着预览不登记。",TraitCategory.Ore,
             soul.OreMastered&&main.Any(i=>OreFamily.TriggerEligible(soul,i.type)));
+        var prehard=PrehardOreTypes.For(soul);
+        foreach(var trait in PrehardOreTypes.All)
+            Add("ore-pre-"+trait.Type,Lang.GetItemNameValue(trait.Type)+" · "+trait.Title,trait.Description,
+                "该矿剑有效寄宿于主攻或支援槽，且至少存在一把有效主攻。按具体剑型去重生效。",TraitCategory.Ore,prehard.Has(trait.Type));
         foreach(int type in HardOreTypes.Types)
         {
             int kind=HardOreTypes.Index(type);

@@ -1,6 +1,6 @@
 # 天顶复苏 · 诅咒残魂 — 代码地图
 
-> 基线版本：`ZenithReborn/build.txt` → `version = 0.3.135`（`displayName = 天顶复苏 · 诅咒残魂`）
+> 基线版本：`ZenithReborn/build.txt` → `version = 0.3.136`（`displayName = 天顶复苏 · 诅咒残魂`）
 > 本文所有 `文件:行号` 均已对照当前工作区源码抽查核验；与既有调查稿不一致处以源码为准（差异清单见文末）。
 > 描述的是 2026-11-04 清理提交 `e59f29bd` 之后的磁盘内容；此后每次提交都会由 pre-commit 钩子核对索引新鲜度、行号越界、版本号与源码计数，**但模块职责的描述准确度仍需改代码的人在同一提交里更新**。
 
@@ -14,11 +14,11 @@
 |---|---|---|
 | 目标框架 | `net8.0`，`LangVersion 12`，`BuildMod=false` | `ZenithReborn/ZenithReborn.csproj` |
 | tML 版本 | 1.4.4（`tMLMod.targets`），引用 `Luminance` 做 primitive 渲染 | 同上 |
-| 代码规模 | `ZenithReborn/*.cs` = **135** 个，平铺在根目录（无子命名空间分层） | `ls ZenithReborn/*.cs \| wc -l` |
+| 代码规模 | `ZenithReborn/*.cs` = **143** 个，平铺在根目录（无子命名空间分层） | `ls ZenithReborn/*.cs \| wc -l` |
 | 着色器 | 3 个 `.fx`（`ZRSwordFlow` / `ZRGlassScreen` / `ZRMaterialSurface`）+ 3 个同名 `.fxc` 对照产物 | `ZenithReborn/Assets/Effects/` |
 | 资产 | 52 张 PNG（矿石剑身图集 21 / 材质贴图 12 / Boss 立绘 19）+ `SwordSpark.png` + `ZoneMask.zrdata` | 见 §15 |
 | 本地化 | `zh-Hans.hjson` / `en-US.hjson`，各 129 行，仅覆盖 `Items/Buffs/NPCs/Projectiles/Keybinds` | `ZenithReborn/Localization/` |
-| 验证体系 | 独立附属模组 `checks/ZenithPrototypeCheck`（108 个 `.cs`）+ `checks/*.py` 59 个 + `checks/*.ps1` 41 个 | §17 |
+| 验证体系 | 独立附属模组 `checks/ZenithPrototypeCheck`（110 个 `.cs`）+ `checks/*.py` 59 个 + `checks/*.ps1` 41 个 | §17 |
 | 打包排除 | `docs` / `checks` / `VfxLibrary` / `tools` 四目录不进成品包 | `checks/package_install.py:70` |
 
 ### 验证等级约定（全文通用）
@@ -30,7 +30,7 @@
 | **夹具** | 服务端夹具断言覆盖（`-server` 无窗口，**不含 GPU/实机画面**） |
 | **实机** | 图形客户端人工确认；`install-result.json` 中 `graphics_*_tested` 目前仍为 `false` |
 
-**结论**：本仓库到目前为止的"通过"全部属于 **源码 + 已编译 + 夹具**；已有固定输入 GPU 和隔离图形验证；本轮真实双客户端验证仍在排查印记结算，不能视为全模组多人通过。
+**结论**：各版证据按包哈希独立绑定：135已通过混编飞刃真实双客户端，136当前候选验证见版本记录。固定输入GPU、隔离世界真实多人、自然游玩与全模组多人是不同范围。
 
 ---
 
@@ -38,13 +38,13 @@
 
 | 路径 | 规模 | 职责 | 是否进成品包 |
 |---|---|---|---|
-| `ZenithReborn/` | 135 `.cs` + Assets + Localization | 主模组全部运行时代码；文件平铺，靠文件名前缀表达归属（`Soul*`=剑魂核心/UI，`Wood*`/`Ore*`/`FlyingBlade*`/`HolyHeaven*`/`Living*`/`Environment*`=各族，`Vfx*`/`Sword*`=渲染） | 是 |
+| `ZenithReborn/` | 143 `.cs` + Assets + Localization | 主模组全部运行时代码；文件平铺，靠文件名前缀表达归属（`Soul*`=剑魂核心/UI，`Wood*`/`Ore*`/`FlyingBlade*`/`HolyHeaven*`/`Living*`/`Environment*`=各族，`Vfx*`/`Sword*`=渲染） | 是 |
 | `ZenithReborn/Assets/Effects/` | 3 `.fx` + 3 `.fxc` + 4 `.fxh` + `build-manifest.json` | 着色器与编译对照。4 个 `.fxh` 是**双重孤儿**（无 `#include`，且被 `buildIgnore` 排除） | 是（`.fxh` 被排除） |
 | `ZenithReborn/Assets/Vfx/` | `SwordBody/*.png` 21 张、`Materials/SwordFlow/*` 13 个 | 运行时贴图源（`ModContent.Request` 直接读） | 是 |
 | `ZenithReborn/Assets/UI/BossPortraits/` | 19 张 PNG + `sources.json` | Boss 动态头像图集 | 是 |
-| `checks/ZenithPrototypeCheck/` | 108 `.cs` + `Assets/` + `Localization/` | 独立验收模组，`modReferences = ZenithReborn`，用 **HintPath 引 Release DLL** | 否 |
+| `checks/ZenithPrototypeCheck/` | 110 `.cs` + `Assets/` + `Localization/` | 独立验收模组，`modReferences = ZenithReborn`，用 **HintPath 引 Release DLL** | 否 |
 | `checks/*.py` / `checks/*.ps1` | 59 / 41 | 构建期代码生成（`emit_*`）、资产校验、GPU 采集启动、打包安装 | 否 |
-| `docs/` | 80 顶层 `.md` + `docs/archive/` 126 `.md` | 版本记录 / 设计定稿 / 参考表 / 索引 | 否 |
+| `docs/` | 81 顶层 `.md` + `docs/archive/` 126 `.md` | 版本记录 / 设计定稿 / 参考表 / 索引 | 否 |
 | `tools/` | 222 文件 | 制作端：`ZenithMaterialLab`（独立模组）、`ilspy`、`decomp`、`xnbcli` 源码与二进制 | 部分（`tools` 目录被排除，但 `ZenithMaterialLab` 源码入库） |
 | `VfxLibrary/` | 11756 文件 | 制作端素材库 + 原版特效浏览器。`library.json` 自报 `runtimeIntegrated: false` | 否 |
 | `artifacts/` | 约 16 GB | 构建产物、备份、安装记录、调查产物。**整目录被 `.gitignore` 忽略** | 否 |
@@ -157,8 +157,8 @@
 | 入口 | 位置 | 说明 |
 |---|---|---|
 | `SoulSource : GlobalProjectile` | `SoulSource.cs:11` | 跨模块**来源身份总线**：`SoulId/SourceWeapon/PrimaryOrdinal/HostSlot/LeashRadius` |
-| `SoulSource.ModifyHitNPC` | `SoulSource.cs:28` | 叠祝福距离倍率 + 环境乘区 |
-| `SoulSource.AI` | `SoulSource.cs:60` | `LeashRadius` 超距销毁 |
+| `SoulSource.ModifyHitNPC` | `SoulSource.cs:30` | 叠祝福距离倍率 + 环境乘区 |
+| `SoulSource.AI` | `SoulSource.cs:66` | `LeashRadius` 超距销毁 |
 | `SoulBlade : ModProjectile` | `SoulBlade.cs:14` | 弹幕本体 |
 | `TryConsumeOreHit` | `SoulBlade.cs:59` | 矿石首击资格消费 |
 | `CanDamage` | `SoulBlade.cs:96` | 本体停伤后由剑影接管 |
@@ -282,12 +282,14 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | `Evaluate` | `WoodTypes.cs:51` | 不过滤 `TraitEnabled`，仅 `SoulItem.Wood` 使用 |
 | `ForestPower` 常量 | `ForestPower.cs:14-18` | `BaseCap=6`、`CrownCap=12`、`300 帧/层`、脱战 `120 帧 -1` |
 | `ForestPower.Layers` | `ForestPower.cs:21` | 读 `WoodPlayer.EffectiveLayers` |
-| `WoodCombat.PreparePrimaryHit` | `WoodCombat.cs:58` | 施加八条标记 |
-| `WoodCombat.FinishPrimaryHit` | `WoodCombat.cs:70` | 命中后派发 + 森林之力计数 |
-| `WoodCombat.ModifyPrimaryHit` | `WoodCombat.cs:152` | 霜寂 +1%×S / 净辉 +1.5%×S / 盐蚀 +2×S 穿甲 |
+| `WoodCombat.PreparePrimaryHit` | `WoodCombat.cs:59` | 施加八条标记 |
+| `WoodCombat.FinishPrimaryHit` | `WoodCombat.cs:71` | 命中后派发 + 森林之力计数 |
+| `WoodCombat.ModifyPrimaryHit` | `WoodCombat.cs:164` | 霜寂 +1%×S / 净辉 +1.5%×S / 盐蚀 +2×S 穿甲 |
 | `WoodBondCore.ActiveForge/Rot/Ember/Crown` | `WoodBondCore.cs:29` / `:39` / `:49` / `:61` | 四组复合羁绊判定 |
 | `WoodBondHit` | `WoodBondCore.cs:71` | 命中上下文 record |
 | `WoodCrown.Active` | `WoodCrown.cs:20` | 8 木 + 泰拉刃在**非圣林槽**；`evaluating` 重入护盾（`:18`/`:23`） |
+
+**肉前连接**：`SoulPrimaryCombat`调用主攻修饰与铁护；`SoulSource`调用附属镀锋/回火；`WoodCombat`持有催化与自有强度快照，调用`PrehardOreWood`，同步新增两个NPC字段。铜导流只改三个登记冷却，锡保温由印记续期入口读取。
 
 **关键数据流**
 1. 伤害：`SoulBlade.ModifyHitNPC` → `WoodCombat.PreparePrimaryHit`（标记）→ `ModifyPrimaryHit`（倍率）。
@@ -309,9 +311,9 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 
 ## 8. 族·矿石
 
-**职责**：14 种矿石材质（肉前 8 × 短/阔剑 + 肉后 6 × 单剑 = 22 把）按材质种类计数，主剑首击在目标周围集结同材质飞剑环阵，凑齐齐射；6 种肉后材质各有一条连击特性；14 材质集满开 2 个森林奖励位 + 每 300 帧"天空落剑"。
+**职责**：14 种矿石材质（肉前 8 × 短/阔剑 + 肉后 6 × 单剑 = 22 把）按材质种类计数，主剑首击在目标周围集结同材质飞剑环阵，凑齐齐射；肉前十六剑有独立主攻/护盾/DoT/附属连接，6 种肉后材质各有一条连击特性；14 材质集满开 2 个森林奖励位 + 每 300 帧"天空落剑"。
 
-**核心文件**：`OreFamily.cs`（222）、`OreFlyingSword.cs`、`OreFlightMotion.cs`、`OreSkyfall.cs`、`OreStackGrowth.cs`、`OreStackGlow.cs`、`OreSwordEffects.cs`、`OreSwordTraits.cs`、`OreWeaponEnding.cs`、`OrePierceFeedback.cs`、`HardOreTypes.cs`、`HardOrePlayer.cs`、`HardOreShot.cs`
+**核心文件**：`OreFamily.cs`（222）、`OreFlyingSword.cs`、`OreFlightMotion.cs`、`OreSkyfall.cs`、`OreStackGrowth.cs`、`OreStackGlow.cs`、`OreSwordEffects.cs`、`OreSwordTraits.cs`、`OreWeaponEnding.cs`、`OrePierceFeedback.cs`、`HardOreTypes.cs`、`HardOrePlayer.cs`、`HardOreShot.cs`、`PrehardOreTypes.cs`、`PrehardOreCombat.cs`、`PrehardOreState.cs`、`PrehardOrePlayer.cs`、`PrehardOreGuard.cs`、`PrehardOreWood.cs`、`PrehardOreTooltips.cs`
 
 | 入口 | 位置 | 说明 |
 |---|---|---|
@@ -329,6 +331,8 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | `HardOreTypes.Enabled` | `HardOreTypes.cs:23` | 要求 `soul.Active` 含来源武器 |
 | `HardOrePlayer.Clock` | `HardOrePlayer.cs:27` | 手工推帧时钟 |
 | `HardOrePlayer.ValidTarget` | `HardOrePlayer.cs:48` | |
+
+**肉前连接**：`SoulPrimaryCombat`调用主攻修饰与铁护；`SoulSource`调用附属镀锋/回火；`WoodCombat`持有催化与自有强度快照，调用`PrehardOreWood`，同步新增两个NPC字段。铜导流只改三个登记冷却，锡保温由印记续期入口读取。
 
 **关键数据流**
 1. 伤害：`SoulCombat.BladeDamage` = `GetWeaponDamage × Potency × MainDamageMultiplier`。

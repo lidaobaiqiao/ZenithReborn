@@ -1,5 +1,6 @@
-param([int]$TimeoutSec=240,[string]$RunRoot='', [switch]$PrepareOnly,[switch]$ExternalServer,[switch]$Mixed)
+param([int]$TimeoutSec=240,[string]$RunRoot='', [switch]$PrepareOnly,[switch]$ExternalServer,[switch]$Mixed,[switch]$PrehardOre)
 $ErrorActionPreference='Stop'
+if($PrehardOre){$Mixed=$true}
 $taskRoot=Split-Path $PSScriptRoot -Parent
 $loaderRoot='E:/SteamLibrary/steamapps/common/tModLoader'
 if(-not $RunRoot){$RunRoot=Join-Path $taskRoot ('artifacts/flying-mp-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))}
@@ -40,6 +41,7 @@ $startInfo.UseShellExecute=$false;$startInfo.CreateNoWindow=$true;$startInfo.Win
 foreach($arg in @('tModLoader.dll','-server','-nosteam','-steamworkshopfolder',$isolatedWorkshop,'-config',$serverConfig,'-ip','127.0.0.1','-tmlsavedirectory',$profiles.server)){$startInfo.ArgumentList.Add($arg)}
 $startInfo.Environment['ZENITH_FLYING_MP_ROLE']='server';$startInfo.Environment['ZENITH_FLYING_MP_OUTPUT']=$runRoot
 $startInfo.Environment['ZENITH_FLYING_MP_MIXED']=if($Mixed){'1'}else{'0'}
+$startInfo.Environment['ZENITH_FLYING_MP_PREHARD']=if($PrehardOre){'1'}else{'0'}
 $startInfo.Environment.Remove('ZENITH_CHECK_REPORT')|Out-Null
 $server=if($ExternalServer){$null}else{[Diagnostics.Process]::Start($startInfo)}
 $clients=@()
@@ -56,6 +58,7 @@ try{
         $env:ZENITH_FLYING_MP_ROLE=$role;$env:ZENITH_FLYING_MP_OUTPUT=$runRoot;$env:SDL_WINDOW_ACTIVATE_WHEN_SHOWN='0'
         $env:ZENITH_CHECK_REPORT=''
         $env:ZENITH_FLYING_MP_MIXED=if($Mixed){'1'}else{'0'}
+        $env:ZENITH_FLYING_MP_PREHARD=if($PrehardOre){'1'}else{'0'}
         $clients+=Start-Process -FilePath "$loaderRoot/dotnet/dotnet.exe" -WorkingDirectory $loaderRoot -WindowStyle Hidden -PassThru `
             -ArgumentList @('tModLoader.dll','-nosteam','-steamworkshopfolder',('"{0}"' -f $isolatedWorkshop),'-tmlsavedirectory',('"{0}"' -f $profiles[$role])) `
             -RedirectStandardOutput "$runRoot/$role-stdout.log" -RedirectStandardError "$runRoot/$role-stderr.log"

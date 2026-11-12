@@ -7,7 +7,7 @@ using Terraria.ModLoader.IO;
 
 namespace ZenithReborn;
 
-// Each contribution belongs to one player and one soul, not the NPC's global regen pool.
+// 每份贡献属于唯一玩家与剑魂，不混入敌人的全局回复池。
 public class WoodContribution
 {
     public int Player;
@@ -16,10 +16,11 @@ public class WoodContribution
     public int[] Time = new int[8];
     public float[] Power = new float[8];
     public ulong[] Next = new ulong[8];
-    public float Poison, Fire, Growth;
+    public float Poison, Fire, Growth, ForgeBonus;
+    public int CatalysisApplications;
     public List<WoodTransfer> Transfers = [];
     public bool Alive => Time.Any(t => t > 0) || Transfers.Any(t => t.Frames > 0);
-    public float Bonus => 1 + Growth + (Time[4] > 0 ? .02f * Power[4] : 0);
+    public float Bonus => 1 + Growth + ForgeBonus + (Time[4] > 0 ? .02f * Power[4] : 0);
     public float Rate => ((Time[3] > 0 ? Poison : 0) + (Time[6] > 0 ? Fire : 0)) * Bonus +
         Transfers.Where(t => t.Frames > 0).Sum(t => t.Rate);
 }
@@ -113,7 +114,11 @@ public class WoodCombat : GlobalNPC
         if (wood.Count == 0) return;
         WoodCombat combat = root.GetGlobalNPC<WoodCombat>();
         WoodContribution state = combat.Entry(player.whoAmI, soul.SoulId);
-        if (state.Time[3] <= 0 && state.Time[6] <= 0) state.Growth = 0;
+        if (state.Time[3] <= 0 && state.Time[6] <= 0)
+        { state.Growth = 0; state.ForgeBonus = 0; state.CatalysisApplications = 0; }
+        var prehard = PrehardOreTypes.For(soul);
+        bool dotBatch = false;
+        float catalyst = 1;
         // 特性强度只取 S（wood.Strength）。原实现额外乘了 TraitPower 接力倍率（1~1.5），
         // 那是祝福接力增伤，属祝福伤害通道（SoulBlessings/HardOrePlayer 侧结算），
         // 不应放大木质特性，故在此处断开；接力机制本身未改动。
@@ -130,16 +135,23 @@ public class WoodCombat : GlobalNPC
             int buff = BuffFor(i);
             if (buff > 0 && (root.buffImmune[buff] || target.buffImmune[buff])) continue;
             int frames = FramesFor(i);
+            if (i is 3 or 6)
+            {
+                // 一次合法施加的两个伤害通道共享催化计数；免疫和节流均不能推进计数。
+                if (!dotBatch) { catalyst = PrehardOreWood.BeginApplication(prehard, state); dotBatch = true; }
+                frames = PrehardOreTypes.DotFrames(prehard, frames);
+            }
             bool expired = state.Time[i] <= 0;
             state.Time[i] = frames;
             state.Power[i] = expired ? strength : Math.Max(state.Power[i], strength);
             state.Next[i] = Main.GameUpdateCount + 30ul;
-            if (i == 3) state.Poison = expired ? (1 + .02f * p) * strength : Math.Max(state.Poison, (1 + .02f * p) * strength);
-            if (i == 6) state.Fire = expired ? (1 + .025f * p) * strength : Math.Max(state.Fire, (1 + .025f * p) * strength);
+            if (i == 3) state.Poison = expired ? (1 + .02f * p) * strength * catalyst : Math.Max(state.Poison, (1 + .02f * p) * strength * catalyst);
+            if (i == 6) state.Fire = expired ? (1 + .025f * p) * strength * catalyst : Math.Max(state.Fire, (1 + .025f * p) * strength * catalyst);
             if (i is 3 or 6) state.Growth = Math.Max(state.Growth, ForestPower.DotBonusPercent(player));
             if (buff > 0) root.AddBuff(buff, frames);
             changed = true;
         }
+        if (dotBatch) state.ForgeBonus = Math.Max(state.ForgeBonus, PrehardOreWood.ChannelBonus(prehard, state));
         if (changed) root.netUpdate = true;
     }
     // 特性持续帧数：森息（index 0）与血馥（index 5）为 6 秒＝360 帧，其余 6 条为 4 秒＝240 帧。
@@ -171,6 +183,10 @@ public class WoodCombat : GlobalNPC
     // 盐蚀存在性：本剑魂在目标根NPC 上的盐蚀通道（index 2）仍在持续（Time>0）。
     public static bool HasSalt(NPC target, int player, string soulId) =>
         Root(target).GetGlobalNPC<WoodCombat>().Contributions.TryGetValue((player, soulId), out var salt) && salt.Time[2] > 0;
+
+    // 咬合读取同一归属的弱化，不借用其他玩家或其他剑魂的印记。
+    public static bool HasWeakening(NPC target, int player, string soulId) =>
+        Root(target).GetGlobalNPC<WoodCombat>().Contributions.TryGetValue((player, soulId), out var state) && (state.Time[2] > 0 || state.Time[4] > 0);
 
     // 瘴毒存在性：本剑魂的瘴毒通道（index 3）仍在持续。
     public static bool HasToxin(NPC target, int player, string soulId) =>
@@ -220,7 +236,7 @@ public class WoodCombat : GlobalNPC
             float slow = 0;
             foreach (var s in combat.Contributions.Values)
                 if (s.Time[1] > 0 && SoulStillHeld(s.Player, s.Soul)) slow = Math.Max(slow, .04f * s.Power[1]);
-            // Offset movement once; don't multiply stored velocity every frame into a permanent stun.
+            // 单次抵消部分位移，不逐帧缩小原速度，避免累乘成永久定身。
             npc.position -= npc.velocity * Math.Clamp(slow, 0, .12f);
         }
     }
@@ -248,7 +264,7 @@ public class WoodCombat : GlobalNPC
             for (int i = 0; i < 8; i++) if (state.Time[i] > 0) state.Time[i]--;
             foreach (var transfer in state.Transfers) transfer.Frames--;
             state.Transfers.RemoveAll(t => t.Frames <= 0);
-            // Retain recent cooldowns, so removal/reinsertion cannot reset application cadence.
+            // 保留尚未结束的节流，取出再放回不能重置施加节奏。
             if (!state.Alive && state.Next.All(n => n <= Main.GameUpdateCount)) Contributions.Remove(pair.Key);
         }
         if (dps <= 0 || !Eligible(npc)) return;
@@ -266,6 +282,7 @@ public class WoodCombat : GlobalNPC
             writer.Write((byte)s.Player); writer.Write(s.Soul);
             for (int i = 0; i < 8; i++) { writer.Write((ushort)Math.Clamp(s.Time[i], 0, 480)); writer.Write(s.Power[i]); }
             writer.Write(s.Poison); writer.Write(s.Fire); writer.Write(s.Growth);
+            writer.Write(s.ForgeBonus); writer.Write((byte)s.CatalysisApplications);
             writer.Write((ushort)s.Transfers.Count);
             foreach (var t in s.Transfers) { writer.Write(t.Rate); writer.Write((ushort)t.Frames); writer.Write(t.Family); }
         }
@@ -279,6 +296,7 @@ public class WoodCombat : GlobalNPC
             var s = new WoodContribution { Player = reader.ReadByte(), Soul = reader.ReadString() };
             for (int i = 0; i < 8; i++) { s.Time[i] = reader.ReadUInt16(); s.Power[i] = reader.ReadSingle(); }
             s.Poison = reader.ReadSingle(); s.Fire = reader.ReadSingle(); s.Growth = reader.ReadSingle();
+            s.ForgeBonus = Math.Clamp(reader.ReadSingle(), 0, .16f); s.CatalysisApplications = Math.Clamp((int)reader.ReadByte(), 0, 3);
             int transfers = reader.ReadUInt16();
             for (int i = 0; i < transfers; i++) s.Transfers.Add(new() { Rate = reader.ReadSingle(), Frames = reader.ReadUInt16(), Family = reader.ReadInt32() });
             Contributions[(s.Player, s.Soul)] = s;

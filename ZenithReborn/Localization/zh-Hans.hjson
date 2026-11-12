@@ -53,6 +53,11 @@ Mods: {
 		}
 
 		Buffs: {
+			PrehardOreGuard: {
+				DisplayName: 铁护
+				Description: 抵挡下次非玩家攻击的部分伤害，至少保留1点；换魂或取下铁阔剑后消失
+			}
+
 			ForestBreath: {
 				DisplayName: 森息
 				Description: 木质族命中增益：额外自然回复0.25×S生命/秒

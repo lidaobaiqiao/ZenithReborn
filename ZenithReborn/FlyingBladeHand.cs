@@ -62,7 +62,7 @@ public class FlyingBladeHand : ModPlayer
                 ModContent.ProjectileType<FlyingBladeShot>(),damage,
                 Player.GetWeaponKnockback(host),Player.whoAmI,host.type,sigil?1f:0f,sigil?(FlyingBladeFamily.Crescendo(soul)?2:1):0);
             if(index<0 || index>=Main.maxProjectiles)break;
-            Main.projectile[index].CritChance=Player.GetWeaponCrit(host);
+            Main.projectile[index].CritChance=Player.GetWeaponCrit(host)+PrehardOreTypes.CritBonus(soul);
             Main.projectile[index].netUpdate=true;
             spawned++;
         }

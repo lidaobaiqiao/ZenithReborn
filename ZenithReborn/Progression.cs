@@ -5,7 +5,7 @@ using Terraria.ModLoader.IO;
 
 namespace ZenithReborn;
 
-// Progress belongs to this soul, not to the world's pre-existing downed flags.
+// 进度归属当前剑魂，不借用世界既有的首领击败标记。
 public static partial class SoulProgress
 {
     public const int Eye = 1, Evil = 2, Skeleton = 4, Flesh = 8;
@@ -58,7 +58,7 @@ public class SoulPlayer : ModPlayer
     {
         var key = (soul, weapon);
         if (arcaneCooldowns.ContainsKey(key)) return false;
-        arcaneCooldowns[key] = 45;
+        arcaneCooldowns[key] = PrehardOreTypes.Cooldown(WoodCombat.FindSoul(Player,soul),45);
         return true;
     }
     public override void OnEnterWorld() => arcaneCooldowns.Clear();
@@ -88,7 +88,7 @@ public class SoulPlayer : ModPlayer
     }
 }
 
-// Keep encounter participation across worm segments, and clear it on despawn.
+// 蠕虫各节共享参战记录，离场后清除。
 public class SoulEncounters : ModSystem
 {
     internal static readonly Dictionary<int, HashSet<(int Player, string Soul)>> Hits = [];

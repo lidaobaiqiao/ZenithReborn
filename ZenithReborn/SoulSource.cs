@@ -17,6 +17,7 @@ public class SoulSource : GlobalProjectile
     public int PrimaryOrdinal=-1;
     public int HostSlot=-1;
     private bool environmentFirstHit;
+    private bool localSpawn,networkSpawnSeen;
     public bool EnvironmentServerHit;
     public override void OnHitNPC(Projectile p,NPC target,NPC.HitInfo hit,int damageDone)
     {
@@ -24,6 +25,7 @@ public class SoulSource : GlobalProjectile
         bool first=SoulPrimaryCombat.IsPrimary(p) && !environmentFirstHit;
         if(first)environmentFirstHit=true;
         Main.player[p.owner].GetModPlayer<EnvironmentPlayer>().Hit(p,target,hit,damageDone,first);
+        PrehardOreCombat.DerivedHit(p,target,damageDone);
     }
     public override void ModifyHitNPC(Projectile projectile,NPC target,ref NPC.HitModifiers modifiers)
     {
@@ -31,9 +33,11 @@ public class SoulSource : GlobalProjectile
         var state=Main.player[projectile.owner].GetModPlayer<BlessingPlayer>();
         if(state.Held?.SoulId==SoulId)modifiers.FinalDamage*=state.DistanceMultiplier(state.Held,target);
         Main.player[projectile.owner].GetModPlayer<EnvironmentPlayer>().ModifyHit(projectile,target,ref modifiers);
+        PrehardOreCombat.ModifyDerived(projectile,ref modifiers);
     }
     public override void OnSpawn(Projectile projectile, IEntitySource source)
     {
+        localSpawn=true;
         SoulId = source switch {
             EntitySource_ItemUse item when item.Item.ModItem is SoulItem soul => soul.SoulId,
             EntitySource_Parent parent when parent.Entity is Projectile p => p.GetGlobalProjectile<SoulSource>().SoulId,
@@ -56,6 +60,8 @@ public class SoulSource : GlobalProjectile
         // 飞刃改为共享身份后，仍须在最终来源入口保留原来的 GUID 校验，不能被第二段数据覆盖。
         SoulId=projectile.ModProjectile is FlyingBladeShot&&!Guid.TryParseExact(id,"N",out _)?"":id;
         LeashRadius=reader.ReadSingle();SourceWeapon=reader.ReadInt32();PrimaryOrdinal=reader.ReadInt32();HostSlot=reader.ReadInt32();
+        // 网络初次创建只SetDefaults、不调用OnSpawn；服务器本地创建和后续更新不重复退回洪泛计数。
+        if(!localSpawn&&!networkSpawnSeen){networkSpawnSeen=true;SoulProjectileTraffic.AcceptIncoming(projectile,this);}
     }
     public override void AI(Projectile projectile)
     {
@@ -63,4 +69,3 @@ public class SoulSource : GlobalProjectile
             Vector2.Distance(projectile.Center,Main.player[projectile.owner].Center)>LeashRadius) projectile.Kill();
     }
 }
-

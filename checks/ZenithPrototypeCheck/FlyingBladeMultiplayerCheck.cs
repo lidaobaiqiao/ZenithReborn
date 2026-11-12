@@ -15,10 +15,14 @@ public class FlyingBladeMultiplayerCheck : ModSystem
     private string Role=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_ROLE")??"";
     private string Output=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_OUTPUT")??"";
     private bool Mixed=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_MIXED")=="1";
+    private bool Prehard=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_PREHARD")=="1";
     private bool Enabled=>Role.Length>0&&Output.Length>0&&Main.SavePath.Contains("flying-mp-",StringComparison.OrdinalIgnoreCase);
     private bool entering,prepared,finished,serverWorld,serverDamaged;
     private int tick,waitingTicks,target=-1,hits,bursts,remoteImpacts,captured,lastCapture,holyFrames,oreFrames,environmentLayers;
     private SoulItem soul;
+    private int guardMaximum,guardBlocked,dotSnapshots;
+    private float dotForgeBonus,spamMaximum;
+    private int acceptedSpawns;
     private Vector2 Anchor=>new(Main.spawnTileX*16,Main.spawnTileY*16-160);
     private string RunSoulId(string role)=>Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
         System.Text.Encoding.UTF8.GetBytes(Path.GetFullPath(Output)+"/"+role)))[..32].ToLowerInvariant();
@@ -38,6 +42,11 @@ public class FlyingBladeMultiplayerCheck : ModSystem
     public override void OnWorldUnload()=>serverWorld=false;
     private void Enter(GameTime time)
     {
+        if(Enabled&&prepared&&!finished&&Main.gameMenu)
+        {
+            finished=true;Write(false,"disconnected before completion");
+            File.WriteAllText(Path.Combine(Output,Role+"-failure.txt"),"战斗结束前返回菜单："+Main.statusText);Main.instance.Exit();return;
+        }
         if(!Enabled||Role=="server"||entering||!Main.gameMenu||Main.menuMode!=0)return;
         entering=true;Directory.CreateDirectory(Output);
         try
@@ -74,6 +83,12 @@ public class FlyingBladeMultiplayerCheck : ModSystem
                     soul.EnvironmentCollection|=EnvironmentRules.Bit(SwordEnvironment.Caverns);
                     soul.SetEnvironmentDomain(SwordEnvironment.Caverns);
                 }
+                if(Prehard)
+                {
+                    soul.Hosts[6]=new Item(ItemID.IronBroadsword);soul.Hosts[7]=new Item(ItemID.SilverBroadsword);
+                    soul.Hosts[8]=new Item(ItemID.Starfury);soul.Hosts[9]=new Item(ItemID.TungstenBroadsword);
+                    soul.SupportHosts[0]=new Item(ItemID.RichMahoganySword);soul.SupportHosts[1]=new Item(ItemID.AshWoodSword);
+                }
                 player.inventory[0]=soul.Item;player.selectedItem=0;soul.RefreshStats();
                 NetMessage.SendData(MessageID.SyncEquipment,number:Main.myPlayer,number2:0);
                 NetMessage.SendData(MessageID.PlayerControls,number:Main.myPlayer);
@@ -104,10 +119,23 @@ public class FlyingBladeMultiplayerCheck : ModSystem
             }
             if(npc!=null&&soul!=null)
                 environmentLayers=Math.Max(environmentLayers,npc.GetGlobalNPC<EnvironmentTarget>().Find(player.whoAmI,soul.SoulId)?.Rock??0);
+            if(Prehard&&npc!=null)
+            {
+                ObserveWood(npc);
+                var guard=player.GetModPlayer<PrehardOrePlayer>();guardMaximum=Math.Max(guardMaximum,guard.State.GuardAmount);
+                if(Role=="owner"&&guard.State.GuardAmount>0&&guardBlocked==0)
+                {
+                    // 走实际受伤入口验证护盾；输入只作用本夹具的隔离玩家。
+                    player.immune=false;player.immuneTime=0;Array.Clear(player.hurtCooldowns);
+                    player.Hurt(Terraria.DataStructures.PlayerDeathReason.ByNPC(npc.whoAmI),30,1,dodgeable:false,knockback:0);
+                    guardBlocked=Math.Max(guardBlocked,guard.LastGuardBlocked);
+                }
+            }
             if(tick%60==0)Write(false,"running");
             if(tick>=900)
             {
                 bool mixedPassed=!Mixed||holyFrames>0&&oreFrames>0&&(Role!="owner"||environmentLayers>0&&soul.YujianCharge>0);
+                mixedPassed&=!Prehard||dotForgeBonus>0&&dotSnapshots>0&&(Role!="owner"||guardMaximum>0&&guardBlocked>0);
                 finished=true;Write(hits>0&&bursts>0&&captured>0&&(Role!="observer"||remoteImpacts>0)&&mixedPassed,"completed");
                 Netplay.Disconnect=true;Main.autoSave=false;Main.instance.Exit();
             }
@@ -120,6 +148,8 @@ public class FlyingBladeMultiplayerCheck : ModSystem
     }
     private void Server()
     {
+        spamMaximum=Math.Max(spamMaximum,Netplay.Clients.Max(c=>c.SpamProjectile));
+        acceptedSpawns=Main.player.Where(p=>p.active).Sum(p=>p.GetModPlayer<SoulProjectileTraffic>().Accepted);
         var players=Main.player.Where(p=>p.active&&p.name.StartsWith("FB_")).ToArray();
         bool ready=players.Length>=2&&players.All(p=>p.inventory[0].ModItem is SoulItem s&&s.SoulId==RunSoulId(p.name[3..]));
         if(!ready){if(tick%60==0)Write(serverDamaged,"waiting ready players="+players.Length);return;}
@@ -130,7 +160,16 @@ public class FlyingBladeMultiplayerCheck : ModSystem
         NPC npc=Main.npc[target];npc.Center=Anchor+new Vector2(150,0);npc.velocity=Vector2.Zero;
         npc.noGravity=true;npc.noTileCollide=true;npc.knockBackResist=0;
         if(npc.life<1000000)serverDamaged=true;
+        if(Prehard)ObserveWood(npc);
         if(tick%30==0){npc.netUpdate=true;Write(serverDamaged,"running life="+npc.life);}
+    }
+    private void ObserveWood(NPC npc)
+    {
+        foreach(var state in npc.GetGlobalNPC<WoodCombat>().Contributions.Values.Where(s=>s.Soul==RunSoulId("owner")))
+        {
+            dotForgeBonus=Math.Max(dotForgeBonus,state.ForgeBonus);
+            if(state.Time[3]>0&&state.Time[6]>0)dotSnapshots++;
+        }
     }
     private void Write(bool passed,string state)
     {
@@ -138,6 +177,7 @@ public class FlyingBladeMultiplayerCheck : ModSystem
         string report=JsonSerializer.Serialize(new {
             role=Role,passed,state,tick,netMode=Main.netMode,player=Main.myPlayer,hits,bursts,remoteImpacts,captured,
             mixedFamilySetup=Mixed,holyFrames,oreFrames,environmentLayers,charge=soul?.YujianCharge??0,
+            prehardOreSetup=Prehard,guardMaximum,guardBlocked,dotSnapshots,dotForgeBonus,spamMaximum,acceptedSpawns,
             worldReady=Main.dedServ?serverWorld:!Main.gameMenu,connectedPlayers=Main.player.Count(p=>p.active),
             targets=Main.npc.Where(n=>n.active&&n.ModNPC is FlyingBladeTestTarget).Select(n=>new {n.life,valid=HardOrePlayer.ValidTarget(n),layers=n.GetGlobalNPC<FlyingBladeMarks>().Ledger.Display(Main.GameUpdateCount).Layers}).ToArray(),
             sources=Main.player.Where(p=>p.active).Select(p=>new {p.name,souls=p.inventory.Select(i=>i.ModItem).OfType<SoulItem>().Select(s=>new{s.SoulId,s.Attached,count=FlyingBladeFamily.Count(s)}).ToArray()}).ToArray(),

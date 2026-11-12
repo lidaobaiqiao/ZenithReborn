@@ -1,6 +1,6 @@
 # 天顶复苏 · 诅咒残魂 — 问题反向索引
 
-> 基线：`ZenithReborn/build.txt` `version = 0.3.135`。本文按**当前磁盘内容**描述；偏锋替换后诅咒口径见 0.3.131 记录。
+> 基线：`ZenithReborn/build.txt` `version = 0.3.136`。本文按**当前磁盘内容**描述；偏锋替换后诅咒口径见 0.3.131 记录。
 > 用法：从玩家/开发者的**现象**出发，按表内顺序（1 = 最可能）逐个检查「优先检查」列的符号；「关联检查位置」是能复现或证伪该分支的夹具/脚本。
 > 所有行号均对照源码核过一次；不确定级别的只写文件名。
 
@@ -83,9 +83,9 @@
 | 顺序 | 可能模块 | 优先检查 | 关联检查位置 |
 |---|---|---|---|
 | 1 | 命中链是**隐式优先级链**，不是事件总线 | `ZenithReborn/SoulBlade.cs:251`（`OnHitNPC` 五族唯一扇出点：木质 → 矿石 → 神圣 → 祝福）；倍率侧在 `:333`（`ModifyHitNPC`） | `checks/ZenithPrototypeCheck/SwingCheck.cs` |
-| 2 | 木质八条标记未施加 | `ZenithReborn/WoodCombat.cs:58`（`PreparePrimaryHit` 打标记）→ `:70`（`FinishPrimaryHit` 派发）→ `:152`（`ModifyPrimaryHit`：霜寂 +1%×S / 净辉 +1.5%×S / 盐蚀 +2×S 穿甲） | `checks/ZenithPrototypeCheck/WoodCheck.cs` |
+| 2 | 木质八条标记未施加 | `ZenithReborn/WoodCombat.cs:59`（`PreparePrimaryHit` 打标记）→ `:70`（`FinishPrimaryHit` 派发）→ `:152`（`ModifyPrimaryHit`：霜寂 +1%×S / 净辉 +1.5%×S / 盐蚀 +2×S 穿甲） | `checks/ZenithPrototypeCheck/WoodCheck.cs` |
 | 3 | 复合羁绊走直伤，不回灌管道 | `ZenithReborn/WoodBondCore.cs:71`（`WoodBondHit` 上下文 + `NPC.StrikeNPC` 直伤）→ 会被别处的增伤再吃一次或完全不吃 | — |
-| 4 | 环境乘区只叠在 `SoulSource` 上 | `ZenithReborn/SoulSource.cs:28`（`SoulSource.ModifyHitNPC`）→ `ZenithReborn/EnvironmentPlayer.cs:155`（`Hit`，21 环境总表） | `checks/ZenithPrototypeCheck/EnvironmentCheck.cs` |
+| 4 | 环境乘区只叠在 `SoulSource` 上 | `ZenithReborn/SoulSource.cs:30`（`SoulSource.ModifyHitNPC`）→ `ZenithReborn/EnvironmentPlayer.cs:155`（`Hit`，21 环境总表） | `checks/ZenithPrototypeCheck/EnvironmentCheck.cs` |
 | 5 | 飞刃来源与阶位校验 | `FlyingBladeShot.OnSpawn` 取得来源魂，`FlyingBladeMarks.Receive/Execute` 重判当前来源、阶位、宿主与距离；爆发不递归触发其他命中链 | `checks/ZenithPrototypeCheck/FlyingBladeCheck.cs` |
 | 6 | 觉醒 / 祝福期的额外乘区 | `ZenithReborn/SoulBlessings.cs:123`（`DistanceMultiplier` 近身 1 → 远端 +50%）；`ZenithReborn/SoulItem.cs:419` 的 `Unbounded=1e6` 分支会吞掉后续 ×2 | — |
 
@@ -230,3 +230,7 @@
 
 真实多人（≥2 客户端）、性能/帧时间（除液态玻璃）、实机画面人工判读、音效、手柄/触屏、本地化完整性、多人权限/RPC 鉴权、跨平台。
 这 8 类现象无论本文怎么索引，最终都得人工复现。
+
+### 现象：满编主攻加百炼被Projectile spam踢出
+
+先核对`SoulSource.ReceiveExtraAI`首次网络创建分支，再看`SoulProjectileTraffic.AcceptIncoming`的魂身份、真实槽号/序号、类型、阶位和伤害边界；合法创建配额在`SoulSpawnQuota`。原版阈值不改，错误来源/超额仍计入原版保护；检查服务器报告的`acceptedSpawns`和`spamMaximum`。真实回归入口`run_flying_multiplayer.ps1 -PrehardOre`，原生来源边界夹具`SoulProjectileTrafficCheck`。不能靠关闭保护将失败标为通过。

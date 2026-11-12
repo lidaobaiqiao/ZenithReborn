@@ -74,6 +74,7 @@ public static class SoulPrimaryCombat
         Main.player[projectile.owner].GetModPlayer<HardOrePlayer>().Hit(projectile, target, damageDone);
         OreFamily.OnMainHit(projectile, target, damageDone);
         HolyHeavenProc.OnMainHit(projectile, target, damageDone);
+        PrehardOreCombat.PrimaryHit(projectile,target,damageDone);
         blessings.Hit(projectile,target,damageDone);
     }
     public static void Modify(Projectile projectile,NPC target,BladeBlessings blessings,ref NPC.HitModifiers modifiers,bool first=true)
@@ -83,6 +84,7 @@ public static class SoulPrimaryCombat
         if(first)WoodCombat.PreparePrimaryHit(projectile, target);
         WoodCombat.ModifyPrimaryHit(projectile, target, ref modifiers);
         Main.player[projectile.owner].GetModPlayer<HardOrePlayer>().Modify(projectile, target, ref modifiers);
+        PrehardOreCombat.ModifyPrimary(projectile,target,ref modifiers);
         var soul = WoodCombat.FindSoul(Main.player[projectile.owner], projectile.GetGlobalProjectile<SoulSource>().SoulId);
         if (soul!=null && (soul.TraitEnabled((int)projectile.ai[0]) && (int)projectile.ai[0] == ItemID.CopperShortsword || soul.TraitSupports.Any(i => i.type == ItemID.CopperShortsword)) &&
             Vector2.Distance(Main.player[projectile.owner].Center, target.Center) < 180)

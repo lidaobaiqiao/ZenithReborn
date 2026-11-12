@@ -3,7 +3,7 @@ namespace ZenithReborn;
 // 单个根敌人的印记账本：同玩家同剑魂共享层数，各飞刃独立节流，不保存到存档。
 public sealed class FlyingBladeMarkLedger
 {
-    public const int Threshold=5,Duration=180,BurstCooldown=30;
+    public const int Threshold=5,Duration=180,MaxDuration=216,BurstCooldown=30;
     private sealed class Entry
     {
         public int Layers;
@@ -17,11 +17,11 @@ public sealed class FlyingBladeMarkLedger
         int layers=0,frames=0;
         foreach(var entry in entries.Values)
             if(entry.Expires>now&&entry.Layers>0&&entry.Layers>=layers)
-            {layers=entry.Layers;frames=(int)Math.Min((ulong)Duration,entry.Expires-now);}
+            {layers=entry.Layers;frames=(int)Math.Min((ulong)MaxDuration,entry.Expires-now);}
         return (layers,frames);
     }
     public int Layers(int player,string soul,ulong now)=>entries.TryGetValue((player,soul),out var entry)&&entry.Expires>now?entry.Layers:0;
-    public bool Add(int player,string soul,int identity,ulong now,out bool burst)
+    public bool Add(int player,string soul,int identity,ulong now,out bool burst,int duration=Duration)
     {
         burst=false;
         if(player<0||player>=255||string.IsNullOrEmpty(soul)||soul.Length>64)return false;
@@ -41,7 +41,7 @@ public sealed class FlyingBladeMarkLedger
         state.Next[identity]=now+FlyingBladeShot.RotationTick;
         if(state.Next.Count>32)
             foreach(int id in state.Next.Where(p=>p.Value<=now).Select(p=>p.Key).ToArray())state.Next.Remove(id);
-        state.Expires=now+Duration;
+        state.Expires=now+(ulong)Math.Clamp(duration,Duration,MaxDuration);
         state.Layers++;
         if(state.Layers<Threshold)return true;
         state.Layers=0;state.Cooldown=now+BurstCooldown;burst=true;return true;

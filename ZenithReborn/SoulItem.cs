@@ -470,7 +470,7 @@ public partial class SoulItem : ModItem
         blade.SpecialDamage = baseHostDamage;
         // 原版天顶弹幕使用一条椭圆轨迹，纵向参数取随机整数。
         blade.Vertical = Main.rand.Next(-100, 101);
-        Main.projectile[index].CritChance = player.GetWeaponCrit(host);
+        Main.projectile[index].CritChance = player.GetWeaponCrit(host)+PrehardOreTypes.CritBonus(this);
         // 身份与真实主攻位置已在 OnSpawn 由 SoulPrimarySpawn 绑定，不在首包之后重复覆盖。
         blade.Blessings.ReturnArmed=player.GetModPlayer<BlessingPlayer>().ConsumeReturn(Main.projectile[index]);
         Main.projectile[index].netUpdate = true;

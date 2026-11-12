@@ -53,6 +53,11 @@ Mods: {
 		}
 
 		Buffs: {
+			PrehardOreGuard: {
+				DisplayName: Tempered Guard
+				Description: Blocks part of the next PvE hit, leaving at least 1 damage; expires when the soul or iron broadsword is removed
+			}
+
 			ForestBreath: {
 				DisplayName: ForestBreath
 				Description: Woodland soul effect. See the soul hosting panel for details.

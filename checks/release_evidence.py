@@ -1,5 +1,6 @@
 """读取当前包的内容验收证据；不沿用旧包哈希，不把局部联机扩大为全模组结论。"""
 import json
+import math
 
 
 def content_evidence(output, package_hash):
@@ -33,7 +34,7 @@ def content_evidence(output, package_hash):
         return all(type(player) is int and 0 <= player < 255 for player in players) and players[0] != players[1]
 
     mp = latest("flying-mp-*/multiplayer.json", multiplayer)
-    mixed = False
+    mixed = prehard = False
     def positive(record, key):
         return type(record.get(key)) is int and record[key] > 0
     if mp:
@@ -42,10 +43,18 @@ def content_evidence(output, package_hash):
         mixed = (owner.get("mixedFamilySetup") is True and observer.get("mixedFamilySetup") is True and
                  all(positive(r, "holyFrames") and positive(r, "oreFrames") for r in (owner, observer)) and
                  positive(owner, "environmentLayers") and positive(owner, "charge"))
+        def forge(r):
+            value = r.get("dotForgeBonus")
+            return type(value) in (int, float) and math.isfinite(value) and 0 < value <= .16
+        prehard = (mixed and all(r.get("prehardOreSetup") is True and positive(r, "dotSnapshots") and forge(r)
+                                 for r in record.values()) and positive(owner, "guardMaximum") and
+                   positive(owner, "guardBlocked") and positive(record["server"], "acceptedSpawns"))
     return dict(graphics_information_ui_tested=ui is not None, graphics_information_ui_report=ui,
                 flying_blade_multiplayer_fixture_tested=mp is not None,
                 flying_blade_multiplayer_fixture_report=mp,
                 flying_blade_cross_family_multiplayer_tested=mixed,
-                live_multiplayer_scope="flying_blade_cross_family_first_hit_and_mark" if mixed else
+                prehard_guard_dot_multiplayer_tested=prehard,
+                live_multiplayer_scope="flying_blade_cross_family_and_prehard_guard_dot_network" if prehard else
+                    "flying_blade_cross_family_first_hit_and_mark" if mixed else
                     "flying_blade_mark_and_impact" if mp else None,
                 full_mod_multiplayer_tested=False, natural_gameplay_tested=False)

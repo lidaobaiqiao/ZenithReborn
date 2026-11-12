@@ -106,6 +106,8 @@ public class InformationUiRenderCheck : ModSystem
             Render("traits-active",SoulUI.TraitsPage);
             Render("traits-all",SoulUI.TraitsPage,activeOnly:false);
             Render("traits-selected",SoulUI.TraitsPage,activeOnly:false,selection:"ore-wave",filter:2);
+            Render("prehard-iron-trait",SoulUI.TraitsPage,activeOnly:false,selection:"ore-pre-"+ItemID.IronBroadsword,filter:2);
+            Render("prehard-iron-trait-compact",SoulUI.TraitsPage,640,720,activeOnly:false,selection:"ore-pre-"+ItemID.IronBroadsword,filter:2);
             Render("growth-route",2);Render("growth-cores",2,group:1);Render("growth-seals",2,group:2);
             Render("environment",SoulUI.EnvironmentPage);Render("compact-traits",SoulUI.TraitsPage,640,720,activeOnly:false);
             Render("compact-environment",SoulUI.EnvironmentPage,640,720);
@@ -122,6 +124,10 @@ public class InformationUiRenderCheck : ModSystem
             bool environmentSelected=(int)typeof(SoulUI).GetField("environmentFocus",Hidden).GetValue(null)==2&&soul.DomainEnvironment==domainBefore;
             Render("weapon-catalogue-wide",SoulUIPages.Catalogue);
             Render("weapon-catalogue-compact",SoulUIPages.Catalogue,800,600);
+            Field("weaponFocus",20);Render("prehard-iron-catalogue",SoulUIPages.Catalogue);
+            Field("weaponFocus",20);Render("prehard-iron-catalogue-compact",SoulUIPages.Catalogue,800,600);
+            Field("weaponDetailScroll",300);Render("prehard-iron-catalogue-scrolled",SoulUIPages.Catalogue,800,600);
+            Field("weaponDetailScroll",0);
             Field("weaponFocus",34);Render("weapon-catalogue-phase-colors",SoulUIPages.Catalogue);
             Render("weapon-catalogue-scope",SoulUIPages.Catalogue,click:new Point(100,158));
             bool catalogueScope=(int)typeof(SoulUI).GetField("weaponScope",Hidden).GetValue(null)==1;

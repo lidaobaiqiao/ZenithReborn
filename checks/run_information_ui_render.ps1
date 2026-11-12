@@ -19,11 +19,13 @@ $expectedPackageHash=(Get-FileHash -LiteralPath "$uiProfile/Mods/ZenithReborn.tm
 @{Language='zh-Hans';Fullscreen=$false;WindowBorderless=$false;DisplayWidth=1440;DisplayHeight=900;UIScale=1;
 VolumeMusic=0;VolumeSound=0;VolumeAmbient=0;AutoSave=$false;LastLaunchedVersion=279;LastLaunchedTModLoaderVersion='2026.8.3.0';SeenFirstLaunchModderWelcomeMessage=$true} |
 ConvertTo-Json | Set-Content -Encoding utf8 -LiteralPath "$uiProfile/config.json"
+$isolatedWorkshop=Join-Path $uiProfile 'isolated-workshop'
+New-Item -ItemType Directory -Force -Path "$isolatedWorkshop/content/1281930" | Out-Null
 $env:ZENITH_INFORMATION_GPU=$output
 $env:ZENITH_BOSS_UNLOCKS_GPU=if($BossUnlocks){'1'}else{'0'}
 $env:ZENITH_ARMORY_INTERACTION_GPU=if($ArmoryInteraction){'1'}else{'0'}
 $env:SDL_WINDOW_ACTIVATE_WHEN_SHOWN='0'
-$uiProcess=Start-Process -FilePath 'C:/Program Files/dotnet/dotnet.exe' -ArgumentList @('tModLoader.dll','-nosteam','-tmlsavedirectory',('"{0}"' -f $uiProfile)) -WorkingDirectory 'E:/SteamLibrary/steamapps/common/tModLoader' -WindowStyle Hidden -PassThru -RedirectStandardOutput "$output/client-stdout.log" -RedirectStandardError "$output/client-stderr.log"
+$uiProcess=Start-Process -FilePath 'C:/Program Files/dotnet/dotnet.exe' -ArgumentList @('tModLoader.dll','-nosteam','-steamworkshopfolder',('"{0}"' -f $isolatedWorkshop),'-tmlsavedirectory',('"{0}"' -f $uiProfile)) -WorkingDirectory 'E:/SteamLibrary/steamapps/common/tModLoader' -WindowStyle Hidden -PassThru -RedirectStandardOutput "$output/client-stdout.log" -RedirectStandardError "$output/client-stderr.log"
 $uiProcess.Id | Set-Content -LiteralPath "$output/client.pid"
 Write-Output "Production information UI capture started: PID $($uiProcess.Id); output: $output"
 # 仅清理本脚本启动的独立图形客户端；原生退出处理偶尔会在写完报告后继续持有资源。

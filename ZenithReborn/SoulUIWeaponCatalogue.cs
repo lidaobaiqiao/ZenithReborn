@@ -66,6 +66,8 @@ public partial class SoulUI
             Section("获取途径",entry.Acquisition+" 合成材料与站点请将对应材料交给指南查询当前配方。");
             Section("所属体系",families.Length==0?"当前没有族级加成；可作为独立主剑寄宿。":families+"。族级效果与激活条件可在「剑魂特性」中查看。");
             Section("基础攻击",WeaponFamilies.Description(entry.Type)+"。保留本剑的独立伤害；族与环境效果按当前有效寄宿组合结算。");
+            var ore=PrehardOreTypes.All.FirstOrDefault(t=>t.Type==entry.Type);
+            if(ore.Type>0)Section("矿石特性 · "+ore.Title,ore.Description+" 需有效寄宿，可放主攻或支援槽。短剑和阔剑各有独立能力。");
             var environment=WeaponEnvironmentAttributes.ForType(entry.Type);
             Section("环境共鸣",environment.Count==0?"本剑没有固定环境绑定，可通过实际环境战斗发现与收集共鸣。":string.Join("、",environment.Select(e=>e.Name))+"。强度、收集与领域操作见「环境之力」。");
             Section("当前状态",Equipped(entry)?"已在当前剑魂的有效主攻或支援槽中。":Owned(entry)?"背包或剑魂中持有真实物品；当前剑魂尚未有效寄宿。暂停槽中的物品需要重新安排。":"当前背包与剑魂中没有这项武器；图鉴查阅不会授予物品或伪造收集记录。");

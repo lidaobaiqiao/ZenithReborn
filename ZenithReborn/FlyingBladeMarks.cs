@@ -24,7 +24,7 @@ public class FlyingBladeMarks : GlobalNPC
         writer.Write((byte)display.Layers);writer.Write((ushort)display.Frames);
     }
     public override void ReceiveExtraAI(NPC npc,BitReader bits,BinaryReader reader)
-    {displayLayers=Math.Clamp((int)reader.ReadByte(),0,4);displayFrames=Math.Clamp((int)reader.ReadUInt16(),0,FlyingBladeMarkLedger.Duration);}
+    {displayLayers=Math.Clamp((int)reader.ReadByte(),0,4);displayFrames=Math.Clamp((int)reader.ReadUInt16(),0,FlyingBladeMarkLedger.MaxDuration);}
     public override void PostDraw(NPC npc,SpriteBatch spriteBatch,Vector2 screenPos,Color drawColor)
     {
         if(displayFrames<=0||displayLayers<=0)return;
@@ -71,7 +71,8 @@ public class FlyingBladeMarks : GlobalNPC
         int tier=Math.Min(shot.MarkTier,FlyingBladeFamily.Crescendo(soul)?2:1);
         NPC root=WoodCombat.Root(target);
         var marks=root.GetGlobalNPC<FlyingBladeMarks>();
-        if(!marks.Ledger.Add(player.whoAmI,soul.SoulId,projectile.identity,Main.GameUpdateCount,out bool burst))return false;
+        if(!marks.Ledger.Add(player.whoAmI,soul.SoulId,projectile.identity,Main.GameUpdateCount,out bool burst,
+            PrehardOreTypes.MarkFrames(soul,FlyingBladeMarkLedger.Duration)))return false;
         var display=marks.Ledger.Display(Main.GameUpdateCount);marks.displayLayers=display.Layers;marks.displayFrames=display.Frames;
         root.netUpdate=true;
         if(!burst)return true;

@@ -107,7 +107,7 @@ public class HardOrePlayer : ModPlayer
                 OreSwordEffects.TraitAccent(target.Center,OreFamily.Tints[10]);
             }
             else if (kind == HardOreKind.Palladium)
-            { cooldowns[channel] = Clock + 180; Heal(soul,SoulPrimaryCombat.TraitPower(p)); }
+            { cooldowns[channel] = Clock + PrehardOreTypes.Cooldown(soul,180); Heal(soul,SoulPrimaryCombat.TraitPower(p)); }
             else if (kind == HardOreKind.Titanium)
             {
                 bool existing = Main.projectile.Any(q => q.active && q.owner == Player.whoAmI && q.ModProjectile is HardOreShot &&
@@ -117,7 +117,7 @@ public class HardOrePlayer : ModPlayer
             }
             else
             {
-                cooldowns[channel] = Clock + (kind == HardOreKind.Cobalt ? 60 : 120);
+                cooldowns[channel] = Clock + PrehardOreTypes.Cooldown(soul,kind == HardOreKind.Cobalt ? 60 : 120);
                 Spawn(p, target, kind);
             }
         }

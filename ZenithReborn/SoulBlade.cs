@@ -269,7 +269,7 @@ public class SoulBlade : ModProjectile
         var woodPlayer = player.GetModPlayer<WoodPlayer>();
         foreach (var support in soul.TraitSupports)
             if (!WoodTypes.IsWood(support.type) && SoulProgress.ZenithWeapons.Contains(support.type) &&
-                woodPlayer.Ready(soul.SoulId + ":special:" + support.type, 45))
+                woodPlayer.Ready(soul.SoulId + ":special:" + support.type, PrehardOreTypes.Cooldown(soul,45)))
                 ReleaseWeaponSpecial(player, support.type);
     }
     private void ReleaseWeaponSpecial(Player player, int type)
