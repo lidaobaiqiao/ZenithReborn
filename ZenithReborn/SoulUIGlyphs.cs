@@ -95,7 +95,7 @@ public partial class SoulUI
     }
     private static SoulGlyph PageGlyph(int value)=>value switch {
         SoulUIPages.Weapons=>SoulGlyph.Orbit,SoulUIPages.Traits=>SoulGlyph.Spark,SoulUIPages.Memories=>SoulGlyph.Memory,
-        SoulUIPages.Recovery=>SoulGlyph.Return,_=>SoulGlyph.World};
+        SoulUIPages.Recovery=>SoulGlyph.Return,SoulUIPages.Catalogue=>SoulGlyph.Book,_=>SoulGlyph.World};
     private static SoulGlyph CategoryGlyph(TraitCategory value)=>value switch {
         TraitCategory.Wood=>SoulGlyph.Leaf,TraitCategory.Ore=>SoulGlyph.Ingot,TraitCategory.Sword=>SoulGlyph.Blade,TraitCategory.Heaven=>SoulGlyph.Spark,TraitCategory.Living=>SoulGlyph.Blade,_=>SoulGlyph.Core};
     private static SoulGlyph CurseGlyph(SoulCurse curse)=>curse switch {

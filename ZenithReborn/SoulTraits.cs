@@ -91,8 +91,12 @@ public static class SoulTraits
             "族内有效武器达到 2 把。",TraitCategory.Flying,FlyingBladeFamily.Tally(soul));
         Add("flying-pass","飞刃族 · 通行","允许非本族主剑也使用飞刃攻击方式；飞刃仍沿用该主剑自己的贴图与伤害。",
             "族内有效武器达到 4 把。",TraitCategory.Flying,FlyingBladeFamily.Pass(soul));
-        Add("flying-sigil","飞刃族 · 印记","族特殊效果生效：当前为收回期的飞刃保留一半伤害。8 把与 10 把阶段待定。",
+        Add("flying-sigil","飞刃族 · 印记","收回期保留一半伤害。真实飞刃命中叠加本玩家、本剑魂印记；3秒内五层爆发，基础为触发飞刃直击伤害的200%，半径96像素，最多8个不同敌人主体；同目标30帧爆发冷却，衍生爆发不叠印。",
             "族内有效武器达到 6 把。",TraitCategory.Flying,FlyingBladeFamily.Sigil(soul));
+        Add("flying-rapid","飞刃族 · 流刃","蓄刃间隔由18帧缩短至12帧（每秒5把），容量仍由独行阶段决定。",
+            "族内有效武器达到 8 把。",TraitCategory.Flying,FlyingBladeFamily.Rapid(soul));
+        Add("flying-crescendo","飞刃族 · 裂印","印记爆发基础倍率提升至250%，半径提升至120像素；不重复叠加200%基础倍率，保持主体去重、触发冷却与不递归。",
+            "族内有效武器达到 10 把。",TraitCategory.Flying,FlyingBladeFamily.Crescendo(soul));
         var families=new[]{(BladeFamily.Swift,ItemID.CopperShortsword),(BladeFamily.Solid,ItemID.BoneSword),
             (BladeFamily.Frost,ItemID.IceBlade),(BladeFamily.Nature,ItemID.BladeofGrass),(BladeFamily.Arcane,ItemID.EnchantedSword)};
         foreach(var(family,type) in families)

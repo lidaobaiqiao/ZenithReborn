@@ -230,6 +230,8 @@ public partial class SoulUI : ModSystem
         }
         if(page==0)
         {
+            // 旧浮窗外弧已留给奖励剑位，新增图鉴放在内侧空白处，不挤占原有剑位。
+            if(tab==SoulUIPages.Catalogue)return new((int)RingCenter.X-24,(int)RingCenter.Y+24,48,48);
             float[] angles=[-90,-24,142,180];
             Vector2 c=OrbitPoint(angles[ordinal],RingRadius+62);
             return new((int)c.X-24,(int)c.Y-24,48,48);
@@ -400,7 +402,7 @@ public partial class SoulUI : ModSystem
         HandleNavigation(); if(editing==null) return;
         body=ContentBounds();
         if(page!=0 && !DomainMode) DrawNavigation(false);
-        if(!(DomainMode&&page==0)&&page!=TraitsPage&&page!=2&&page!=EnvironmentPage&&body.Contains(mouse) && PlayerInput.ScrollWheelDelta!=0)
+        if(!(DomainMode&&page==0)&&page!=TraitsPage&&page!=2&&page!=EnvironmentPage&&page!=SoulUIPages.Catalogue&&body.Contains(mouse) && PlayerInput.ScrollWheelDelta!=0)
             scroll=Math.Clamp(scroll-PlayerInput.ScrollWheelDelta/120*48,0,Math.Max(0,contentHeight-body.Height));
         // 只裁剪可滚动主体；标题、页脚与原版提示继续使用普通批次，结束后恢复裁剪状态。
         GraphicsDevice device=Main.graphics.GraphicsDevice;
@@ -415,7 +417,7 @@ public partial class SoulUI : ModSystem
         {
             DrawPageSurface(body);
             int top=body.Y-scroll;
-            int bottom=page==0?DrawHosts(soul,body,top):page==TraitsPage?DrawTraits(soul,body,top):page==2?DrawProgress(soul,body,top):page==EnvironmentPage?DrawEnvironments(soul,body,top):DrawExtended(soul,body,top);
+            int bottom=page==0?DrawHosts(soul,body,top):page==TraitsPage?DrawTraits(soul,body,top):page==2?DrawProgress(soul,body,top):page==EnvironmentPage?DrawEnvironments(soul,body,top):page==SoulUIPages.Catalogue?DrawWeaponCatalogue(soul,body):DrawExtended(soul,body,top);
             contentHeight=bottom-top;
         }
         finally

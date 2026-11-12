@@ -156,14 +156,20 @@ public sealed class FlyingBladeVisuals
     }
 
     // 命中反馈：直击与收回期都给一次爆发；旋转期是持续伤害，只在转入旋转的那一次爆。
-    // 已知取舍：命中结算只在弹幕 owner 端跑 OnHitNPC，所以光环与命中爆发只有发起端看得到；
-    // 尾部火花写在 AI 里，所有客户端都能看见。要让旁观者也看到命中特效必须改同步，不属本轮。
+    // 拥有者由 OnHitNPC 调用，旁观者由同步后的命中事件调用 HitAt；两者共享同一表现入口。
     public void Hit(Projectile projectile,int hostType,FlyingBladeShot.Stage stage)
     {
         if(Main.dedServ||stage==FlyingBladeShot.Stage.Rotate)return;
-        impactDirection=projectile.velocity.SafeNormalize(Vector2.UnitX);
-        if(VfxIsolation.FlyingBladeGlow){haloAt=projectile.Center;haloAge=0;}
-        if(VfxIsolation.FlyingBladeImpact)EmitBurst(projectile,ColorOf(hostType));
+        HitAt(projectile.Center,projectile.velocity,hostType);
+    }
+
+    // 显式坐标输入避免为播放远端事件临时改动真实弹幕的位置或速度。
+    public void HitAt(Vector2 center,Vector2 direction,int hostType)
+    {
+        if(Main.dedServ)return;
+        impactDirection=direction.SafeNormalize(Vector2.UnitX);
+        if(VfxIsolation.FlyingBladeGlow){haloAt=center;haloAge=0;}
+        if(VfxIsolation.FlyingBladeImpact)EmitBurst(center,ColorOf(hostType));
     }
 
     // 绘制入口：特效走加法混合并压在刀刃下面，刀刃本体最后画。
@@ -334,7 +340,7 @@ public sealed class FlyingBladeVisuals
         }
     }
 
-    private static void DrawLine(Vector2 from,Vector2 to,Color color,float width)
+    internal static void DrawLine(Vector2 from,Vector2 to,Color color,float width)
     {
         Vector2 delta=to-from;
         float length=delta.Length();
@@ -372,13 +378,13 @@ public sealed class FlyingBladeVisuals
         dust.noGravity=true;
     }
 
-    private static void EmitBurst(Projectile projectile,Color now)
+    private static void EmitBurst(Vector2 center,Color now)
     {
         for(int i=0;i<BurstCount;i++)
         {
             float angle=MathHelper.TwoPi*i/BurstCount+Main.rand.NextFloat(-.18f,.18f);
             Vector2 dir=angle.ToRotationVector2();
-            var dust=Dust.NewDustPerfect(projectile.Center+dir*5f,
+            var dust=Dust.NewDustPerfect(center+dir*5f,
                 i%3==0?DustID.Platinum:DustID.Silver,
                 dir*Main.rand.NextFloat(2.2f,4.6f),0,now,Main.rand.NextFloat(.7f,1.1f));
             dust.noGravity=true;

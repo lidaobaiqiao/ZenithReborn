@@ -85,9 +85,11 @@ ROOT_PREFIXES = ("ZenithReborn/", "checks/", "docs/", "tools/", "VfxLibrary/")
 # 调查报告是只读历史快照；源码变化后的职责修订集中放这里，再生成索引。
 CURRENT_DUTY_OVERRIDES = {
     "checks/ZenithPrototypeCheck/FlyingBladeCheck.cs": "飞刃41项隔离检查：名册、数量分阶、蓄刃、互斥、阶段同步往返与同帧结束、非拥有端命中保护、死亡/离线/换魂/容量收敛及中文名加载；已纳入全量回归",
-    "checks/run_flying_blade_check.ps1": "独立目录原生构建两包并运行41项飞刃隔离检查，不触碰正式人物世界；不是图形或真实多人验证",
-    "ZenithReborn/FlyingBladeShot.cs": "飞刃三阶段行为与拥有者生命周期；通过 extra AI 同步阶段、计时、行程、缓入及角度，拥有者控制命中转换；表现委托 FlyingBladeVisuals",
-    "ZenithReborn/FlyingBladeHand.cs": "按剑魂身份管理蓄刃，处理死亡、换魂和容量下降；本地齐射、实际生成扣量及主飞剑互斥",
+    "checks/run_flying_blade_check.ps1": "独立目录原生构建两包并运行83项飞刃隔离检查，不触碰正式人物世界；不是图形或真实多人验证",
+    "ZenithReborn/FlyingBladeShot.cs": "飞刃三阶段与生命周期；OnSpawn 取得来源魂，extra AI 同步阶段、计时和命中事件；真实命中交印记模块，表现委托 FlyingBladeVisuals",
+    "ZenithReborn/FlyingBladeHand.cs": "按剑魂身份管理蓄刃、死亡/换魂/容量收敛；8把缩短蓄刃，创建首包写入完整阶位，本地齐射与主飞剑互斥",
+    "ZenithReborn/SoulUIPages.cs": "主导航身份唯一来源，含武器寄宿、特性、成长、环境和武器图鉴；旧物取回仅按条件进入",
+    "checks/ZenithPrototypeCheck/InformationUiRenderCheck.cs": "生产信息UI离屏GPU绘制与合成输入，覆盖既有工作区及武器图鉴宽/窄屏和筛选，不写入人物或世界",
     "ZenithReborn/FlyingBladeVisuals.cs": "飞刃纯视觉层：掷出甩刃姿态、方向尾流、旋转刃尖短弧、命中快扩散光环和冲击闪光；保留三个 VfxIsolation 开关，不改战斗规则",
     "ZenithReborn/SoulCurses.cs": "18 位个人铭刻、6 组诅咒分级、出剑数与命中次数、特性入口、诅咒存档网络及通用地形几何；旧穿地深度惩罚已删除，偏锋与薄刃分别由独立模块负责",
 }
@@ -257,6 +259,20 @@ SURVEY_ARCHIVE_ROWS = [
 # 报告没有覆盖、由人工核对补写的条目（每一条都按源码/正文核过，不是占位符）。
 # 补写条目在状态列标 `人工补写`，方便与报告来源的条目区分。
 SUPPLEMENT_ROWS = [
+    ("checks/release_evidence.py", "Python 发布证据", "验证体系 / 发布", "按当前包哈希匹配生产信息UI与三进程飞刃联机报告，拒绝失败、端数/模式错误及不同玩家身份缺失，输出明确作用范围", "package_install.py", "本轮实现"),
+    ("docs/0.3.134-飞刃印记与武器图鉴.md", "版本记录", "版本记录 / 飞刃与图鉴", "印记、8/10把阶位、首包与爆发广播修复、91项图鉴和分级验收记录", "FlyingBladeMarks、WeaponCatalogue、完整版本开发路线", "候选验证中"),
+    ("ZenithReborn/WeaponCatalogue.cs", "C# 权威资料", "武器全集 / 资料", "正式91项武器与103种物品类型、阶段和获取提示；相位颜色合组，真实持有只读查询", "SoulUIWeaponCatalogue、WeaponFamilyTags", "本轮实现"),
+    ("ZenithReborn/SoulUIWeaponCatalogue.cs", "UI partial", "武器全集 / 界面", "独立武器图鉴页面，持有/有效寄宿/缺项与阶段筛选，固定列表详情分别滚动", "WeaponCatalogue、SoulUIPages、SoulInfoLayout", "本轮实现"),
+    ("checks/ZenithPrototypeCheck/WeaponCatalogueCheck.cs", "名册夹具", "验证体系 / 武器全集", "91项边界、103类型可寄宿、颜色合组、两例外、暂停槽持有与查询不改物品", "WeaponCatalogue、Check", "本轮实现"),
+    ("ZenithReborn/FlyingBladeImpactState.cs", "C# 事件状态", "飞刃族 / 网络", "逐弹幕命中事件序号、年龄、位置与方向；拒绝重复、旧序号、过期回放及非法坐标", "FlyingBladeShot、FlyingBladeVisuals", "本轮实现"),
+    ("ZenithReborn/FlyingBladeMarkLedger.cs", "C# 纯状态", "飞刃族 / 印记", "逐根敌人的玩家/剑魂隔离账本，五层触发、三秒续期、三十帧爆发冷却、逐飞刃八帧节流", "FlyingBladeMarks、FlyingBladeMarkCheck", "本轮实现"),
+    ("ZenithReborn/FlyingBladeMarks.cs", "GlobalNPC + 网络入口", "飞刃族 / 印记", "客户端命中中继与服务端来源重判，印记计数同步、范围直伤及根实体去重", "ZenithReborn.HandlePacket action 13、FlyingBladeShot、FlyingBladeMarkBurst", "本轮实现"),
+    ("ZenithReborn/FlyingBladeMarkBurst.cs", "纯表现 ModProjectile", "飞刃族 / 绘制", "服务端广播的无伤害爆发环，使用原版像素贴图和粒子，不承担叠印或伤害", "FlyingBladeMarks、FlyingBladeVisuals.DrawLine", "本轮实现"),
+    ("checks/ZenithPrototypeCheck/FlyingBladeNetworkCheck.cs", "字节流夹具", "验证体系 / 飞刃", "命中事件去重、过期、乱序、零方向和非法坐标隔离检查", "FlyingBladeImpactState", "本轮实现"),
+    ("checks/ZenithPrototypeCheck/FlyingBladeMarkCheck.cs", "印记夹具", "验证体系 / 飞刃", "账本来源隔离、阈值/过期/冷却、真实范围伤害、无递归表现、客户端拒绝结算", "FlyingBladeMarks、FlyingBladeMarkLedger", "本轮实现"),
+    ("checks/ZenithPrototypeCheck/FlyingBladeMultiplayerCheck.cs", "三进程联机夹具", "验证体系 / 飞刃", "专用隔离世界的服务器、拥有者、旁观者驱动与固定目标；真实连接验证旋转、爆发及命中事件", "checks/run_flying_multiplayer.ps1", "验收中"),
+    ("checks/run_flying_multiplayer.ps1", "PowerShell 联机编排", "验证体系 / 飞刃", "复制旧隔离档，启动本地专用服务器和两个图形客户端，收集三端记录并正常退出", "FlyingBladeMultiplayerCheck", "验收中"),
+    ("docs/完整版本开发路线.md", "产品开发总路线", "完整版本 / 规划", "用户纠正后的完整内容范围 C01–C12：武器全集、全程成长、攻击组织、探索、终局试炼与发布标准", "docs/后续开发清单.md", "开发主目标"),
     ("docs/后续开发清单.md", "开发工作台", "开发计划", "全权开发后的剩余实现、发布验证与推进顺序；每项保留完成状态和证据边界", "CODEBUDDY.md、docs/CHANGELOG.md", "持续维护"),
     ("docs/0.3.133-飞刃状态同步与生命周期.md", "版本记录", "版本记录 / 飞刃", "飞刃阶段同步、拥有者失效、蓄刃身份与容量收敛、中文缺口修订及证据边界", "FlyingBladeShot、FlyingBladeHand、FlyingBladeCheck", "本轮实现"),
     ("checks/ZenithPrototypeCheck/FlyingBladeRenderCheck.cs", "GPU 固定输入回放", "验证体系 / 飞刃",

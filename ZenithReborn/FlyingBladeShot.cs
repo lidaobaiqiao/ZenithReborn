@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -8,7 +9,7 @@ namespace ZenithReborn;
 
 // 飞刃弹幕三阶段：直线飞出 → 刺中（或飞满射程）原地旋转三圈（持续伤害）→ 收回。
 // 旋转期伤害为直击的50%，节奏沿用8帧共享免疫；收回期默认无伤害，族内达到第4阶（6把）后保留50%。
-// 印记为核心设计留白，未实现；第4阶目前只接管"收回期伤害"这一项特殊效果。
+// 印记仅由 FlyingBladeMarks 结算；本弹幕只传递真实命中与来源身份。
 // 本类只负责行为与姿态记录，残影、光环、粒子等绘制细节全部在 FlyingBladeVisuals。
 public class FlyingBladeShot : ModProjectile
 {
@@ -16,6 +17,8 @@ public class FlyingBladeShot : ModProjectile
     public override string Texture => "Terraria/Images/Item_" + ItemID.FlyingKnife;
     // 外观与伤害来源的寄宿武器类型。存在 ai[0] 而不是自定义字段，才能随弹幕同步给其他玩家。
     public int HostType => (int)Projectile.ai[0];
+    public string SoulId="";
+    public int MarkTier=>Math.Clamp((int)Projectile.ai[2],0,2);
 
     // 三阶段枚举对外公开，只为让视觉层按阶段分支，不参与伤害与命中判断。
     public enum Stage{Fly,Rotate,Return}
@@ -26,6 +29,9 @@ public class FlyingBladeShot : ModProjectile
     private int easeFrame;    // 起飞缓入已用帧数
     // 视觉状态（拖尾、环影、光环）每把飞刃各一份，构造时一次分配。
     private readonly FlyingBladeVisuals visuals=new();
+    private readonly FlyingBladeImpactState impact=new();
+    public uint ImpactSerial=>impact.Serial;
+    private bool pendingImpact;
 
     // 第4阶开关：由 Launch 写入 ai[1]（>0 表示收回期保留伤害），随弹幕自动同步。
     private bool ReturnHits=>Projectile.ai[1]>0f;
@@ -47,11 +53,18 @@ public class FlyingBladeShot : ModProjectile
         Projectile.usesLocalNPCImmunity=true;Projectile.localNPCHitCooldown=RotationTick;
         Projectile.timeLeft=600;
     }
+    public override void OnSpawn(IEntitySource source)
+    {
+        // NewProjectile 会在返回前发送首次生成包，来源必须在 OnSpawn 中就绪。
+        if(source is EntitySource_ItemUse item&&item.Item.ModItem is SoulItem soul)SoulId=soul.SoulId;
+    }
     // 阶段与计时由拥有者纠正，远端平滑推进同一状态；中途加入也能接上旋转和收回。
     public override void SendExtraAI(System.IO.BinaryWriter writer)
     {
         writer.Write((byte)stage);writer.Write(rotateLeft);writer.Write(travel);writer.Write(easeFrame);
         writer.Write(Projectile.rotation);
+        impact.Write(writer);
+        writer.Write(SoulId);
     }
     public override void ReceiveExtraAI(System.IO.BinaryReader reader)
     {
@@ -61,6 +74,9 @@ public class FlyingBladeShot : ModProjectile
         easeFrame=Math.Clamp(reader.ReadInt32(),0,LaunchEaseFrames);
         float rotation=reader.ReadSingle();Projectile.rotation=float.IsFinite(rotation)?rotation:0f;
         if(stage==Stage.Return&&!ReturnHits)Projectile.damage=0;
+        bool fresh=impact.Read(reader);
+        if(fresh&&!Main.dedServ&&Projectile.owner!=Main.myPlayer)pendingImpact=true;
+        string id=reader.ReadString();SoulId=Guid.TryParseExact(id,"N",out _)?id:"";
     }
     private void SyncState()
     {
@@ -71,6 +87,9 @@ public class FlyingBladeShot : ModProjectile
         if(Projectile.owner<0||Projectile.owner>=Main.maxPlayers||
             !Main.player[Projectile.owner].active||Main.player[Projectile.owner].dead)
         {Projectile.Kill();return;}
+        if(pendingImpact)
+        {pendingImpact=false;visuals.HitAt(impact.Position,impact.Direction,HostType);}
+        impact.Advance();
         switch(stage)
         {
             case Stage.Fly:
@@ -120,8 +139,11 @@ public class FlyingBladeShot : ModProjectile
     {
         // 非拥有端不能根据本地碰撞重新触发阶段转换，等待拥有端同步。
         if(Main.netMode!=NetmodeID.SinglePlayer&&Projectile.owner!=Main.myPlayer)return;
+        if(damageDone>0)FlyingBladeMarks.OnHit(Projectile,target);
         // 视觉反馈先按命中时的阶段结算（旋转期的持续伤害不重复爆），再决定是否转入旋转。
         visuals.Hit(Projectile,HostType,stage);
+        if(stage!=Stage.Rotate)
+        {impact.Publish(Projectile.Center,Projectile.velocity);SyncState();}
         if(stage==Stage.Fly)EnterRotation(); // 刺中后转入旋转
     }
     public override void ModifyHitNPC(NPC target,ref NPC.HitModifiers modifiers)

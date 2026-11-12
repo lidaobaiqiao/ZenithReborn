@@ -1,6 +1,6 @@
 # 开发热区速查（HOTSPOTS）
 
-> 基线：`ZenithReborn/build.txt` → `version = 0.3.133`。配套文档：[CODEBASE_MAP.md](./CODEBASE_MAP.md)（结构全图）、[PROBLEM_INDEX.md](./PROBLEM_INDEX.md)（按现象反查）。
+> 基线：`ZenithReborn/build.txt` → `version = 0.3.134`。配套文档：[CODEBASE_MAP.md](./CODEBASE_MAP.md)（结构全图）、[PROBLEM_INDEX.md](./PROBLEM_INDEX.md)（按现象反查）。
 > 本文只回答一件事：**要改某类东西，从哪个文件的哪一行下手，以及会连带打破什么。**
 
 ## 用法与约定
@@ -123,8 +123,8 @@
 
 | 功能 | 精确路径:行号 | 关键符号 | 常见修改场景 | 相关依赖 |
 |---|---|---|---|---|
-| 中文条目 | `ZenithReborn/Localization/zh-Hans.hjson`（`Items` 段起 `:2`，`Projectiles`@`:114`） | `Mods.ZenithReborn.Items.*` | 改物品名/说明 | 两文件各 133 行，必须同键同步 |
-| 英文条目 | `ZenithReborn/Localization/en-US.hjson:114` | 同上 | 同上 | 中文 `Projectiles` 缺 6 条（飞刃/星/冲击波/剑灵/环境机制） |
+| 中文条目 | `ZenithReborn/Localization/zh-Hans.hjson`（`Items` 段起 `:2`，`Projectiles`@`:114`） | `Mods.ZenithReborn.Items.*` | 改物品名/说明 | 两文件各 129 行，必须同键同步 |
+| 英文条目 | `ZenithReborn/Localization/en-US.hjson:114` | 同上 | 同上 | 中文缺口已于0.3.133补齐，0.3.134新增印记爆发；两语言同键同步 |
 | 唯一本地化断言 | `checks/ZenithPrototypeCheck/Check.cs:172` | `Assert(...DawnCore.DisplayName == "初光魂芯")` | 验证本地化加载 | 全局只有这 1 条（重要入口，非高频） |
 | 改这类东西必看 | — | — | **界面文字全部硬编码在 `.cs`**（`SoulUIPages.Name`、"武器寄宿"等）：改界面文案改代码，改物品名改 hjson；原 `SlashZenithTest` 中文侧两键被注释会退回类型名，该遗留测试剑及本地化键已随 T5 删除，此例已失效（已删除，保留历史记录） | `SoulTraits`、`EnvironmentTooltips` 的文案表 |
 
@@ -153,7 +153,7 @@
 
 | 功能 | 精确路径:行号 | 关键符号 | 常见修改场景 | 相关依赖 |
 |---|---|---|---|---|
-| 版本号源头 | `ZenithReborn/build.txt:3` | `version = 0.3.133` | 每次发版 | 与 `:1` `displayName` 一起决定包名与备份名 |
+| 版本号源头 | `ZenithReborn/build.txt:3` | `version = 0.3.134` | 每次发版 | 与 `:1` `displayName` 一起决定包名与备份名 |
 | 版本索引 | `docs/CHANGELOG.md:8` | 表格首行（倒序） | 新增一行 | 版本号**不保证单调**（0.3.118 的安装晚于 119） |
 | 结构图基线 | `docs/CODEBASE_MAP.md:3` | `> 基线版本：...0.3.132` | 发版同步 | 本文与 `PROBLEM_INDEX.md` 的行号也依赖它 |
 | 协作上下文 | `AGENTS.md:3` | "当前正式安装0.3.132…" | 写验证结论/未验证项 | `CODEBUDDY.md:14`（当前 0.3.132，已同步） |
@@ -172,3 +172,11 @@
 6. `VfxIsolation.cs:63` `Branches` 真生效 / `:107` `Parts` 空开关。
 7. `checks/ZenithPrototypeCheck/Check.cs:125` `ZENITH_WOOD` —— 改完必跑。
 8. `ZenithReborn/build.txt:3` —— 版本号，改它要连带 5 处文档。
+
+
+## 0.3.134 新增入口
+
+- 正式91项武器资料：`WeaponCatalogue.All`；颜色合组映射 `WeaponCatalogue.TryGet`；真实持有 `Possessed`。显示为独立 `SoulUIWeaponCatalogue` 页面，页面身份在 `SoulUIPages.Catalogue`。
+- 印记：`FlyingBladeMarkLedger.Add` 负责层数与节流，`FlyingBladeMarks.Receive/Execute` 负责服务端校验和伤害，`FlyingBladeMarkBurst` 仅绘制。
+- 首次生成包：来源魂必须在 `FlyingBladeShot.OnSpawn` 取得，阶位必须传入 `NewProjectile` 参数；不要改回返回后补字段。
+- 真实联机隔离入口：`run_flying_multiplayer.ps1`，当前验收使用 `-PrepareOnly` 准备、PTY 专服及 `-ExternalServer` 连接两个客户端。所有资料仅在 `artifacts/flying-mp-*`。

@@ -23,14 +23,14 @@ internal static class InformationUiCheck
             foreach(int w in new[]{400,640,800,1280,1920})
             {
                 Main.screenWidth=w;Main.screenHeight=720;
-                foreach(int page in new[]{SoulUI.TraitsPage,2,SoulUI.EnvironmentPage})
+                foreach(int page in new[]{SoulUI.TraitsPage,2,SoulUI.EnvironmentPage,SoulUIPages.Catalogue})
                 {
                     SoulUI.SelectPage(page);var b=SoulUI.ContentBounds();
                     check(SoulUI.PanelBounds().Contains(b)&&b.Width>=w*.85f,"信息页使用完整工作区，不被旧剑库边栏挤占");
-                    check(SoulUI.NavigationPages.All(i=>SoulUI.PanelBounds().Contains(SoulUI.TabBounds(i))),"四个任务入口在信息页保持可见");
+                    check(SoulUI.NavigationPages.All(i=>SoulUI.PanelBounds().Contains(SoulUI.TabBounds(i))),"五个任务入口在信息页保持可见");
                 }
             }
-            check(SoulUI.NavigationPages.SequenceEqual(new[]{0,1,2,5})&&!SoulUI.NavigationPages.Contains(SoulUI.RecoveryPage),"主导航只有四项，旧物回收不常驻");
+            check(SoulUI.NavigationPages.SequenceEqual(new[]{0,1,2,5,6})&&!SoulUI.NavigationPages.Contains(SoulUI.RecoveryPage),"主导航含独立武器图鉴，旧物回收不常驻");
             check(SoulUIPages.Resolve(3,false)==0&&SoulUIPages.Resolve(4,false)==0&&SoulUIPages.Resolve(4,true)==4,"旧图鉴页面已删除，回收只在有旧物时可进入");
             foreach(int w in new[]{224,400,640,960,1440})
             {

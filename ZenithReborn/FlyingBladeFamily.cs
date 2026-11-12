@@ -11,8 +11,8 @@ namespace ZenithReborn;
 //   1 把：激活飞刃族的掷刃攻击。
 //   2 把：族内每多一把，飞刃伤害再提高一档（有上限，避免全收集失衡）。
 //   4 把：允许非本族主剑也使用飞刃攻击方式。
-//   6 把：族特殊效果生效。当前只接管"收回期保留一半伤害"。
-//   8 把、10 把：内容尚未定案，门槛先保留，暂不挂效果。
+//   6 把：收回期保留一半伤害，命中叠印，五层爆发。
+//   8 把：蓄刃间隔缩短至12帧；10把：爆发范围与倍率提高。
 // 激活只看数量，不绑定任何特定武器，也不新增按键或独立操作。
 public static class FlyingBladeFamily
 {
@@ -58,6 +58,9 @@ public static class FlyingBladeFamily
     public static bool Tally(SoulItem soul)=>Stage(soul)>=2;       // 2 把：族内数量加成
     public static bool Pass(SoulItem soul)=>Stage(soul)>=3;        // 4 把：跨族授权
     public static bool Sigil(SoulItem soul)=>Stage(soul)>=4;       // 6 把：族特殊效果
+    public static bool Rapid(SoulItem soul)=>Stage(soul)>=5;
+    public static bool Crescendo(SoulItem soul)=>Stage(soul)>=6;
+    public static int StackFrames(SoulItem soul)=>Rapid(soul)?12:18;
 
     // 第2把提供的伤害倍率；未寄宿时为 1，不改变原有数值。
     public static float DamageBonus(SoulItem soul)

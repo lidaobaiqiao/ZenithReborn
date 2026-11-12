@@ -1,6 +1,6 @@
 # 天顶复苏 · 诅咒残魂 — 问题反向索引
 
-> 基线：`ZenithReborn/build.txt` `version = 0.3.133`。本文按**当前磁盘内容**描述；偏锋替换后诅咒口径见 0.3.131 记录。
+> 基线：`ZenithReborn/build.txt` `version = 0.3.134`。本文按**当前磁盘内容**描述；偏锋替换后诅咒口径见 0.3.131 记录。
 > 用法：从玩家/开发者的**现象**出发，按表内顺序（1 = 最可能）逐个检查「优先检查」列的符号；「关联检查位置」是能复现或证伪该分支的夹具/脚本。
 > 所有行号均对照源码核过一次；不确定级别的只写文件名。
 
@@ -86,7 +86,7 @@
 | 2 | 木质八条标记未施加 | `ZenithReborn/WoodCombat.cs:58`（`PreparePrimaryHit` 打标记）→ `:70`（`FinishPrimaryHit` 派发）→ `:152`（`ModifyPrimaryHit`：霜寂 +1%×S / 净辉 +1.5%×S / 盐蚀 +2×S 穿甲） | `checks/ZenithPrototypeCheck/WoodCheck.cs` |
 | 3 | 复合羁绊走直伤，不回灌管道 | `ZenithReborn/WoodBondCore.cs:71`（`WoodBondHit` 上下文 + `NPC.StrikeNPC` 直伤）→ 会被别处的增伤再吃一次或完全不吃 | — |
 | 4 | 环境乘区只叠在 `SoulSource` 上 | `ZenithReborn/SoulBlade.cs:31`（`SoulSource.ModifyHitNPC`）→ `ZenithReborn/EnvironmentPlayer.cs:155`（`Hit`，21 环境总表） | `checks/ZenithPrototypeCheck/EnvironmentCheck.cs` |
-| 5 | 飞刃弹幕**不携带 `SoulId`** | `ZenithReborn/FlyingBladeHand.cs:31` 注释：不吃祝福、环境、矿石命中、木质/矿石管线，只吃 `BladeDamage × DamageBonus` | `checks/ZenithPrototypeCheck/FlyingBladeCheck.cs` |
+| 5 | 飞刃来源与阶位校验 | `FlyingBladeShot.OnSpawn` 取得来源魂，`FlyingBladeMarks.Receive/Execute` 重判当前来源、阶位、宿主与距离；爆发不递归触发其他命中链 | `checks/ZenithPrototypeCheck/FlyingBladeCheck.cs` |
 | 6 | 觉醒 / 祝福期的额外乘区 | `ZenithReborn/SoulBlessings.cs:123`（`DistanceMultiplier` 近身 1 → 远端 +50%）；`ZenithReborn/SoulItem.cs:419` 的 `Unbounded=1e6` 分支会吞掉后续 ×2 | — |
 
 ### 现象：环境属性不生效（收集了但没属性 / 有属性但没机制）

@@ -1,6 +1,6 @@
 # 天顶复苏 · 诅咒残魂 — 架构总览
 
-> 基线 `ZenithReborn/build.txt` = `0.3.132`。本文的 `文件:行号` 均对照当前工作区源码核验；未核验处只写文件名。
+> 基线 `ZenithReborn/build.txt` = `0.3.134`。本文的 `文件:行号` 均对照当前工作区源码核验；未核验处只写文件名。
 > 事实来源：`docs/CODEBASE_MAP.md`（19 模块总图）+ `artifacts/codebase-map/{A,B,D,E}-*.md`。
 > 阅读顺序建议：先看 §1 边界表定"该改谁"，再看 §2 数据流定"改在哪一行"，§5/§6 用于评估爆炸半径。
 
@@ -30,7 +30,7 @@ M01 是 CODEBASE_MAP §0/§1 之外补入的"入口层"（`ZenithReborn.cs`）�
 | M16 | 渲染与特效 | 分支总闸、拖尾/剑体/星芒/玻璃折射/表面材质、逐项调试热键 | 不决定"生不生效"（那是 M04/M05/M08-M14）；不读档 | `VfxIsolation.cs`、`SoulVisuals.cs`、`SoulMaterialTrail.cs`、`SoulSceneRefraction.cs` |
 | M17 | 资产与材质管线（构建期） | `VfxLibrary` → 贴图/常量类/着色器；包审计 | **运行时不读 `VfxLibrary`**；生成文件禁手工改 | `checks/emit_*.py`、`checks/compile_effects.py`、`VfxMaskData.cs` |
 | M18 | 本地化 | `Items/Buffs/NPCs/Projectiles/Keybinds` 五类 hjson | **不含界面文案**（硬编码在 `.cs`） | `Localization/zh-Hans.hjson`、`en-US.hjson` |
-| M19 | 验证体系 | 独立附属模组 `ZenithPrototypeCheck` + 58 py / 39 ps1；服务端夹具 | `-server` 无 GPU，26 个渲染夹具直接 return；真实多人零覆盖 | `checks/ZenithPrototypeCheck/Check.cs`、`checks/*.py`、`checks/*.ps1` |
+| M19 | 验证体系 | 独立附属模组 `ZenithPrototypeCheck` + 59 py / 41 ps1；服务端夹具 | `-server` 无 GPU，26 个渲染夹具直接 return；飞刃已有实际专服双客户端；全模组联机仍未覆盖 | `checks/ZenithPrototypeCheck/Check.cs`、`checks/*.py`、`checks/*.ps1` |
 
 ---
 

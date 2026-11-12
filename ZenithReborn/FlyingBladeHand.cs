@@ -26,12 +26,12 @@ public class FlyingBladeHand : ModPlayer
         int capacity=SoulCurses.Blades(soul);
         Loaded=Math.Clamp(Loaded,0,capacity);
         uint now=Clock!=null?Clock():(uint)Main.GameUpdateCount;
-        if(Loaded<capacity && now>=NextStack){Loaded++;NextStack=now+StackInterval;}
+        if(Loaded<capacity && now>=NextStack){Loaded++;NextStack=now+(uint)FlyingBladeFamily.StackFrames(soul);}
     }
 
     // 挥臂开始时掷出手中全部飞刃（族激活时取代本体飞剑的攻击方式）；掷出至少一把返回 true，
     // SoulSwingPlayer.Begin 据此把本次挥臂的本体飞剑预算归零，实现单次挥臂上的互斥。
-    // 仅本地玩家生成弹幕，飞刃弹幕不携带SoulId，初版不与祝福/环境联动。
+    // 仅本地玩家生成弹幕，剑魂身份用于服务端印记校验；不接入主飞剑的递归命中链。
     public bool Launch(SoulItem soul)
     {
         if(!Player.active||Player.dead||Player.whoAmI!=Main.myPlayer || Main.netMode==NetmodeID.Server || Loaded<=0 ||
@@ -60,9 +60,8 @@ public class FlyingBladeHand : ModPlayer
             int index=Projectile.NewProjectile(Player.GetSource_ItemUse(soul.Item),Player.Center,
                 new Vector2((float)Math.Cos(angle),(float)Math.Sin(angle))*FlyingBladeShot.LaunchSpeed,
                 ModContent.ProjectileType<FlyingBladeShot>(),damage,
-                Player.GetWeaponKnockback(host),Player.whoAmI,host.type,sigil?1f:0f);
+                Player.GetWeaponKnockback(host),Player.whoAmI,host.type,sigil?1f:0f,sigil?(FlyingBladeFamily.Crescendo(soul)?2:1):0);
             if(index<0 || index>=Main.maxProjectiles)break;
-            var shot=(FlyingBladeShot)Main.projectile[index].ModProjectile;
             Main.projectile[index].CritChance=Player.GetWeaponCrit(host);
             Main.projectile[index].netUpdate=true;
             spawned++;

@@ -215,7 +215,7 @@ public partial class SoulUI
             }
             if(orbital)
             {
-                string[] shortNames=["寄宿","特性","成长","环境"];
+                string[] shortNames=["寄宿","特性","成长","环境","图鉴"];
                 CenterText(shortNames[SoulUIPages.Index(i)],at+new Vector2(i<=1?39:-39,-8),active?c:Muted,.57f);
             }
             if(hover)

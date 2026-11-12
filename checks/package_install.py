@@ -9,6 +9,7 @@ from pathlib import Path
 from tmod_archive import read_archive, contents
 from prepare_luminance import prepare as prepare_luminance
 from check_vfx_ownership import verify as verify_vfx_ownership
+from release_evidence import content_evidence
 
 root = Path(__file__).resolve().parent.parent
 source = root / 'ZenithReborn'
@@ -307,5 +308,7 @@ if matching_report(str(visible_colors_path.relative_to(out))):
         full_existing_modpack_load_tested=full_pack_verified or visible_colors['fullModSetWorldVerified'],
         full_mod_set_controlled_world_tested=visible_colors['fullModSetWorldVerified'],
         full_mod_set_controlled_world_report=visible_colors['fullModSetWorldReport'])
+result.update(content_evidence(out, result['sha256']))
+result['live_multiplayer_tested'] = result['flying_blade_multiplayer_fixture_tested']
 (out / 'install-result.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
 print(json.dumps(result, ensure_ascii=False, indent=2))

@@ -120,11 +120,16 @@ public class InformationUiRenderCheck : ModSystem
             var domainBefore=soul.DomainEnvironment;
             Render("environment-select-click",SoulUI.EnvironmentPage,click:new Point(210,176));
             bool environmentSelected=(int)typeof(SoulUI).GetField("environmentFocus",Hidden).GetValue(null)==2&&soul.DomainEnvironment==domainBefore;
+            Render("weapon-catalogue-wide",SoulUIPages.Catalogue);
+            Render("weapon-catalogue-compact",SoulUIPages.Catalogue,800,600);
+            Field("weaponFocus",34);Render("weapon-catalogue-phase-colors",SoulUIPages.Catalogue);
+            Render("weapon-catalogue-scope",SoulUIPages.Catalogue,click:new Point(100,158));
+            bool catalogueScope=(int)typeof(SoulUI).GetField("weaponScope",Hidden).GetValue(null)==1;
             bool unchanged=before.SequenceEqual(Snapshot());
-            bool passed=unchanged&&scopeSwitched&&filterClicked&&rowSelected&&growthSwitched&&environmentSelected&&armoryPassed;
+            bool passed=unchanged&&scopeSwitched&&filterClicked&&rowSelected&&growthSwitched&&environmentSelected&&armoryPassed&&catalogueScope;
             File.WriteAllText(Path.Combine(root,"gpu.json"),JsonSerializer.Serialize(new {
                 passed,actualGpu=true,actualProductionUi=true,images,readOnlySoulSnapshotUnchanged=unchanged,
-                syntheticInputReplay=new{scopeSwitched,filterClicked,rowSelected,growthSwitched,environmentSelected},armory,
+                syntheticInputReplay=new{scopeSwitched,filterClicked,rowSelected,growthSwitched,environmentSelected,catalogueScope},armory,
                 controlledRevealFrames=28,physicalMouseTested=false,worldCombatTested=false,multiplayerTested=false,
                 testedPackageSha256=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
                     File.ReadAllBytes(Path.Combine(Main.SavePath,"Mods/ZenithReborn.tmod")))).ToLowerInvariant()

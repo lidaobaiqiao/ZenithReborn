@@ -1,0 +1,40 @@
+"""读取当前包的内容验收证据；不沿用旧包哈希，不把局部联机扩大为全模组结论。"""
+import json
+
+
+def content_evidence(output, package_hash):
+    def latest(pattern, accepts):
+        for path in sorted(output.glob(pattern), key=lambda p: p.stat().st_mtime, reverse=True):
+            try:
+                data = json.loads(path.read_text(encoding="utf-8-sig"))
+                if isinstance(data, dict) and accepts(data):
+                    return str(path.relative_to(output))
+            except (OSError, ValueError, TypeError, KeyError):
+                continue
+        return None
+
+    ui = latest("information-ui-*/*/gpu.json", lambda d:
+        d.get("passed") is True and d.get("actualGpu") is True and
+        d.get("actualProductionUi") is True and d.get("readOnlySoulSnapshotUnchanged") is True and
+        d.get("testedPackageSha256") == package_hash)
+
+    def multiplayer(data):
+        if data.get("passed") is not True or data.get("actualDedicatedServer") is not True or data.get("actualClients") != 2:
+            return False
+        records = data.get("records", {})
+        if not isinstance(records, dict) or set(records) != {"server", "owner", "observer"}:
+            return False
+        for role, mode in (("server", 2), ("owner", 1), ("observer", 1)):
+            record = records[role]
+            if not isinstance(record, dict) or record.get("passed") is not True or record.get("netMode") != mode or \
+                    record.get("productionPackageSha256") != package_hash or record.get("worldReady") is not True:
+                return False
+        players = [records[role].get("player") for role in ("owner", "observer")]
+        return all(type(player) is int and 0 <= player < 255 for player in players) and players[0] != players[1]
+
+    mp = latest("flying-mp-*/multiplayer.json", multiplayer)
+    return dict(graphics_information_ui_tested=ui is not None, graphics_information_ui_report=ui,
+                flying_blade_multiplayer_fixture_tested=mp is not None,
+                flying_blade_multiplayer_fixture_report=mp,
+                live_multiplayer_scope="flying_blade_mark_and_impact" if mp else None,
+                full_mod_multiplayer_tested=False, natural_gameplay_tested=False)

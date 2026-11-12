@@ -1,6 +1,6 @@
 # 天顶复苏 · 诅咒残魂 — 代码地图
 
-> 基线版本：`ZenithReborn/build.txt` → `version = 0.3.133`（`displayName = 天顶复苏 · 诅咒残魂`）
+> 基线版本：`ZenithReborn/build.txt` → `version = 0.3.134`（`displayName = 天顶复苏 · 诅咒残魂`）
 > 本文所有 `文件:行号` 均已对照当前工作区源码抽查核验；与既有调查稿不一致处以源码为准（差异清单见文末）。
 > 描述的是 2026-11-04 清理提交 `e59f29bd` 之后的磁盘内容；此后每次提交都会由 pre-commit 钩子核对索引新鲜度、行号越界、版本号与源码计数，**但模块职责的描述准确度仍需改代码的人在同一提交里更新**。
 
@@ -14,11 +14,11 @@
 |---|---|---|
 | 目标框架 | `net8.0`，`LangVersion 12`，`BuildMod=false` | `ZenithReborn/ZenithReborn.csproj` |
 | tML 版本 | 1.4.4（`tMLMod.targets`），引用 `Luminance` 做 primitive 渲染 | 同上 |
-| 代码规模 | `ZenithReborn/*.cs` = **125** 个，平铺在根目录（无子命名空间分层） | `ls ZenithReborn/*.cs \| wc -l` |
+| 代码规模 | `ZenithReborn/*.cs` = **131** 个，平铺在根目录（无子命名空间分层） | `ls ZenithReborn/*.cs \| wc -l` |
 | 着色器 | 3 个 `.fx`（`ZRSwordFlow` / `ZRGlassScreen` / `ZRMaterialSurface`）+ 3 个同名 `.fxc` 对照产物 | `ZenithReborn/Assets/Effects/` |
 | 资产 | 52 张 PNG（矿石剑身图集 21 / 材质贴图 12 / Boss 立绘 19）+ `SwordSpark.png` + `ZoneMask.zrdata` | 见 §15 |
-| 本地化 | `zh-Hans.hjson` / `en-US.hjson`，各 133 行，仅覆盖 `Items/Buffs/NPCs/Projectiles/Keybinds` | `ZenithReborn/Localization/` |
-| 验证体系 | 独立附属模组 `checks/ZenithPrototypeCheck`（103 个 `.cs`）+ `checks/*.py` 58 个 + `checks/*.ps1` 40 个 | §17 |
+| 本地化 | `zh-Hans.hjson` / `en-US.hjson`，各 129 行，仅覆盖 `Items/Buffs/NPCs/Projectiles/Keybinds` | `ZenithReborn/Localization/` |
+| 验证体系 | 独立附属模组 `checks/ZenithPrototypeCheck`（107 个 `.cs`）+ `checks/*.py` 59 个 + `checks/*.ps1` 41 个 | §17 |
 | 打包排除 | `docs` / `checks` / `VfxLibrary` / `tools` 四目录不进成品包 | `checks/package_install.py:70` |
 
 ### 验证等级约定（全文通用）
@@ -30,7 +30,7 @@
 | **夹具** | 服务端夹具断言覆盖（`-server` 无窗口，**不含 GPU/实机画面**） |
 | **实机** | 图形客户端人工确认；`install-result.json` 中 `graphics_*_tested` 目前仍为 `false` |
 
-**结论**：本仓库到目前为止的"通过"全部属于 **源码 + 已编译 + 夹具**；视觉表现与真实多人从未被自动验证。
+**结论**：本仓库到目前为止的"通过"全部属于 **源码 + 已编译 + 夹具**；已有固定输入 GPU 和隔离图形验证；本轮真实双客户端验证仍在排查印记结算，不能视为全模组多人通过。
 
 ---
 
@@ -38,13 +38,13 @@
 
 | 路径 | 规模 | 职责 | 是否进成品包 |
 |---|---|---|---|
-| `ZenithReborn/` | 125 `.cs` + Assets + Localization | 主模组全部运行时代码；文件平铺，靠文件名前缀表达归属（`Soul*`=剑魂核心/UI，`Wood*`/`Ore*`/`FlyingBlade*`/`HolyHeaven*`/`Living*`/`Environment*`=各族，`Vfx*`/`Sword*`=渲染） | 是 |
+| `ZenithReborn/` | 131 `.cs` + Assets + Localization | 主模组全部运行时代码；文件平铺，靠文件名前缀表达归属（`Soul*`=剑魂核心/UI，`Wood*`/`Ore*`/`FlyingBlade*`/`HolyHeaven*`/`Living*`/`Environment*`=各族，`Vfx*`/`Sword*`=渲染） | 是 |
 | `ZenithReborn/Assets/Effects/` | 3 `.fx` + 3 `.fxc` + 4 `.fxh` + `build-manifest.json` | 着色器与编译对照。4 个 `.fxh` 是**双重孤儿**（无 `#include`，且被 `buildIgnore` 排除） | 是（`.fxh` 被排除） |
 | `ZenithReborn/Assets/Vfx/` | `SwordBody/*.png` 21 张、`Materials/SwordFlow/*` 13 个 | 运行时贴图源（`ModContent.Request` 直接读） | 是 |
 | `ZenithReborn/Assets/UI/BossPortraits/` | 19 张 PNG + `sources.json` | Boss 动态头像图集 | 是 |
-| `checks/ZenithPrototypeCheck/` | 103 `.cs` + `Assets/` + `Localization/` | 独立验收模组，`modReferences = ZenithReborn`，用 **HintPath 引 Release DLL** | 否 |
-| `checks/*.py` / `checks/*.ps1` | 58 / 39 | 构建期代码生成（`emit_*`）、资产校验、GPU 采集启动、打包安装 | 否 |
-| `docs/` | 77 顶层 `.md` + `docs/archive/` 126 `.md` | 版本记录 / 设计定稿 / 参考表 / 索引 | 否 |
+| `checks/ZenithPrototypeCheck/` | 107 `.cs` + `Assets/` + `Localization/` | 独立验收模组，`modReferences = ZenithReborn`，用 **HintPath 引 Release DLL** | 否 |
+| `checks/*.py` / `checks/*.ps1` | 59 / 41 | 构建期代码生成（`emit_*`）、资产校验、GPU 采集启动、打包安装 | 否 |
+| `docs/` | 79 顶层 `.md` + `docs/archive/` 126 `.md` | 版本记录 / 设计定稿 / 参考表 / 索引 | 否 |
 | `tools/` | 222 文件 | 制作端：`ZenithMaterialLab`（独立模组）、`ilspy`、`decomp`、`xnbcli` 源码与二进制 | 部分（`tools` 目录被排除，但 `ZenithMaterialLab` 源码入库） |
 | `VfxLibrary/` | 11756 文件 | 制作端素材库 + 原版特效浏览器。`library.json` 自报 `runtimeIntegrated: false` | 否 |
 | `artifacts/` | 约 16 GB | 构建产物、备份、安装记录、调查产物。**整目录被 `.gitignore` 忽略** | 否 |
@@ -350,7 +350,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 
 **职责**：31 把"纯挥砍无弹幕"剑；装族内剑后按 0.3 秒/把在手蓄能，挥臂时一次性掷出全部（5° 扇面），并**取代**本次本体飞剑。三阶段：直飞 → 命中/满 600px 自旋 → 收回。
 
-**核心文件**：`FlyingBladeFamily.cs`（71）、`FlyingBladeHand.cs`、`FlyingBladeShot.cs`、`FlyingBladeVisuals.cs`
+**核心文件**：`FlyingBladeFamily.cs`、`FlyingBladeHand.cs`、`FlyingBladeShot.cs`、`FlyingBladeVisuals.cs`、`FlyingBladeImpactState.cs`、`FlyingBladeMarkLedger.cs`、`FlyingBladeMarks.cs`、`FlyingBladeMarkBurst.cs`
 
 **可靠性入口**：0.3.133 飞刃阶段与计时由拥有者 extra AI 同步；死亡或离线结束弹幕；蓄刃绑定剑魂身份并随容量收敛。剩余机制和验证见《后续开发清单》。
 
@@ -359,9 +359,9 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | 入口 | 位置 | 说明 |
 |---|---|---|
 | `Weapons` | `FlyingBladeFamily.cs:19` | 31 把（7 光剑 + 7 晶光刃 + 3 + 14） |
-| `Stages=[1,2,4,6,8,10]` | `FlyingBladeFamily.cs:33` | 8/10 阶**已定义无效果** |
+| `Stages=[1,2,4,6,8,10]` | `FlyingBladeFamily.cs:33` | 8把蓄刃12帧，10把提高爆发范围与倍率 |
 | `StepPercent=3` / `StepCap=10` | `FlyingBladeFamily.cs:37` / `:38` | +3%/把，最高 +27% |
-| `Activated/Tally/Pass/Sigil` | `FlyingBladeFamily.cs:57-60` | 1/2/4/6 把四档能力 |
+| `Activated/Tally/Pass/Sigil` | `FlyingBladeFamily.cs:57-60` | 1/2/4/6基础能力，另有 Rapid/Crescendo 对应8/10 |
 | `DamageBonus` | `FlyingBladeFamily.cs:63` | |
 | `Enabled` | `FlyingBladeFamily.cs:70` | `Attached && TraitMains.Any() && Activated` |
 | `FlyingBladeHand.Launch` | `FlyingBladeHand.cs:35` | 本地生成、扇面、写 `ai[0]=host.type` |
@@ -373,7 +373,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 - "飞刃不出"：`Enabled` 三条件；`Loaded<=0`（刚换魂 0.3 秒窗口）；`PostUpdate` 在手持非剑魂时立刻清零。
 - "收回期打不动"：`Sigil` 未达 6 把，`Projectile.damage` 被置 0。
 
-**修改影响提醒**：**飞刃弹幕不携带 `SoulId`**（`FlyingBladeHand.cs:31` 注释），因此不吃祝福、环境、矿石命中、木质/矿石管线 —— 只吃 `BladeDamage × DamageBonus`。改 `Weapons` 会同时影响 `WeaponFamilyTags.Of`、阶位 tooltip、`EnvironmentTooltips` 的族阶位行。
+**修改影响提醒**：飞刃由 `OnSpawn` 取得 `SoulId`，首包带阶位；命中印记交 `FlyingBladeMarks`，三秒续期/五层爆发/三十帧冷却在 `FlyingBladeMarkLedger`。服务端代玩家创建的无伤害爆发显式广播。祝福、环境及木矿完整命中合同仍待补，不能因有魂身份就宣称已接通。改 `Weapons` 会同时影响 `WeaponFamilyTags.Of`、阶位 tooltip、`EnvironmentTooltips` 的族阶位行。
 
 ---
 
@@ -418,11 +418,11 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 **修改影响提醒**：`LivingWeaponProxy.Tick` 自身只临时覆盖鼠标和 `Current`；`Main.player[owner]` 的临时替换属于 `LivingChannelSystem` 的 AI 和视线回调，两个窗口内其他读取同一玩家数组的逻辑也会看到代理，必须保持 `finally` 恢复。招架当前仅处理代理直接 `ItemCheck` 消费；弹幕伤害内的嵌套消费、完整第三方 `ModPlayer` 状态、客户端画面及真实多人仍需分别验证，不把通用兼容当作已完成。
 
 ---
-## 12. 族归属标签与特性图鉴
+## 12. 族归属标签、特性与武器图鉴
 
 **职责**：`WeaponFamilyTags` 是"这把武器属于哪些族"的**唯一展示出口**；`SoulTraits` 生成"当前生效/未生效的全部特性条目"（图鉴数据源）。
 
-**核心文件**：`WeaponFamilyTags.cs`（47）、`SoulTraits.cs`（129）
+**核心文件**：`WeaponFamilyTags.cs`、`SoulTraits.cs`、`WeaponCatalogue.cs`、`SoulUIWeaponCatalogue.cs`。正式91项名册及103种物品类型由 `WeaponCatalogue.All` 提供；图鉴页面号为 `SoulUIPages.Catalogue`（6），只读查询真实持有和有效寄宿，不能生成或交换物品。
 
 | 入口 | 位置 | 说明 |
 |---|---|---|
@@ -609,7 +609,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | Items | 10 条（`SoulItem`、`GuardianGel`、4 个召唤物、6 个魂芯） | 原缺口为 `SlashZenithTest` 中文侧两键被注释 → 走类型名；该遗留测试剑及本地化键已随 T5 删除，缺口已消失（已删除，保留历史记录） |
 | Buffs | 10 条全覆 | — |
 | NPCs | `GuardianSlimeKing.DisplayName` | — |
-| Projectiles | 英文 11 / 中文 11 | 0.3.133 补齐原有六项中文缺口；其余界面文字的英文本地化仍待完成 |
+| Projectiles | 英文 12 / 中文 12 | 0.3.133 补齐原有六项中文缺口；其余界面文字的英文本地化仍待完成 |
 | Keybinds | `OpenSoul`、`ActivateYujian` | — |
 
 **重要事实**：
@@ -633,7 +633,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | 总回归入口 | `ZENITH_WOOD`（`Check.cs:125` 区块）串联各模块套件 |
 | 断言原语 | `Check.cs:15` `Assert(bool,string)` —— 失败即抛异常，**快速失败**；`PASS: N` 是成功数不是总数 |
 | 第二调度体系 | 49 个文件不经过 `Check.cs`，各自在 `ModSystem` 钩子里读 `ZENITH_*_RENDER/GPU/GUI`，由 `checks/run_*.ps1` 启动 |
-| 脚本 | `checks/*.py` 58 个（生成/校验/采集）、`checks/*.ps1` 40 个（构建/启动/上手配置） |
+| 脚本 | `checks/*.py` 59 个（生成/校验/采集）、`checks/*.ps1` 41 个（构建/启动/上手配置） |
 | 打包安装 | `checks/package_install.py:70` 排除 `docs/checks/VfxLibrary/tools`；`:73` `tools` 下额外排除 dll/exe/pdb/zip/tmod |
 
 **⚠ 夹具体系的 6 个陷阱（写新夹具或排查假阴性必读）**
