@@ -17,7 +17,9 @@ public class FlyingBladeShot : ModProjectile
     public override string Texture => "Terraria/Images/Item_" + ItemID.FlyingKnife;
     // 外观与伤害来源的寄宿武器类型。存在 ai[0] 而不是自定义字段，才能随弹幕同步给其他玩家。
     public int HostType => (int)Projectile.ai[0];
-    public string SoulId="";
+    // 魂身份只存于共享来源，兼容访问口不再维护第二份真实状态。
+    public string SoulId {get=>Projectile.GetGlobalProjectile<SoulSource>().SoulId;set=>Projectile.GetGlobalProjectile<SoulSource>().SoulId=value;}
+    public FlyingBladeCombat Combat {get;}=new();
     public int MarkTier=>Math.Clamp((int)Projectile.ai[2],0,2);
 
     // 三阶段枚举对外公开，只为让视觉层按阶段分支，不参与伤害与命中判断。
@@ -90,6 +92,7 @@ public class FlyingBladeShot : ModProjectile
         if(pendingImpact)
         {pendingImpact=false;visuals.HitAt(impact.Position,impact.Direction,HostType);}
         impact.Advance();
+        Combat.Tick(Projectile);
         switch(stage)
         {
             case Stage.Fly:
@@ -110,7 +113,7 @@ public class FlyingBladeShot : ModProjectile
             case Stage.Return:
                 var back=Main.player[Projectile.owner].Center-Projectile.Center;
                 if(back.Length()<24f || Projectile.timeLeft<5)
-                {KillReason=$"kill: back={back.Length():F0} timeLeft={Projectile.timeLeft}";Projectile.Kill();return;}
+                {Combat.CompleteReturn(Projectile);KillReason=$"kill: back={back.Length():F0} timeLeft={Projectile.timeLeft}";Projectile.Kill();return;}
                 Projectile.velocity=back.SafeNormalize(Vector2.UnitX)*12f;
                 break;
         }
@@ -140,6 +143,7 @@ public class FlyingBladeShot : ModProjectile
         // 非拥有端不能根据本地碰撞重新触发阶段转换，等待拥有端同步。
         if(Main.netMode!=NetmodeID.SinglePlayer&&Projectile.owner!=Main.myPlayer)return;
         if(damageDone>0)FlyingBladeMarks.OnHit(Projectile,target);
+        Combat.Hit(Projectile,target,damageDone);
         // 视觉反馈先按命中时的阶段结算（旋转期的持续伤害不重复爆），再决定是否转入旋转。
         visuals.Hit(Projectile,HostType,stage);
         if(stage!=Stage.Rotate)
@@ -150,6 +154,7 @@ public class FlyingBladeShot : ModProjectile
     {
         // 旋转期与印刃收回期都只结算一半伤害。
         if(stage==Stage.Rotate || stage==Stage.Return)modifiers.FinalDamage*=RotationDamage;
+        Combat.Modify(Projectile,target,ref modifiers);
     }
     public override bool PreDraw(ref Color lightColor)
     {

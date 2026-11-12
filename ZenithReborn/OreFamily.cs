@@ -116,14 +116,14 @@ public static class OreFamily
     public static void OnMainHit(Projectile projectile,NPC target,int damageDone)
     {
         if(Main.netMode==NetmodeID.Server || projectile.owner!=Main.myPlayer ||
-            projectile.owner<0 || projectile.owner>=Main.maxPlayers || projectile.ModProjectile is not SoulBlade blade ||
+            projectile.owner<0 || projectile.owner>=Main.maxPlayers || !SoulPrimaryCombat.IsPrimary(projectile) ||
             damageDone<=0 || !HardOrePlayer.ValidTarget(target,false))return;
         var source=projectile.GetGlobalProjectile<SoulSource>();
         var soul=WoodCombat.FindSoul(Main.player[projectile.owner],source.SoulId);
         if(soul==null || !soul.Attached || Main.player[projectile.owner].dead ||
             !ReferenceEquals(Main.player[projectile.owner].HeldItem.ModItem,soul) ||
             source.PrimaryOrdinal<0 || !TriggerEligible(soul,source.SourceWeapon,source.PrimaryOrdinal) ||
-            (blade.HitUnit>0 && !OreSwordTraits.EchoStacking(soul)) || !blade.TryConsumeOreHit(blade.HitUnit))return;
+            (SoulPrimaryCombat.HitUnit(projectile)>0 && !OreSwordTraits.EchoStacking(soul)) || !SoulPrimaryCombat.ConsumeOre(projectile))return;
         int[] materials=Materials(soul);
         if(materials.Length==0)return;
         NPC root=WoodCombat.Root(target);

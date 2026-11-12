@@ -14,7 +14,7 @@ public class HolyHeavenProc : ModSystem
     public static void OnMainHit(Projectile projectile,NPC target,int damageDone)
     {
         if(Main.netMode==NetmodeID.Server || projectile.owner!=Main.myPlayer || projectile.owner<0 ||
-            projectile.owner>=Main.maxPlayers || projectile.ModProjectile is not SoulBlade || damageDone<=0 ||
+            projectile.owner>=Main.maxPlayers || !SoulPrimaryCombat.IsPrimary(projectile) || damageDone<=0 ||
             !HardOrePlayer.ValidTarget(target,false))return;
         var source=projectile.GetGlobalProjectile<SoulSource>();
         var player=Main.player[projectile.owner];var soul=WoodCombat.FindSoul(player,source.SoulId);

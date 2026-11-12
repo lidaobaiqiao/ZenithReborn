@@ -154,7 +154,7 @@ internal static class WoodBondRelay
         if (soul == null) return;
         // 按 identity + owner + active 定位真实主剑影（照 WoodCombat.ReceiveHit 的 action 3 写法）。
         // 伪造包没有对应弹幕，或 identity/owner/类型不匹配，FirstOrDefault 返回 null 即 early return 丢弃。
-        Projectile blade = Main.projectile.FirstOrDefault(p => p.active && p.owner == who && p.identity == identity && p.ModProjectile is SoulBlade);
+        Projectile blade = Main.projectile.FirstOrDefault(p => p.active && p.owner == who && p.identity == identity && SoulPrimaryCombat.IsPrimary(p));
         if (blade == null) return;
         // 结算值一律用服务端真实弹幕伤害覆盖；客户端上报帧里不再有 D，无法自报数值。
         // PrimaryOrdinal 填 0：中继只承载"真主命中"，衍生伤害不经本协议回流。

@@ -11,55 +11,6 @@ using Terraria.ModLoader.IO;
 
 namespace ZenithReborn;
 
-public class SoulSource : GlobalProjectile
-{
-    public override bool InstancePerEntity => true;
-    public string SoulId = "";
-    public float LeashRadius;
-    public int SourceWeapon;
-    public int PrimaryOrdinal=-1;
-    public int HostSlot=-1;
-    private bool environmentFirstHit;
-    public bool EnvironmentServerHit;
-    public override void OnHitNPC(Projectile p,NPC target,NPC.HitInfo hit,int damageDone)
-    {
-        if(string.IsNullOrEmpty(SoulId) || damageDone<=0 || p.owner<0 || p.owner>=Main.maxPlayers)return;
-        bool first=p.ModProjectile is SoulBlade && !environmentFirstHit;
-        if(first)environmentFirstHit=true;
-        Main.player[p.owner].GetModPlayer<EnvironmentPlayer>().Hit(p,target,hit,damageDone,first);
-    }
-    public override void ModifyHitNPC(Projectile projectile,NPC target,ref NPC.HitModifiers modifiers)
-    {
-        if(string.IsNullOrEmpty(SoulId) || projectile.owner<0 || projectile.owner>=Main.maxPlayers)return;
-        var state=Main.player[projectile.owner].GetModPlayer<BlessingPlayer>();
-        if(state.Held?.SoulId==SoulId)modifiers.FinalDamage*=state.DistanceMultiplier(state.Held,target);
-        Main.player[projectile.owner].GetModPlayer<EnvironmentPlayer>().ModifyHit(projectile,target,ref modifiers);
-    }
-    public override void OnSpawn(Projectile projectile, IEntitySource source)
-    {
-        SoulId = source switch {
-            EntitySource_ItemUse item when item.Item.ModItem is SoulItem soul => soul.SoulId,
-            EntitySource_Parent parent when parent.Entity is Projectile p => p.GetGlobalProjectile<SoulSource>().SoulId,
-            _ => ""
-        };
-        SourceWeapon = projectile.ModProjectile is SoulBlade ? (int)projectile.ai[0] :
-            source is EntitySource_Parent ancestry && ancestry.Entity is Projectile ancestor ? ancestor.GetGlobalProjectile<SoulSource>().SourceWeapon : 0;
-        PrimaryOrdinal=source is EntitySource_Parent parentSource && parentSource.Entity is Projectile parentProjectile?
-            parentProjectile.GetGlobalProjectile<SoulSource>().PrimaryOrdinal:-1;
-        HostSlot=source is EntitySource_Parent hostSource && hostSource.Entity is Projectile hostParent?
-            hostParent.GetGlobalProjectile<SoulSource>().HostSlot:-1;
-    }
-    public override void SendExtraAI(Projectile projectile, BitWriter bitWriter, BinaryWriter writer)
-    { writer.Write(SoulId); writer.Write(LeashRadius); writer.Write(SourceWeapon); writer.Write(PrimaryOrdinal); writer.Write(HostSlot); }
-    public override void ReceiveExtraAI(Projectile projectile, BitReader bitReader, BinaryReader reader)
-    { SoulId = reader.ReadString(); LeashRadius=reader.ReadSingle(); SourceWeapon=reader.ReadInt32(); PrimaryOrdinal=reader.ReadInt32(); HostSlot=reader.ReadInt32(); }
-    public override void AI(Projectile projectile)
-    {
-        if(LeashRadius>0 && projectile.owner>=0 && projectile.owner<Main.maxPlayers &&
-            Vector2.Distance(projectile.Center,Main.player[projectile.owner].Center)>LeashRadius) projectile.Kill();
-    }
-}
-
 public class SoulBlade : ModProjectile
 {
     private SoulTrailEnding.Handle[] trailEndings=new SoulTrailEnding.Handle[SoulTrailUnits.Count];
@@ -299,62 +250,17 @@ public class SoulBlade : ModProjectile
     }
     public override void OnHitNPC(NPC target,NPC.HitInfo hit,int damageDone)
     {
-        var soul=SourceSoul;
         long key=WoodCombat.Root(target).GetGlobalNPC<HardOreTarget>().Id;
         if(damageDone>0)targetHits[key]=targetHits.GetValueOrDefault(key)+1;
-        var family=soul==null || soul.TraitEnabled((int)Projectile.ai[0])?WeaponFamilies.Of((int)Projectile.ai[0]):BladeFamily.Plain;
-        if(family==BladeFamily.Frost) target.AddBuff(BuffID.Frostburn,(int)(120*Blessings.TraitPower));
-        else if(family==BladeFamily.Nature) target.AddBuff(BuffID.Poisoned,(int)(180*Blessings.TraitPower));
-        if (soul != null)
-        {
-            if (soul.TraitSupports.Any(i => WeaponFamilies.Of(i.type) == BladeFamily.Frost)) target.AddBuff(BuffID.Frostburn,(int)(120*Blessings.TraitPower));
-            if (soul.TraitSupports.Any(i => WeaponFamilies.Of(i.type) == BladeFamily.Nature)) target.AddBuff(BuffID.Poisoned,(int)(180*Blessings.TraitPower));
-        }
-        WoodCombat.FinishPrimaryHit(Projectile, target, damageDone);
-        // 木质族 V2 复合羁绊派发：按弹幕携带的来源武器（SoulSource.SourceWeapon）路由——
-        // 铜/铁阔剑→锻根共生、魔光/永夜刃→腐林凋蚀、火山→灰烬繁生。
-        // 门限：仅 PrimaryOrdinal>=0 的真主命中且实际造成伤害（damageDone>0）才进入；附属弹幕不进。
-        // 零开销：先按来源武器短路，再判组合激活，最后才构造上下文——未匹配/未激活时无任何分配。
-        // 防递归：三个机制的衍生伤害（补斩/爆发/提前结算）均走直伤路径，不发射 SoulBlade 或派生弹幕，
-        // 因此不会再进入本命中管道；7.5 统一来源规则见 WoodBondHit 注释。
-        if (soul != null && damageDone > 0)
-        {
-            var bondSource = Projectile.GetGlobalProjectile<SoulSource>();
-            if (bondSource.PrimaryOrdinal >= 0)
-            {
-                int weapon = bondSource.SourceWeapon;
-                if (weapon is ItemID.CopperBroadsword or ItemID.IronBroadsword && WoodBondCore.ActiveForge(soul))
-                    WoodBondForge.OnPrimaryHit(NewBondHit(bondSource, soul, target, damageDone), Projectile.identity);
-                else if (weapon is ItemID.Muramasa or ItemID.NightsEdge && WoodBondCore.ActiveRot(soul))
-                    WoodBondRot.OnPrimaryHit(NewBondHit(bondSource, soul, target, damageDone), Projectile.identity);
-                else if (weapon == ItemID.FieryGreatsword && WoodBondCore.ActiveEmber(soul))
-                    WoodBondEmber.OnPrimaryHit(NewBondHit(bondSource, soul, target, damageDone), Projectile.identity);
-            }
-        }
-        Main.player[Projectile.owner].GetModPlayer<HardOrePlayer>().Hit(Projectile, target, damageDone);
-        OreFamily.OnMainHit(Projectile, target, damageDone);
-        HolyHeavenProc.OnMainHit(Projectile, target, damageDone);
-        Blessings.Hit(Projectile,target,damageDone);
+        SoulPrimaryCombat.Hit(Projectile,target,damageDone,Blessings);
     }
     public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
     {
-        // 在击退移动目标前保存实际碰撞单元，伤害与命中后的矿石积攒读取同一来源。
+        // 碰撞单元仍由实体剑保存，公共命中管道不接管剑影或伤害次数。
         HitUnit=Math.Max(0,ResolveHitUnit(target.Hitbox));
         modifiers.FinalDamage*=SoulEchoDamage.Multiplier(SourceSoul,HitUnit);
-        Blessings.Prepare(Projectile,target);
-        WoodCombat.PreparePrimaryHit(Projectile, target);
-        WoodCombat.ModifyPrimaryHit(Projectile, target, ref modifiers);
-        Main.player[Projectile.owner].GetModPlayer<HardOrePlayer>().Modify(Projectile, target, ref modifiers);
-        var soul = WoodCombat.FindSoul(Main.player[Projectile.owner], Projectile.GetGlobalProjectile<SoulSource>().SoulId);
-        if (soul!=null && (soul.TraitEnabled((int)Projectile.ai[0]) && (int)Projectile.ai[0] == ItemID.CopperShortsword || soul.TraitSupports.Any(i => i.type == ItemID.CopperShortsword)) &&
-            Vector2.Distance(Main.player[Projectile.owner].Center, target.Center) < 180)
-            modifiers.FinalDamage *= 1.2f;
+        SoulPrimaryCombat.Modify(Projectile,target,Blessings,ref modifiers);
     }
-    // 构造木质羁绊命中上下文：来源武器/槽位/序号一律读弹幕 SoulSource，
-    // D 取本次命中实际伤害（7.5 统一来源规则见 WoodBondHit 注释）。
-    private WoodBondHit NewBondHit(SoulSource source, SoulItem soul, NPC target, int damageDone) =>
-        new(Main.player[Projectile.owner], soul, source.SourceWeapon, source.HostSlot,
-            source.PrimaryOrdinal, target, damageDone, true);
     private void ReleaseSpecial(Player player)
     {
         ReleaseWeaponSpecial(player, (int)Projectile.ai[0]);

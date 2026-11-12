@@ -27,6 +27,8 @@ $dotnet = Join-Path $loaderRoot 'dotnet/dotnet.exe'
 $testProfile = Join-Path $taskRoot 'wood-check-profile'
 $nativePackages=@{}
 New-Item -ItemType Directory -Force -Path "$testProfile/Mods", "$taskRoot/artifacts" | Out-Null
+$isolatedWorkshop=Join-Path $testProfile 'IsolatedWorkshop'
+New-Item -ItemType Directory -Force -Path "$isolatedWorkshop/content/1281930" | Out-Null
 # 只编译项目自有着色器；微软编译器只在开发时使用，不新增玩家依赖。
 $python=Join-Path $env:USERPROFILE '.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe'
 if(-not(Test-Path $python)){$python=(Get-Command python -ErrorAction Stop).Source}
@@ -59,7 +61,7 @@ $env:ZENITH_GLASS = if($Glass){'1'}else{'0'}
 $env:ZENITH_CHECK_REPORT = "$taskRoot/artifacts/wood-check.txt"
 Push-Location $loaderRoot
 try {
-    & $dotnet ./tModLoader.dll -server -nosteam -tmlsavedirectory $testProfile *> "$taskRoot/artifacts/wood-load.log"
+    & $dotnet ./tModLoader.dll -server -nosteam -steamworkshopfolder $isolatedWorkshop -tmlsavedirectory $testProfile *> "$taskRoot/artifacts/wood-load.log"
     $result = $LASTEXITCODE
 } finally { Pop-Location }
 # 全量标记：-Glass/-InformationUi/-EchoOre 小套件走的是 Check.cs 里排在前面的分支，

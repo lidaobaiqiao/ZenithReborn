@@ -1,6 +1,6 @@
 # 天顶复苏 · 诅咒残魂 — 代码地图
 
-> 基线版本：`ZenithReborn/build.txt` → `version = 0.3.134`（`displayName = 天顶复苏 · 诅咒残魂`）
+> 基线版本：`ZenithReborn/build.txt` → `version = 0.3.135`（`displayName = 天顶复苏 · 诅咒残魂`）
 > 本文所有 `文件:行号` 均已对照当前工作区源码抽查核验；与既有调查稿不一致处以源码为准（差异清单见文末）。
 > 描述的是 2026-11-04 清理提交 `e59f29bd` 之后的磁盘内容；此后每次提交都会由 pre-commit 钩子核对索引新鲜度、行号越界、版本号与源码计数，**但模块职责的描述准确度仍需改代码的人在同一提交里更新**。
 
@@ -14,11 +14,11 @@
 |---|---|---|
 | 目标框架 | `net8.0`，`LangVersion 12`，`BuildMod=false` | `ZenithReborn/ZenithReborn.csproj` |
 | tML 版本 | 1.4.4（`tMLMod.targets`），引用 `Luminance` 做 primitive 渲染 | 同上 |
-| 代码规模 | `ZenithReborn/*.cs` = **131** 个，平铺在根目录（无子命名空间分层） | `ls ZenithReborn/*.cs \| wc -l` |
+| 代码规模 | `ZenithReborn/*.cs` = **135** 个，平铺在根目录（无子命名空间分层） | `ls ZenithReborn/*.cs \| wc -l` |
 | 着色器 | 3 个 `.fx`（`ZRSwordFlow` / `ZRGlassScreen` / `ZRMaterialSurface`）+ 3 个同名 `.fxc` 对照产物 | `ZenithReborn/Assets/Effects/` |
 | 资产 | 52 张 PNG（矿石剑身图集 21 / 材质贴图 12 / Boss 立绘 19）+ `SwordSpark.png` + `ZoneMask.zrdata` | 见 §15 |
 | 本地化 | `zh-Hans.hjson` / `en-US.hjson`，各 129 行，仅覆盖 `Items/Buffs/NPCs/Projectiles/Keybinds` | `ZenithReborn/Localization/` |
-| 验证体系 | 独立附属模组 `checks/ZenithPrototypeCheck`（107 个 `.cs`）+ `checks/*.py` 59 个 + `checks/*.ps1` 41 个 | §17 |
+| 验证体系 | 独立附属模组 `checks/ZenithPrototypeCheck`（108 个 `.cs`）+ `checks/*.py` 59 个 + `checks/*.ps1` 41 个 | §17 |
 | 打包排除 | `docs` / `checks` / `VfxLibrary` / `tools` 四目录不进成品包 | `checks/package_install.py:70` |
 
 ### 验证等级约定（全文通用）
@@ -38,13 +38,13 @@
 
 | 路径 | 规模 | 职责 | 是否进成品包 |
 |---|---|---|---|
-| `ZenithReborn/` | 131 `.cs` + Assets + Localization | 主模组全部运行时代码；文件平铺，靠文件名前缀表达归属（`Soul*`=剑魂核心/UI，`Wood*`/`Ore*`/`FlyingBlade*`/`HolyHeaven*`/`Living*`/`Environment*`=各族，`Vfx*`/`Sword*`=渲染） | 是 |
+| `ZenithReborn/` | 135 `.cs` + Assets + Localization | 主模组全部运行时代码；文件平铺，靠文件名前缀表达归属（`Soul*`=剑魂核心/UI，`Wood*`/`Ore*`/`FlyingBlade*`/`HolyHeaven*`/`Living*`/`Environment*`=各族，`Vfx*`/`Sword*`=渲染） | 是 |
 | `ZenithReborn/Assets/Effects/` | 3 `.fx` + 3 `.fxc` + 4 `.fxh` + `build-manifest.json` | 着色器与编译对照。4 个 `.fxh` 是**双重孤儿**（无 `#include`，且被 `buildIgnore` 排除） | 是（`.fxh` 被排除） |
 | `ZenithReborn/Assets/Vfx/` | `SwordBody/*.png` 21 张、`Materials/SwordFlow/*` 13 个 | 运行时贴图源（`ModContent.Request` 直接读） | 是 |
 | `ZenithReborn/Assets/UI/BossPortraits/` | 19 张 PNG + `sources.json` | Boss 动态头像图集 | 是 |
-| `checks/ZenithPrototypeCheck/` | 107 `.cs` + `Assets/` + `Localization/` | 独立验收模组，`modReferences = ZenithReborn`，用 **HintPath 引 Release DLL** | 否 |
+| `checks/ZenithPrototypeCheck/` | 108 `.cs` + `Assets/` + `Localization/` | 独立验收模组，`modReferences = ZenithReborn`，用 **HintPath 引 Release DLL** | 否 |
 | `checks/*.py` / `checks/*.ps1` | 59 / 41 | 构建期代码生成（`emit_*`）、资产校验、GPU 采集启动、打包安装 | 否 |
-| `docs/` | 79 顶层 `.md` + `docs/archive/` 126 `.md` | 版本记录 / 设计定稿 / 参考表 / 索引 | 否 |
+| `docs/` | 80 顶层 `.md` + `docs/archive/` 126 `.md` | 版本记录 / 设计定稿 / 参考表 / 索引 | 否 |
 | `tools/` | 222 文件 | 制作端：`ZenithMaterialLab`（独立模组）、`ilspy`、`decomp`、`xnbcli` 源码与二进制 | 部分（`tools` 目录被排除，但 `ZenithMaterialLab` 源码入库） |
 | `VfxLibrary/` | 11756 文件 | 制作端素材库 + 原版特效浏览器。`library.json` 自报 `runtimeIntegrated: false` | 否 |
 | `artifacts/` | 约 16 GB | 构建产物、备份、安装记录、调查产物。**整目录被 `.gitignore` 忽略** | 否 |
@@ -79,7 +79,7 @@
 | `TrySwapHost` | `SoulItem.cs:95` | **全模组唯一寄宿写入入口** |
 | `RefreshStats` | `SoulItem.cs:387` | 写物品面板；**不调它则一切派生值陈旧** |
 | `Reach(Player)` | `SoulItem.cs:419` | 基础 192 + `Stage*45` + 觉醒 150，再按族 Range 与环境/祝福调整 |
-| `EmitBlade` | `SoulItem.cs:444` 区块 | 生成 `SoulBlade` 并写 `SoulSource` 四字段 |
+| `EmitBlade` | `SoulItem.cs:449` 区块 | 通过真实寄宿对象生成 `SoulBlade`，来源在 OnSpawn 首包前绑定 |
 | `BladeDamage` | `SoulCombat.cs:9` | `GetWeaponDamage(host) * Potency * OreFamily.MainDamageMultiplier` |
 | `SoulSupport.Capacity` | `SoulSupport.cs:16` | 不动点迭代，上界 `MaximumGrants=11` |
 | `SoulSupport.SetItems` | `SoulSupport.cs:38` | **不含**奖励位/传奇位（防自举） |
@@ -152,25 +152,25 @@
 
 **职责**：把"挥一次剑魂"翻译成"按诅咒上限轮流发射若干把飞剑"，由 `SoulBlade` 负责弹幕运动学、剑影历史、命中单元判定、伤害乘区整合、特技释放与绘制数据源。
 
-**核心文件**：`SoulBlade.cs`（521）、`SoulSwingPlayer.cs`（70）、`WeaponFamilies.cs`、`SoulCombat.cs`
+**核心文件**：`SoulBlade.cs`、`SoulSource.cs`、`SoulPrimarySpawn.cs`、`SoulPrimaryCombat.cs`（521）、`SoulSwingPlayer.cs`（70）、`WeaponFamilies.cs`、`SoulCombat.cs`
 
 | 入口 | 位置 | 说明 |
 |---|---|---|
-| `SoulSource : GlobalProjectile` | `SoulBlade.cs:14` | 跨模块**来源身份总线**：`SoulId/SourceWeapon/PrimaryOrdinal/HostSlot/LeashRadius` |
-| `SoulSource.ModifyHitNPC` | `SoulBlade.cs:31` | 叠祝福距离倍率 + 环境乘区 |
-| `SoulSource.AI` | `SoulBlade.cs:56` | `LeashRadius` 超距销毁 |
-| `SoulBlade : ModProjectile` | `SoulBlade.cs:63` | 弹幕本体 |
-| `TryConsumeOreHit` | `SoulBlade.cs:103` | 矿石首击资格消费 |
-| `CanDamage` | `SoulBlade.cs:141` | 本体停伤后由剑影接管 |
-| `TryGetEchoPose` | `SoulBlade.cs:150` | 剑影姿态（绘制与碰撞共用），`opacity<=.02` 提前返回 |
-| `CanHitNPC` | `SoulBlade.cs:160` | 读 `SoulCurses.HitLimit` |
-| `AI` | `SoulBlade.cs:171` | 椭圆轨迹 + `trailCenters` 历史 + 地形穿透 + 24 帧后释放特技 |
-| `ResolveHitUnit` | `SoulBlade.cs:268` | 本体优先，其次最近剑影 |
-| `OnHitNPC` | `SoulBlade.cs:294` | **五族命中唯一扇出点** |
-| `ModifyHitNPC` | `SoulBlade.cs:333` | 剑影倍率 + 木质标记 + 矿石/祝福修改 |
-| `ReleaseSpecial` / `ReleaseWeaponSpecial` | `SoulBlade.cs:352` / `:363` | 特技弹幕（硬编码 5 把武器） |
-| `DrawRibbonShader` | `SoulBlade.cs:458` | 带面顶点入口 |
-| `PreDraw` | `SoulBlade.cs:485` | 三残影 → 剑体 → 剑尖星芒 |
+| `SoulSource : GlobalProjectile` | `SoulSource.cs:11` | 跨模块**来源身份总线**：`SoulId/SourceWeapon/PrimaryOrdinal/HostSlot/LeashRadius` |
+| `SoulSource.ModifyHitNPC` | `SoulSource.cs:28` | 叠祝福距离倍率 + 环境乘区 |
+| `SoulSource.AI` | `SoulSource.cs:60` | `LeashRadius` 超距销毁 |
+| `SoulBlade : ModProjectile` | `SoulBlade.cs:14` | 弹幕本体 |
+| `TryConsumeOreHit` | `SoulBlade.cs:59` | 矿石首击资格消费 |
+| `CanDamage` | `SoulBlade.cs:96` | 本体停伤后由剑影接管 |
+| `TryGetEchoPose` | `SoulBlade.cs:105` | 剑影姿态（绘制与碰撞共用），`opacity<=.02` 提前返回 |
+| `CanHitNPC` | `SoulBlade.cs:115` | 读 `SoulCurses.HitLimit` |
+| `AI` | `SoulBlade.cs:130` | 椭圆轨迹 + `trailCenters` 历史 + 地形穿透 + 24 帧后释放特技 |
+| `ResolveHitUnit` | `SoulBlade.cs:225` | 本体优先，其次最近剑影 |
+| `OnHitNPC` | `SoulBlade.cs:251` | 调用 SoulPrimaryCombat.Hit |
+| `ModifyHitNPC` | `SoulBlade.cs:257` | 剑影倍率 + 木质标记 + 矿石/祝福修改 |
+| `ReleaseSpecial` / `ReleaseWeaponSpecial` | `SoulBlade.cs:264` / `:363` | 特技弹幕（硬编码 5 把武器） |
+| `DrawRibbonShader` | `SoulBlade.cs:351` | 带面顶点入口 |
+| `PreDraw` | `SoulBlade.cs:378` | 三残影 → 剑体 → 剑尖星芒 |
 | `SoulSwingPlayer.Begin` | `SoulSwingPlayer.cs:16` | 选主攻、`budget=min(hosts, Blades(soul))`、归鞘打断、飞刃互斥 |
 | `budget` 计算 | `SoulSwingPlayer.cs:27` | 飞刃 `Launch` 成功则置 0 |
 | `Valid` | `SoulSwingPlayer.cs:35` | 每帧校验武器未换/魂域未开 |
@@ -190,7 +190,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 **常见问题定位入口**
 - "挥了不出剑"：`CanUseItem`（`SoulItem.cs:371` 区块，`!Attached` 或 `Active` 为空）→ `Valid`（`:35`）。
 - "出剑把数不对"：`budget`（`SoulSwingPlayer.cs:27`）→ `SoulCurses.Blades`；>3 把的节奏在 `PostItemCheck`。
-- "看得见打不到"：`CanDamage`（`:141`）与 `ResolveHitUnit`（`:268`）—— 服务端必须走同一 `trailCenters` 分支（注释在 `SoulBlade.cs:244` 附近）。
+- "看得见打不到"：`CanDamage`（`:141`）与 `ResolveHitUnit`（`:268`）—— 服务端必须走同一 `trailCenters` 分支（注释在 `SoulBlade.cs:195` 附近）。
 - "族加成不生效"：`WeaponFamilies.Of` 的木质/矿石短路，属设计。
 
 **修改影响提醒**
@@ -351,6 +351,8 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 **职责**：31 把"纯挥砍无弹幕"剑；装族内剑后按 0.3 秒/把在手蓄能，挥臂时一次性掷出全部（5° 扇面），并**取代**本次本体飞剑。三阶段：直飞 → 命中/满 600px 自旋 → 收回。
 
 **核心文件**：`FlyingBladeFamily.cs`、`FlyingBladeHand.cs`、`FlyingBladeShot.cs`、`FlyingBladeVisuals.cs`、`FlyingBladeImpactState.cs`、`FlyingBladeMarkLedger.cs`、`FlyingBladeMarks.cs`、`FlyingBladeMarkBurst.cs`
+
+**混编入口**：`FlyingBladeCombat` 以每根敌人首击进入 `SoulPrimaryCombat`；旋转与返回帧伤仍可积印，但不重复主攻收益。矿石资格整把一次，环境首击由共享来源控制。
 
 **可靠性入口**：0.3.133 飞刃阶段与计时由拥有者 extra AI 同步；死亡或离线结束弹幕；蓄刃绑定剑魂身份并随容量收敛。剩余机制和验证见《后续开发清单》。
 
@@ -554,7 +556,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | `VfxRenderState.DrawWithRestoredState` | `VfxRenderState.cs:9` | 保存/还原 Blend/Depth/Raster/Scissor + **0~2 号**纹理槽，进入置 Additive |
 | `SoulVisuals.PostDrawTiles` | `SoulVisuals.cs:54` | 世界层主入口；`CompositingReady` 时提前 return |
 | `SoulMaterialTrail.Draw` | `SoulMaterialTrail.cs:22` | → `SwordFlowMaterial.Draw` |
-| `SoulBlade.DrawRibbonShader` / `PreDraw` | `SoulBlade.cs:458` / `:485` | |
+| `SoulBlade.DrawRibbonShader` / `PreDraw` | `SoulBlade.cs:351` / `:485` | |
 | `SwordFlowMaterial.Draw` / `Load` | `SwordFlowMaterial.cs:223` / `:52` | 有材质走 `SurfaceMaterialRenderer`，否则走常量路径 |
 | `SoulSceneRefraction.PrepareNormals` | `SoulSceneRefraction.cs:64` | 在 `On_FilterManager.BeginCapture` 内烤 normal/surface RT |
 | `GlassScreenData` | `SoulSceneRefraction.cs:127` | 滤镜合成 |

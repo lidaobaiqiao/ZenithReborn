@@ -1,6 +1,6 @@
 # 开发热区速查（HOTSPOTS）
 
-> 基线：`ZenithReborn/build.txt` → `version = 0.3.134`。配套文档：[CODEBASE_MAP.md](./CODEBASE_MAP.md)（结构全图）、[PROBLEM_INDEX.md](./PROBLEM_INDEX.md)（按现象反查）。
+> 基线：`ZenithReborn/build.txt` → `version = 0.3.135`。配套文档：[CODEBASE_MAP.md](./CODEBASE_MAP.md)（结构全图）、[PROBLEM_INDEX.md](./PROBLEM_INDEX.md)（按现象反查）。
 > 本文只回答一件事：**要改某类东西，从哪个文件的哪一行下手，以及会连带打破什么。**
 
 ## 用法与约定
@@ -153,7 +153,7 @@
 
 | 功能 | 精确路径:行号 | 关键符号 | 常见修改场景 | 相关依赖 |
 |---|---|---|---|---|
-| 版本号源头 | `ZenithReborn/build.txt:3` | `version = 0.3.134` | 每次发版 | 与 `:1` `displayName` 一起决定包名与备份名 |
+| 版本号源头 | `ZenithReborn/build.txt:3` | `version = 0.3.135` | 每次发版 | 与 `:1` `displayName` 一起决定包名与备份名 |
 | 版本索引 | `docs/CHANGELOG.md:8` | 表格首行（倒序） | 新增一行 | 版本号**不保证单调**（0.3.118 的安装晚于 119） |
 | 结构图基线 | `docs/CODEBASE_MAP.md:3` | `> 基线版本：...0.3.132` | 发版同步 | 本文与 `PROBLEM_INDEX.md` 的行号也依赖它 |
 | 协作上下文 | `AGENTS.md:3` | "当前正式安装0.3.132…" | 写验证结论/未验证项 | `CODEBUDDY.md:14`（当前 0.3.132，已同步） |
@@ -168,7 +168,7 @@
 2. `SoulSupport.cs:43` `FamilyItems` —— 族计数唯一入口。
 3. `SoulCurses.cs:90` / `:91` `HostedWood` / `CombatWood` —— 两套口径分开保留，当前 `TraitEnabled` 恒为 true。
 4. `SoulItem.cs:95` `TrySwapHost` —— 唯一寄宿写入。
-5. `SoulBlade.cs:294` `OnHitNPC` —— 五族命中唯一扇出点，隐式优先级链。
+5. `SoulBlade.cs:251` `OnHitNPC` —— 共用主攻协调调用，隐式优先级链。
 6. `VfxIsolation.cs:63` `Branches` 真生效 / `:107` `Parts` 空开关。
 7. `checks/ZenithPrototypeCheck/Check.cs:125` `ZENITH_WOOD` —— 改完必跑。
 8. `ZenithReborn/build.txt:3` —— 版本号，改它要连带 5 处文档。

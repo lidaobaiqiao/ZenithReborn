@@ -84,8 +84,9 @@ ROOT_PREFIXES = ("ZenithReborn/", "checks/", "docs/", "tools/", "VfxLibrary/")
 
 # 调查报告是只读历史快照；源码变化后的职责修订集中放这里，再生成索引。
 CURRENT_DUTY_OVERRIDES = {
+    "ZenithReborn/SoulBlade.cs": "实体主剑的运动、剑影姿态、碰撞与次数预算、专属射弹和绘制；来源总线已拆到SoulSource，共用主攻命中派发在SoulPrimaryCombat",
     "checks/ZenithPrototypeCheck/FlyingBladeCheck.cs": "飞刃41项隔离检查：名册、数量分阶、蓄刃、互斥、阶段同步往返与同帧结束、非拥有端命中保护、死亡/离线/换魂/容量收敛及中文名加载；已纳入全量回归",
-    "checks/run_flying_blade_check.ps1": "独立目录原生构建两包并运行83项飞刃隔离检查，不触碰正式人物世界；不是图形或真实多人验证",
+    "checks/run_flying_blade_check.ps1": "独立目录原生构建两包并运行102项飞刃隔离检查，不触碰正式人物世界；不是图形或真实多人验证",
     "ZenithReborn/FlyingBladeShot.cs": "飞刃三阶段与生命周期；OnSpawn 取得来源魂，extra AI 同步阶段、计时和命中事件；真实命中交印记模块，表现委托 FlyingBladeVisuals",
     "ZenithReborn/FlyingBladeHand.cs": "按剑魂身份管理蓄刃、死亡/换魂/容量收敛；8把缩短蓄刃，创建首包写入完整阶位，本地齐射与主飞剑互斥",
     "ZenithReborn/SoulUIPages.cs": "主导航身份唯一来源，含武器寄宿、特性、成长、环境和武器图鉴；旧物取回仅按条件进入",
@@ -259,8 +260,14 @@ SURVEY_ARCHIVE_ROWS = [
 # 报告没有覆盖、由人工核对补写的条目（每一条都按源码/正文核过，不是占位符）。
 # 补写条目在状态列标 `人工补写`，方便与报告来源的条目区分。
 SUPPLEMENT_ROWS = [
+    ("ZenithReborn/SoulSource.cs", "GlobalProjectile 来源总线", "战斗 / 来源", "剑魂身份与武器/序号/槽号、衍生继承、环境首击与通用乘区；实体剑和飞刃共用", "SoulPrimaryCombat、SoulPrimarySpawn、EnvironmentPlayer", "本轮拆出"),
+    ("ZenithReborn/SoulPrimarySpawn.cs", "物品来源上下文", "战斗 / 生成", "继承原版ItemUse来源并携带真实寄宿对象，首次包前识别真实槽位，避免同类型冒认前槽", "SoulItem.EmitBlade、FlyingBladeHand、SoulSource", "本轮实现"),
+    ("ZenithReborn/SoulPrimaryCombat.cs", "主攻协调", "战斗 / 命中", "实体剑与飞刃共用的主攻识别、生成来源绑定、木矿/落星/祝福派发；不接管运动和碰撞预算", "SoulBlade、FlyingBladeCombat、各族命中入口", "本轮拆分"),
+    ("ZenithReborn/FlyingBladeCombat.cs", "飞刃主攻预算", "飞刃族 / 交互", "逐根敌人首击收益、整把一次矿石积攒、来源验证与祝福生命周期；旋转印记仍独立", "SoulPrimaryCombat、FlyingBladeShot", "本轮实现"),
+    ("checks/ZenithPrototypeCheck/FlyingBladeCrossCheck.cs", "飞刃混编夹具", "验证体系 / 飞刃", "真实槽位/重复类型来源、木质/支援/百炼/落星/充能/环境、重复帧与多敌人预算及衍生排除", "SoulPrimaryCombat、FlyingBladeCombat", "本轮实现"),
+    ("docs/0.3.135-主攻来源与飞刃跨族.md", "版本记录", "版本记录 / 跨族", "来源与命中协调拆分、飞刃首击预算、真实主槽首包及分级证据", "SoulPrimaryCombat、FlyingBladeCombat", "开发中"),
     ("checks/release_evidence.py", "Python 发布证据", "验证体系 / 发布", "按当前包哈希匹配生产信息UI与三进程飞刃联机报告，拒绝失败、端数/模式错误及不同玩家身份缺失，输出明确作用范围", "package_install.py", "本轮实现"),
-    ("docs/0.3.134-飞刃印记与武器图鉴.md", "版本记录", "版本记录 / 飞刃与图鉴", "印记、8/10把阶位、首包与爆发广播修复、91项图鉴和分级验收记录", "FlyingBladeMarks、WeaponCatalogue、完整版本开发路线", "候选验证中"),
+    ("docs/0.3.134-飞刃印记与武器图鉴.md", "版本记录", "版本记录 / 飞刃与图鉴", "印记、8/10把阶位、首包与爆发广播修复、91项图鉴和分级验收记录", "FlyingBladeMarks、WeaponCatalogue、完整版本开发路线", "已安装；分级证据见版本记录"),
     ("ZenithReborn/WeaponCatalogue.cs", "C# 权威资料", "武器全集 / 资料", "正式91项武器与103种物品类型、阶段和获取提示；相位颜色合组，真实持有只读查询", "SoulUIWeaponCatalogue、WeaponFamilyTags", "本轮实现"),
     ("ZenithReborn/SoulUIWeaponCatalogue.cs", "UI partial", "武器全集 / 界面", "独立武器图鉴页面，持有/有效寄宿/缺项与阶段筛选，固定列表详情分别滚动", "WeaponCatalogue、SoulUIPages、SoulInfoLayout", "本轮实现"),
     ("checks/ZenithPrototypeCheck/WeaponCatalogueCheck.cs", "名册夹具", "验证体系 / 武器全集", "91项边界、103类型可寄宿、颜色合组、两例外、暂停槽持有与查询不改物品", "WeaponCatalogue、Check", "本轮实现"),

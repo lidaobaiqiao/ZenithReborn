@@ -57,7 +57,7 @@ public class WoodCombat : GlobalNPC
     }
     public static void PreparePrimaryHit(Projectile projectile, NPC target)
     {
-        if (projectile.ModProjectile is not SoulBlade || !Eligible(target)) return;
+        if (!SoulPrimaryCombat.IsPrimary(projectile) || !Eligible(target)) return;
         if (projectile.owner < 0 || projectile.owner >= Main.maxPlayers) return;
         Player player = Main.player[projectile.owner];
         string id = projectile.GetGlobalProjectile<SoulSource>().SoulId;
@@ -84,7 +84,7 @@ public class WoodCombat : GlobalNPC
         packet.Write(target.netID); packet.Write(finished);
         // 末位浮点为历史帧字段（原接力倍率 TraitPower）：保留原值写入以维持网络帧布局，
         // 接收侧只做有限性校验、不参与任何结算；特性数值一律只取 S。
-        packet.Write(projectile.ModProjectile is SoulBlade blade ? blade.Blessings.TraitPower : 1f); packet.Send();
+        packet.Write(SoulPrimaryCombat.TraitPower(projectile)); packet.Send();
     }
     public static void ReceiveHit(BinaryReader reader, int who)
     {
@@ -94,7 +94,7 @@ public class WoodCombat : GlobalNPC
         if(!float.IsFinite(relayPower))return;
         if (Main.netMode != NetmodeID.Server || who < 0 || who >= Main.maxPlayers || index < 0 || index >= Main.maxNPCs) return;
         Player player = Main.player[who]; NPC npc = Main.npc[index];
-        Projectile blade = Main.projectile.FirstOrDefault(p => p.active && p.owner == who && p.identity == identity && p.ModProjectile is SoulBlade);
+        Projectile blade = Main.projectile.FirstOrDefault(p => p.active && p.owner == who && p.identity == identity && SoulPrimaryCombat.IsPrimary(p));
         if (!player.active || player.dead || blade == null || npc.netID != netId || !Eligible(npc)) return;
         SoulItem soul = FindSoul(player, blade.GetGlobalProjectile<SoulSource>().SoulId);
         if (soul == null || player.HeldItem.ModItem is not SoulItem held || held.SoulId != soul.SoulId) return;

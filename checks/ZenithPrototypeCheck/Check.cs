@@ -37,7 +37,7 @@ public class Check : ModSystem
         {
             if(Environment.GetEnvironmentVariable("ZENITH_FLYING_BLADE_CHECK")=="1")
             {
-                CurseFixture.NeutralDefaults=true;FlyingBladeCheck.Run(Assert);FlyingBladeNetworkCheck.Run(Assert);FlyingBladeMarkCheck.Run(Assert);
+                CurseFixture.NeutralDefaults=true;FlyingBladeCheck.Run(Assert);FlyingBladeNetworkCheck.Run(Assert);FlyingBladeMarkCheck.Run(Assert);FlyingBladeCrossCheck.Run(Assert);
                 File.WriteAllText(path,$"PASS: {checks} flying blade checks; isolated server fixture, no live gameplay or multiplayer validation.\n");
                 Console.WriteLine("ZENITH_FLYING_BLADE_CHECK_PASS "+checks);Environment.Exit(0);return;
             }
@@ -169,6 +169,7 @@ public class Check : ModSystem
                 OrePierceCheck.Run(Assert);
                 FlyingBladeCheck.Run(Assert);
                 FlyingBladeNetworkCheck.Run(Assert);FlyingBladeMarkCheck.Run(Assert);
+                FlyingBladeCrossCheck.Run(Assert);
                 InformationUiCheck.Run(Assert);WeaponCatalogueCheck.Run(Assert);
                 File.WriteAllText(path,$"PASS: {checks} focused checks; fullscreen domain layout, direct inventory sword exchange/return and loss protection, native legendary toggle/restoration/world-state persistence; six curse groups and distinct personal boss stages, actual blessed ItemCheck cadence up to ten blades, direct-hit limits and terrain interception, legacy migration and HERO/reforge/save/network preservation; active-only traits/codex, ten primary slots, additive shared supports and legacy recovery, UI click-through shielding, drag/viewport/slot mappings; six hardmode ore mechanisms, independent damage, cumulative ore mastery and piercing multi-target frame damage; actual native ItemCheck cadence across prefixes/speed modifiers, native two-update flight without phase rescaling, seeded actual vanilla dust comparison, tip flare envelope; compact tooltips, palettes, lunar recovery, progression, wood and DoT regressions. Graphical checks recorded separately; no live multiplayer validation.\n");
                 Console.WriteLine("ZENITH_WOOD_PASS "+checks); Environment.Exit(0); return;

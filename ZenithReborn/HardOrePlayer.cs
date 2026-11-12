@@ -60,7 +60,7 @@ public class HardOrePlayer : ModPlayer
     {
         if(!Owner || Held is not SoulItem s || s.SoulId!=p.GetGlobalProjectile<SoulSource>().SoulId)return null;
         if(p.ModProjectile is OreFlyingSword f)return f.TraitWindow && OreFamily.CanFlightTrait(s,f.VisualType)?s:null;
-        return p.ModProjectile is SoulBlade && s.Active.Any(i=>i.type==Host(p))?s:null;
+        return SoulPrimaryCombat.IsPrimary(p) && s.Active.Any(i=>i.type==Host(p))?s:null;
     }
 
     public void Modify(Projectile p, NPC target, ref NPC.HitModifiers modifiers)
@@ -69,7 +69,7 @@ public class HardOrePlayer : ModPlayer
         if (soul == null || !ValidTarget(target)) return;
         int host = Host(p);
         if (Traits(soul,p).Contains(HardOreKind.Adamantite) && target.defense >= 30)
-            modifiers.SourceDamage += .12f*(p.ModProjectile is SoulBlade primary?primary.Blessings.TraitPower:1);
+            modifiers.SourceDamage += .12f*(SoulPrimaryCombat.TraitPower(p));
         long root = TargetId(target);
         var mark = marks.FirstOrDefault(m => m.Channel.Soul == soul.SoulId && m.Target == root && Clock < m.Until &&
             ChannelValid(soul,m.Channel) &&
@@ -103,11 +103,11 @@ public class HardOrePlayer : ModPlayer
             if (kind == HardOreKind.Mythril)
             {
                 marks.RemoveAll(m => m.Channel == channel && m.Target == root);
-                marks.Add(new(channel, root, p.identity, Clock + 180,p.ModProjectile is SoulBlade blade?blade.Blessings.TraitPower:1));
+                marks.Add(new(channel, root, p.identity, Clock + 180,SoulPrimaryCombat.TraitPower(p)));
                 OreSwordEffects.TraitAccent(target.Center,OreFamily.Tints[10]);
             }
             else if (kind == HardOreKind.Palladium)
-            { cooldowns[channel] = Clock + 180; Heal(soul,p.ModProjectile is SoulBlade blade?blade.Blessings.TraitPower:1); }
+            { cooldowns[channel] = Clock + 180; Heal(soul,SoulPrimaryCombat.TraitPower(p)); }
             else if (kind == HardOreKind.Titanium)
             {
                 bool existing = Main.projectile.Any(q => q.active && q.owner == Player.whoAmI && q.ModProjectile is HardOreShot &&
@@ -138,9 +138,9 @@ public class HardOrePlayer : ModPlayer
     }
     private void Spawn(Projectile parent, NPC target, HardOreKind kind)
     {
-        int basis = parent.ModProjectile is SoulBlade blade?blade.SpecialDamage:parent.damage;
+        int basis = SoulPrimaryCombat.SpecialDamage(parent);
         if (basis <= 0) basis = parent.damage;
-        float relayPower=parent.ModProjectile is SoulBlade primary?primary.Blessings.TraitPower:1;
+        float relayPower=SoulPrimaryCombat.TraitPower(parent);
         int budget = Math.Max(1, (int)(basis * (kind == HardOreKind.Cobalt ? .4f : .3f)*relayPower));
         int count = kind == HardOreKind.Orichalcum ? 3 : 1;
         for (int i = 0; i < count; i++)

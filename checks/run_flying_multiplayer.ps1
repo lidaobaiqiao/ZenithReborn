@@ -1,4 +1,4 @@
-param([int]$TimeoutSec=240,[string]$RunRoot='', [switch]$PrepareOnly,[switch]$ExternalServer)
+param([int]$TimeoutSec=240,[string]$RunRoot='', [switch]$PrepareOnly,[switch]$ExternalServer,[switch]$Mixed)
 $ErrorActionPreference='Stop'
 $taskRoot=Split-Path $PSScriptRoot -Parent
 $loaderRoot='E:/SteamLibrary/steamapps/common/tModLoader'
@@ -6,6 +6,9 @@ if(-not $RunRoot){$RunRoot=Join-Path $taskRoot ('artifacts/flying-mp-'+(Get-Date
 $runRoot=[IO.Path]::GetFullPath($RunRoot)
 if(-not $runRoot.StartsWith([IO.Path]::GetFullPath((Join-Path $taskRoot 'artifacts/flying-mp-')),[StringComparison]::OrdinalIgnoreCase)){throw '联机夹具只允许专属 artifacts/flying-mp- 目录'}
 New-Item -ItemType Directory -Force -Path $runRoot | Out-Null
+# 固定空工坊目录，隔离测试不访问 Steam 客户端 API，也不扫描正式订阅模组。
+$isolatedWorkshop=Join-Path $runRoot 'isolated-workshop'
+New-Item -ItemType Directory -Force -Path "$isolatedWorkshop/content/1281930" | Out-Null
 $profiles=@{}
 foreach($role in @('server','owner','observer')){
     $profile=Join-Path $runRoot ('flying-mp-'+$role+'-profile');$profiles[$role]=$profile
@@ -34,8 +37,9 @@ if($PrepareOnly){Write-Output $runRoot;return}
 $startInfo=[Diagnostics.ProcessStartInfo]::new()
 $startInfo.FileName=Join-Path $loaderRoot 'dotnet/dotnet.exe';$startInfo.WorkingDirectory=$loaderRoot
 $startInfo.UseShellExecute=$false;$startInfo.CreateNoWindow=$true;$startInfo.WindowStyle='Hidden';$startInfo.RedirectStandardInput=$true
-foreach($arg in @('tModLoader.dll','-server','-nosteam','-config',$serverConfig,'-ip','127.0.0.1','-tmlsavedirectory',$profiles.server)){$startInfo.ArgumentList.Add($arg)}
+foreach($arg in @('tModLoader.dll','-server','-nosteam','-steamworkshopfolder',$isolatedWorkshop,'-config',$serverConfig,'-ip','127.0.0.1','-tmlsavedirectory',$profiles.server)){$startInfo.ArgumentList.Add($arg)}
 $startInfo.Environment['ZENITH_FLYING_MP_ROLE']='server';$startInfo.Environment['ZENITH_FLYING_MP_OUTPUT']=$runRoot
+$startInfo.Environment['ZENITH_FLYING_MP_MIXED']=if($Mixed){'1'}else{'0'}
 $startInfo.Environment.Remove('ZENITH_CHECK_REPORT')|Out-Null
 $server=if($ExternalServer){$null}else{[Diagnostics.Process]::Start($startInfo)}
 $clients=@()
@@ -51,8 +55,9 @@ try{
     foreach($role in @('owner','observer')){
         $env:ZENITH_FLYING_MP_ROLE=$role;$env:ZENITH_FLYING_MP_OUTPUT=$runRoot;$env:SDL_WINDOW_ACTIVATE_WHEN_SHOWN='0'
         $env:ZENITH_CHECK_REPORT=''
+        $env:ZENITH_FLYING_MP_MIXED=if($Mixed){'1'}else{'0'}
         $clients+=Start-Process -FilePath "$loaderRoot/dotnet/dotnet.exe" -WorkingDirectory $loaderRoot -WindowStyle Hidden -PassThru `
-            -ArgumentList @('tModLoader.dll','-nosteam','-tmlsavedirectory',('"{0}"' -f $profiles[$role])) `
+            -ArgumentList @('tModLoader.dll','-nosteam','-steamworkshopfolder',('"{0}"' -f $isolatedWorkshop),'-tmlsavedirectory',('"{0}"' -f $profiles[$role])) `
             -RedirectStandardOutput "$runRoot/$role-stdout.log" -RedirectStandardError "$runRoot/$role-stderr.log"
         # 两个图形进程同时初始化音频/Steam时可能有一端在进入引擎日志前退出，按入场请求串行启动。
         $entryEnd=[DateTime]::UtcNow.AddSeconds(60)

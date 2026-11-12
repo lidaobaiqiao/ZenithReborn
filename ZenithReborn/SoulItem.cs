@@ -457,7 +457,7 @@ public partial class SoulItem : ModItem
         // 森林之力主剑影伤害成长（基础每层+2%、圣林之冠每层+3%），不乘环境倍率S。
         int hostDamage = Math.Max(1, (int)(baseHostDamage * (1 + ForestPower.DamageBonus(player))));
         float hostKnockback = player.GetWeaponKnockback(host);
-        int index = Projectile.NewProjectile(player.GetSource_ItemUse(Item), player.Center, Vector2.Zero, ModContent.ProjectileType<SoulBlade>(),
+        int index = Projectile.NewProjectile(new SoulPrimarySpawn(player,this,host), player.Center, Vector2.Zero, ModContent.ProjectileType<SoulBlade>(),
             hostDamage, hostKnockback*(TraitEnabled(host.type)&&WeaponFamilies.Of(host.type)==BladeFamily.Solid ||
                 TraitSupports.Any(h=>WeaponFamilies.Of(h.type)==BladeFamily.Solid)?1.2f:1), player.whoAmI, host.type, 0, 0);
         if (index >= Main.maxProjectiles) return index;
@@ -471,13 +471,7 @@ public partial class SoulItem : ModItem
         // 原版天顶弹幕使用一条椭圆轨迹，纵向参数取随机整数。
         blade.Vertical = Main.rand.Next(-100, 101);
         Main.projectile[index].CritChance = player.GetWeaponCrit(host);
-        Main.projectile[index].GetGlobalProjectile<SoulSource>().SoulId = SoulId;
-        Main.projectile[index].GetGlobalProjectile<SoulSource>().SourceWeapon = host.type;
-        // 使用实际生效主攻槽位，而不是挥动时的发射节点或
-        // 物品类型，避免第四把之后的重复剑绕过出剑数限制。
-        Main.projectile[index].GetGlobalProjectile<SoulSource>().PrimaryOrdinal =
-            Array.FindIndex(Active.ToArray(),item=>ReferenceEquals(item,host));
-        Main.projectile[index].GetGlobalProjectile<SoulSource>().HostSlot=VisibleSlotIds.FirstOrDefault(slot=>ReferenceEquals(ItemAt(slot),host),-1);
+        // 身份与真实主攻位置已在 OnSpawn 由 SoulPrimarySpawn 绑定，不在首包之后重复覆盖。
         blade.Blessings.ReturnArmed=player.GetModPlayer<BlessingPlayer>().ConsumeReturn(Main.projectile[index]);
         Main.projectile[index].netUpdate = true;
         return index;

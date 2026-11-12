@@ -1,6 +1,6 @@
 # 天顶复苏 · 诅咒残魂 — 架构总览
 
-> 基线 `ZenithReborn/build.txt` = `0.3.134`。本文的 `文件:行号` 均对照当前工作区源码核验；未核验处只写文件名。
+> 基线 `ZenithReborn/build.txt` = `0.3.135`。本文的 `文件:行号` 均对照当前工作区源码核验；未核验处只写文件名。
 > 事实来源：`docs/CODEBASE_MAP.md`（19 模块总图）+ `artifacts/codebase-map/{A,B,D,E}-*.md`。
 > 阅读顺序建议：先看 §1 边界表定"该改谁"，再看 §2 数据流定"改在哪一行"，§5/§6 用于评估爆炸半径。
 
@@ -16,7 +16,7 @@ M01 是 CODEBASE_MAP §0/§1 之外补入的"入口层"（`ZenithReborn.cs`）�
 | M02 | 剑魂数据 / 槽位引擎 | 5 组槽位数组、槽号映射、`Active`/`Supports`/容量/效力/射程、`TrySwapHost`、`RefreshStats` | 不决定"打多少伤害"（在 `SoulCombat.BladeDamage`）；不画 UI | `SoulItem.cs`、`SoulCombat.cs` |
 | M03 | 支援格引擎 | 族门槛 → 支援格数的**不动点求解**、`SetItems`/`FamilyItems`/`GrantedBy` | 不判定某个 Item 属于哪族（只调 `WoodTypes`/`OreFamily` 的 Mask） | `SoulSupport.cs` |
 | M04 | 诅咒 / 祝福 / 难度 | 18 位铭刻 → 四档等级 → 出剑数/命中期/穿地深度；御剑爆发；`SoulDifficulty.Toggle` | 不写 `Seals`（唯一写入方是 `SoulBossCredit.OnKill`）；不改槽位容量 | `SoulCurses.cs`、`SoulBlessings.cs`、`SoulEchoDamage.cs`、`SoulDifficulty.cs` |
-| M05 | 出剑与战斗 | 挥臂→发射预算→`SoulBlade` 运动学/剑影/命中单元/五族扇出/特技 | 不持有族数据（只调各族 `OnMainHit`）；不画最终像素（交给 M16） | `SoulSwingPlayer.cs`、`SoulBlade.cs`、`WeaponFamilies.cs` |
+| M05 | 出剑与战斗 | 挥臂→发射预算→实体剑运动学/剑影/命中单元，公共主攻协调、来源与特技 | 不持有族数据（只调各族 `OnMainHit`）；不画最终像素（交给 M16） | `SoulSwingPlayer.cs`、`SoulBlade.cs`、`SoulSource.cs`、`SoulPrimarySpawn.cs`、`SoulPrimaryCombat.cs`、`WeaponFamilies.cs` |
 | M06 | 进度 / 魂芯 / 解锁 | 12 位击杀掩码 + 6 枚魂芯 → 10 槽；参与记录、补办、附着叙事、月总修复 | 不负责 18 位诅咒位（那是 `Seals`，两套映射） | `Progression.cs`、`SlotProgression.cs`、`SoulBossUnlocks.cs`、`AttachmentStory.cs`、`LunarSummonRecovery.cs` |
 | M07 | 羁绊快照 | 数量→阶段→进度→颜色的**只读**展示模型，供核心环/木质面板/详情页共用 | 不参与战斗数值；不写任何状态 | `BondSnapshot.cs` |
 | M08 | 族·木质 | 8 木剑的 S 倍率/生命、8 条命中补丁、森林之力、圣林归冠、三组复合羁绊 | **不产生弹幕**，全部挂在既有 `SoulBlade` 与 DoT 通道上 | `WoodTypes.cs`、`WoodCombat.cs`、`WoodPlayer.cs`、`ForestPower.cs`、`WoodCrown.cs`、`WoodBond*.cs` |
@@ -44,11 +44,11 @@ Player.ItemCheck
  → SoulSwingPlayer.Begin (SoulSwingPlayer.cs:16)   选主攻；budget = min(hosts, SoulCurses.Blades)；归鞘打断
  → WeaponFamilies.Of (WeaponFamilies.cs:18)        判族：木质/矿石先短路返回 Plain
  → SoulCombat.BladeDamage (SoulCombat.cs:9)        加伤：GetWeaponDamage × Potency × OreFamily.MainDamageMultiplier
- → SoulItem.EmitBlade (SoulItem.cs:444)            生成 SoulBlade，写 SoulSource 四字段
- → SoulSource.OnSpawn (SoulBlade.cs:38)            身份继承：SoulId / SourceWeapon / PrimaryOrdinal / HostSlot
- → SoulBlade.AI (SoulBlade.cs:171)                 椭圆轨迹 + trailCenters 历史 + SoulTerrain.Sweep 穿地
- → SoulBlade.ModifyHitNPC (SoulBlade.cs:333)       剑影倍率 SoulEchoDamage.Multiplier + WoodCombat.ModifyPrimaryHit
- → SoulBlade.OnHitNPC (SoulBlade.cs:294)           五族唯一扇出点（隐式优先级链，无事件总线）
+ → SoulItem.EmitBlade (SoulItem.cs:449)            生成 SoulBlade，写 SoulSource 四字段
+ → SoulSource.OnSpawn (SoulSource.cs:35)            身份继承：SoulId / SourceWeapon / PrimaryOrdinal / HostSlot
+ → SoulBlade.AI (SoulBlade.cs:130)                 椭圆轨迹 + trailCenters 历史 + SoulTerrain.Sweep 穿地
+ → SoulBlade.ModifyHitNPC (SoulBlade.cs:257)       剑影倍率 SoulEchoDamage.Multiplier + WoodCombat.ModifyPrimaryHit
+ → SoulBlade.OnHitNPC (SoulBlade.cs:251)           调用 SoulPrimaryCombat，共用主攻派发
      ├→ WoodCombat.FinishPrimaryHit (WoodCombat.cs:70) → WoodBond{Crown,Forge,Rot,Ember} 派发
      ├→ HardOrePlayer.Hit → OreFamily.OnMainHit (OreFamily.cs:116)      环阵齐射
      ├→ HolyHeavenProc.OnMainHit (HolyHeavenProc.cs:14)                300 帧冷却落星
@@ -179,7 +179,7 @@ flowchart TD
 | 1 | `SoulItem.Active` — **全模组最敏感的数据出口** | `SoulItem.cs:82` | `SoulSupport.FamilyItems`、`SoulCurses.TraitMains/CombatWood`、`OreFamily.OreItems/Count`、`FlyingBladeFamily`、`HolyHeavenFamily`、`EnvironmentRules.RegisterEnvironments`、`BondSnapshot.Wood`、`SoulTraits`、`SoulSwingPlayer.Begin` |
 | 2 | `SoulSupport.FamilyItems` — 族计数**唯一入口** | `SoulSupport.cs:43` | 木质 `WoodTypes.Mask`、矿石 `OreItems`、`CombatWood`、`BondSnapshot.Wood`、`EnvironmentRules` 收集位 |
 | 3 | `VfxIsolation` — 唯一特效总闸 | `VfxIsolation.cs:8` | 所有 `Vfx*`/`Soul*` 绘制入口。`Branches` 10 项（`:63`）真生效；`Parts` P01–P26（`:107`）+ `GlassParts` 7 项（`:226`）共 **33 项是空开关**：`PartValue`（`:141`）全库零调用、shader 无 `uPart`/`uGlassPart` uniform |
-| 4 | `SoulSource` — 跨模块身份总线 | `SoulBlade.cs:14`，字段 `:17-21` | `BlessingPlayer.ValidSource`、`WoodBondHit`、`SoulBossCredit`、`FlyingBladeFamily`、`EnvironmentPlayer` |
+| 4 | `SoulSource` — 跨模块身份总线 | `SoulSource.cs:11`，字段 `:17-21` | `BlessingPlayer.ValidSource`、`WoodBondHit`、`SoulBossCredit`、`FlyingBladeFamily`、`EnvironmentPlayer` |
 | 5 | `ZenithReborn.HandlePacket` — 唯一网络入口 | `ZenithReborn.cs:18` | **action 1–12 已全部占用**：1/7 附着、2 推进、3 木质特性、4 森林成长、5 魂芯、6 史莱姆王对白、8 Boss 授勋、9 月总修复、10 祝福、11 环境命中、12 木质 A/B/C 中继。新增同步必须开 13+ |
 | 6 | `Check.cs` — 夹具唯一总调度 | `checks/ZenithPrototypeCheck/Check.cs:11` | 环境变量路由：`:34` 读 `ZENITH_CHECK_REPORT`（空则整体退出）、`:38-170` 十几个 `ZENITH_*` 分支、`:125` `ZENITH_WOOD` 串各模块套件、`:15` `Assert` 快速失败 |
 | 7 | `SoulItem.TrySwapHost` — 唯一寄宿写入口 | `SoulItem.cs:95` | UI 点击 / `SoulArmoryPreview`（克隆后试算，不写回）/ 网络接收 |
@@ -234,7 +234,7 @@ flowchart TD
 - **`ViscousSlash` 绕过总闸**（`VfxIsolation.cs:36`），不在 61 项清单里，只能改字段关。
 - **`SlotGates` 是存档契约**（`SlotProgression.cs:12`）：中间插删直接改老档 `Capacity`。
 - **两套 Boss 位映射**：`SoulCurses.BossSeal`（18 位）vs `SoulProgress.BossBit`（12 位）；`Queen/Empress/Duke/Deer` 只在诅咒位存在 —— 打它们只解诅咒、不给槽位。
-- **`SoulBlade` 服务端/客户端必须走同一 `trailCenters` 分支**（`SoulBlade.cs:244` 附近），否则"看得见打不到"。
+- **`SoulBlade` 服务端/客户端必须走同一 `trailCenters` 分支**（`SoulBlade.cs:195` 附近），否则"看得见打不到"。
 - **剑灵代理临时上下文**：`LivingWeaponProxy.Tick` 使用 `[ThreadStatic] Current` 并临时设置鼠标；`LivingChannelSystem` 在已绑定代理弹幕的原版 AI 和近战视线检查期间临时替换 `Main.player[owner]`。这些窗口必须 `finally` 恢复。直接 ItemCheck 消费招架时同步清除真人状态；弹幕伤害嵌套消费仍需验证。玩家状态只复制已声明字段，不代表全部第三方状态已兼容。
 - **夹具引的是 Release DLL**（`ZenithPrototypeCheck.csproj` HintPath）：不重建主模组就静默测旧逻辑。
 - **`CurseFixture.NeutralDefaults` 是全局毒开关**：默认 false = 新魂带全六诅咒，`TraitItems` 只返回第一把主攻 → 多剑类断言集体假阴性。

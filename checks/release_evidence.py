@@ -26,15 +26,26 @@ def content_evidence(output, package_hash):
             return False
         for role, mode in (("server", 2), ("owner", 1), ("observer", 1)):
             record = records[role]
-            if not isinstance(record, dict) or record.get("passed") is not True or record.get("netMode") != mode or \
+            if not isinstance(record, dict) or record.get("role") != role or record.get("passed") is not True or record.get("netMode") != mode or \
                     record.get("productionPackageSha256") != package_hash or record.get("worldReady") is not True:
                 return False
         players = [records[role].get("player") for role in ("owner", "observer")]
         return all(type(player) is int and 0 <= player < 255 for player in players) and players[0] != players[1]
 
     mp = latest("flying-mp-*/multiplayer.json", multiplayer)
+    mixed = False
+    def positive(record, key):
+        return type(record.get(key)) is int and record[key] > 0
+    if mp:
+        record = json.loads((output / mp).read_text(encoding="utf-8-sig"))["records"]
+        owner, observer = record["owner"], record["observer"]
+        mixed = (owner.get("mixedFamilySetup") is True and observer.get("mixedFamilySetup") is True and
+                 all(positive(r, "holyFrames") and positive(r, "oreFrames") for r in (owner, observer)) and
+                 positive(owner, "environmentLayers") and positive(owner, "charge"))
     return dict(graphics_information_ui_tested=ui is not None, graphics_information_ui_report=ui,
                 flying_blade_multiplayer_fixture_tested=mp is not None,
                 flying_blade_multiplayer_fixture_report=mp,
-                live_multiplayer_scope="flying_blade_mark_and_impact" if mp else None,
+                flying_blade_cross_family_multiplayer_tested=mixed,
+                live_multiplayer_scope="flying_blade_cross_family_first_hit_and_mark" if mixed else
+                    "flying_blade_mark_and_impact" if mp else None,
                 full_mod_multiplayer_tested=False, natural_gameplay_tested=False)

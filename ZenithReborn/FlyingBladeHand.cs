@@ -57,7 +57,7 @@ public class FlyingBladeHand : ModPlayer
             // 扇形展开：以瞄准线为中心，相邻飞刃相隔5°。
             float angle=baseAngle+(i-(count-1)*.5f)*MathHelper.ToRadians(SpreadDegrees);
             int damage=(int)(soul.BladeDamage(Player,host)*bonus);
-            int index=Projectile.NewProjectile(Player.GetSource_ItemUse(soul.Item),Player.Center,
+            int index=Projectile.NewProjectile(new SoulPrimarySpawn(Player,soul,host),Player.Center,
                 new Vector2((float)Math.Cos(angle),(float)Math.Sin(angle))*FlyingBladeShot.LaunchSpeed,
                 ModContent.ProjectileType<FlyingBladeShot>(),damage,
                 Player.GetWeaponKnockback(host),Player.whoAmI,host.type,sigil?1f:0f,sigil?(FlyingBladeFamily.Crescendo(soul)?2:1):0);
