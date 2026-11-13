@@ -43,7 +43,7 @@ def content_evidence(output, package_hash):
         return all(type(player) is int and 0 <= player < 255 for player in players) and players[0] != players[1]
 
     mp = latest("flying-mp-*/multiplayer.json", multiplayer)
-    mixed = prehard = wood_special = False
+    mixed = prehard = wood_special = birth_curse = False
     def positive(record, key):
         return type(record.get(key)) is int and record[key] > 0
     if mp:
@@ -77,6 +77,26 @@ def content_evidence(output, package_hash):
                             for r in (owner, observer)) and
                         all(positive(server, k) for k in ("rotSettlements", "rotDirectHits", "rotDirectDamage")) and
                         type(consumed) in (int, float) and math.isfinite(consumed) and consumed > 0 and delivered)
+        def births(r):
+            rows = r.get("birthSnapshots")
+            if r.get("birthCurseSetup") is not True or type(r.get("birthChanges")) is not int or r["birthChanges"] != 0 or \
+                    not isinstance(rows, list) or len(rows) < 80:
+                return None
+            result = []
+            for row in rows:
+                if not isinstance(row, dict) or any(type(row.get(k)) is not int for k in ("owner", "identity", "host")) or \
+                        row["owner"] != owner["player"] or row["identity"] < 0 or row["host"] <= 0 or type(row.get("disabled")) is not bool or \
+                        any(type(row.get(k)) not in (int, float) or not math.isfinite(row[k]) for k in ("x", "y")):
+                    return None
+                if not 0 < row["x"] ** 2 + row["y"] ** 2 <= 48 ** 2:
+                    return None
+                result.append((row["owner"], row["identity"], row["host"], row["x"], row["y"], row["disabled"]))
+            # 远端预测移除后可重建同一出生实体；完整指纹用于去掉此类重复观察。
+            return set(result) if {v[5] for v in result} == {False, True} else None
+        snapshots = [births(record[r]) for r in ("server", "owner", "observer")]
+        # 本次拥有端的实际出生指纹必须全部唯一；若碰巧重复则证据不具备区分力，不能直接盖章。
+        birth_curse = (wood_special and snapshots[0] is not None and snapshots[0] == snapshots[1] == snapshots[2] and
+                       len(snapshots[1]) == len(owner["birthSnapshots"]))
     return dict(graphics_information_ui_tested=ui is not None, graphics_information_ui_report=ui,
                 journey_progression_ui_tested=journey is not None, journey_progression_ui_report=journey,
                 flying_blade_multiplayer_fixture_tested=mp is not None,
@@ -84,7 +104,9 @@ def content_evidence(output, package_hash):
                 flying_blade_cross_family_multiplayer_tested=mixed,
                 prehard_guard_dot_multiplayer_tested=prehard,
                 flying_special_wood_bond_multiplayer_tested=wood_special,
-                live_multiplayer_scope="flying_blade_cross_family_specials_and_wood_bond_network" if wood_special else
+                flying_birth_curse_multiplayer_tested=birth_curse,
+                live_multiplayer_scope="flying_blade_birth_curses_specials_and_wood_bond_network" if birth_curse else
+                    "flying_blade_cross_family_specials_and_wood_bond_network" if wood_special else
                     "flying_blade_cross_family_and_prehard_guard_dot_network" if prehard else
                     "flying_blade_cross_family_first_hit_and_mark" if mixed else
                     "flying_blade_mark_and_impact" if mp else None,

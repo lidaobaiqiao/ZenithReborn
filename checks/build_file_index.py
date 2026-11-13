@@ -98,7 +98,7 @@ CURRENT_DUTY_OVERRIDES = {
     "ZenithReborn/SoulUIPages.cs": "主导航身份唯一来源，含武器寄宿、特性、成长、环境和武器图鉴；旧物取回仅按条件进入",
     "checks/ZenithPrototypeCheck/InformationUiRenderCheck.cs": "生产信息UI离屏GPU绘制与合成输入，覆盖既有工作区及武器图鉴宽/窄屏和筛选，不写入人物或世界",
     "ZenithReborn/FlyingBladeVisuals.cs": "飞刃纯视觉层：掷出甩刃姿态、方向尾流、旋转刃尖短弧、命中快扩散光环和冲击闪光；保留三个 VfxIsolation 开关，不改战斗规则",
-    "ZenithReborn/SoulCurses.cs": "18 位个人铭刻、6 组诅咒分级、出剑数与命中次数、特性入口、诅咒存档网络及通用地形几何；旧穿地深度惩罚已删除，偏锋与薄刃分别由独立模块负责",
+    "ZenithReborn/SoulCurses.cs": "18 位个人铭刻、6 组诅咒分级、出剑数与命中次数、特性入口、诅咒存档网络及通用地形几何SoulTerrain.SolidAt/Sweep；旧穿地深度惩罚已删除，偏锋与薄刃分别由独立模块负责",
 }
 
 # 与 checks/map_audit.py 的排除口径保持一致：Python 运行时缓存不收进索引。
@@ -266,11 +266,16 @@ SURVEY_ARCHIVE_ROWS = [
 # 报告没有覆盖、由人工核对补写的条目（每一条都按源码/正文核过，不是占位符）。
 # 补写条目在状态列标 `人工补写`，方便与报告来源的条目区分。
 SUPPLEMENT_ROWS = [
-    ("ZenithReborn/SoulWeaponSpecial.cs", "共享专属射弹", "战斗 / 材料武器", "实体剑/飞刃共用十材料与支援专属派发，沿用来源快照/冷却，修养蜂人早退和星怒方向", "SoulBlade、FlyingBladeCombat、SoulPlayer、WoodPlayer", "候选验证中"),
-    ("ZenithReborn/WoodBondRelay.cs", "羁绊中继", "木质族 / 网络", "独立action12收发、魔光/永夜映射，核对真实魂/主槽/序号/弹幕与当前持魂，不接受客户端D", "SoulSource.TryResolve、WoodBondCore/Forge/Rot/Ember", "候选验证中"),
-    ("checks/ZenithPrototypeCheck/SwordSpecialCheck.cs", "专属引擎夹具", "验证体系 / 材料武器", "114项实际实体剑/飞刃AI生成、9把材料武器、快照/来源/单次/支援冷却/旁观保护与星怒方向", "SoulWeaponSpecial、FlyingBladeCombat", "候选验证中"),
-    ("checks/ZenithPrototypeCheck/WoodBondContractCheck.cs", "木质合同夹具", "验证体系 / 木质", "59项真实主攻凋蚀两档扣预算与掉血，村正反例，服务器正例及24种独立伪造/失效帧拒绝", "WoodBondRelay、SoulSource.TryResolve", "候选验证中"),
-    ("docs/0.3.138-跨族专属射弹与木质合同.md", "版本记录", "版本记录 / 跨族合同", "既定规格纠偏、共享专属射弹、木质来源重判和直伤广播、分级验证", "完整版本开发路线、武器全集实现覆盖", "候选验证中"),
+    ("ZenithReborn/FlyingBladeBirth.cs", "出生快照", "飞刃族 / 诅咒", "每把固定偏锋/薄刃结果，复用唯一随机入口与上界，首包/更新包读写及非法输入收敛", "SoulDeviation、SoulThinblade、SoulPrimarySpawn、FlyingBladeShot", "139已验收；分级证据见记录"),
+    ("checks/ZenithPrototypeCheck/FlyingBirthCheck.cs", "出生引擎夹具", "验证体系 / 飞刃诅咒", "真实Launch逐把出生、方向、概率阶段、网络快照与实际残缺命中保护", "FlyingBladeBirth、FlyingBladeHand", "139已验收；分级证据见记录"),
+    ("checks/ZenithPrototypeCheck/FlyingBreachCheck.cs", "穿界引擎夹具", "验证体系 / 飞刃诅咒", "五项实际AI及Damage：出生墙内、出墙布防、横穿、一生一次、原缓入门限", "FlyingBladeCombat、SoulTerrain、SoulBreach", "139已验收；分级证据见记录"),
+    ("checks/ZenithPrototypeCheck/FlyingBirthServerCheck.cs", "出生服务端夹具", "验证体系 / 飞刃诅咒", "木质/腐林/环境/印记四类真实接收帧，各有有效与残缺正反例", "SoulPrimaryCombat.IsThinbladeDisabled、WoodCombat、WoodBondRelay、EnvironmentPlayer、FlyingBladeMarks", "139已验收；分级证据见记录"),
+    ("docs/0.3.139-飞刃出生诅咒与穿界.md", "版本记录", "版本记录 / 飞刃诅咒", "出生与首包合同、穿界布防、服务端残缺上报拒绝及分级证据", "完整版本开发路线", "139已验收；分级证据见记录"),
+    ("ZenithReborn/SoulWeaponSpecial.cs", "共享专属射弹", "战斗 / 材料武器", "实体剑/飞刃共用十材料与支援专属派发，沿用来源快照/冷却，修养蜂人早退和星怒方向", "SoulBlade、FlyingBladeCombat、SoulPlayer、WoodPlayer", "138已验收；分级证据见记录"),
+    ("ZenithReborn/WoodBondRelay.cs", "羁绊中继", "木质族 / 网络", "独立action12收发、魔光/永夜映射，核对真实魂/主槽/序号/弹幕与当前持魂，不接受客户端D", "SoulSource.TryResolve、WoodBondCore/Forge/Rot/Ember", "138已验收；分级证据见记录"),
+    ("checks/ZenithPrototypeCheck/SwordSpecialCheck.cs", "专属引擎夹具", "验证体系 / 材料武器", "115项实际实体剑/飞刃AI生成、9把材料武器、快照/来源/单次/支援冷却/旁观保护与星怒方向", "SoulWeaponSpecial、FlyingBladeCombat", "138已验收；分级证据见记录"),
+    ("checks/ZenithPrototypeCheck/WoodBondContractCheck.cs", "木质合同夹具", "验证体系 / 木质", "73项真实主攻凋蚀、灰烬主体去重、独立免疫与NPC禁伤、服务器正反帧", "WoodBondRelay、SoulSource.TryResolve", "138已验收；分级证据见记录"),
+    ("docs/0.3.138-跨族专属射弹与木质合同.md", "版本记录", "版本记录 / 跨族合同", "既定规格纠偏、共享专属射弹、木质来源重判和直伤广播、分级验证", "完整版本开发路线、武器全集实现覆盖", "138已验收；分级证据见记录"),
 
     ("docs/武器全集实现覆盖.md", "冻结覆盖表", "内容制作 / 武器全集", "冻结136提交21e8e5c逐项核对91项103类型，区分具名规则/局部与漂移/代理/待专属；两处规格反证和下一批制作组", "WeaponCatalogue、完整版本开发路线", "已核对；非最终验收"),
     ("ZenithReborn/SoulJourney.cs", "旅程模型", "成长 / 引导", "基于当前剑魂事实组织可执行目标，真实主攻、魂芯、主线、复生缺项与探索续接，不保存额外任务进度", "SoulProgress、SoulItem、EnvironmentRules", "候选验证中"),

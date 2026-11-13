@@ -1,6 +1,6 @@
 # 天顶复苏 · 诅咒残魂 — 问题反向索引
 
-> 基线：`ZenithReborn/build.txt` `version = 0.3.138`。本文按**当前磁盘内容**描述；偏锋替换后诅咒口径见 0.3.131 记录。
+> 基线：`ZenithReborn/build.txt` `version = 0.3.139`。本文按**当前磁盘内容**描述；偏锋替换后诅咒口径见 0.3.131 记录。
 > 用法：从玩家/开发者的**现象**出发，按表内顺序（1 = 最可能）逐个检查「优先检查」列的符号；「关联检查位置」是能复现或证伪该分支的夹具/脚本。
 > 所有行号均对照源码核过一次；不确定级别的只写文件名。
 
@@ -36,8 +36,8 @@
 | 1 | 飞刃族三条件 | `ZenithReborn/FlyingBladeFamily.cs:70` `Enabled = Attached && TraitMains.Any() && Activated` | `checks/ZenithPrototypeCheck/FlyingBladeCheck.cs` |
 | 2 | 木质族有效寄宿与特性 | `HostedWood`（`SoulCurses.cs:90`）供阶段/生命/倍率/Full/森林/归冠，`CombatWood`（`:91`）供战斗特性；二者保留独立入口，但 0.3.131 偏锋替换后 `TraitEnabled` 恒为 true，特性不会再因旧切换诅咒只认第一把。看到「8 把却只 1 把」先核对同一剑魂的有效主槽、已生效支援槽及两处实际输入 | `checks/ZenithPrototypeCheck/WoodCheck.cs`、`CurseCheck.cs` |
 | 3 | 矿石族入场资格 | `ZenithReborn/OreFamily.cs:85`（`TriggerEligible`：`PrimaryOrdinal>=0` 且 `Count>0`）；未解除切换时 `OreFlightMains` 只取前 4 把（`ZenithReborn/SoulCurses.cs:81`） | `checks/ZenithPrototypeCheck/OreCheck.cs` |
-| 4 | 神圣天堂门槛 | `ZenithReborn/HolyHeavenFamily.cs:13` `Enabled` 要求至少一把在 `TraitItems` | `checks/ZenithPrototypeCheck/HolyHeavenCheck.cs`（`Check.cs:63`） |
-| 5 | 剑灵族 | `ZenithReborn/LivingArmamentFamily.cs:9`（4 把，两处标注"暂定候选"） | `checks/ZenithPrototypeCheck/LivingArmamentCheck.cs`（`Check.cs:57`） |
+| 4 | 神圣天堂门槛 | `ZenithReborn/HolyHeavenFamily.cs:13` `Enabled` 要求至少一把在 `TraitItems` | `checks/ZenithPrototypeCheck/HolyHeavenCheck.cs`（`Check.cs:68`） |
+| 5 | 剑灵族 | `ZenithReborn/LivingArmamentFamily.cs:9`（4 把，两处标注"暂定候选"） | `checks/ZenithPrototypeCheck/LivingArmamentCheck.cs`（`Check.cs:62`） |
 | 6 | 族判定被短路 | `ZenithReborn/WeaponFamilies.cs:18`：木质/矿石**优先短路**返回 `Plain`，属设计，不是 bug | — |
 
 ### 现象：族计数不对（面板显示 N/M，但实际寄宿数不一样）
@@ -127,7 +127,7 @@
 | 2 | 木质面板同屏两套口径 | `ZenithReborn/SoulUIWoodPanel.cs:41`（`hostedMask`，不过滤）vs `:42`（`CombatWood`，过滤） | `checks/run_information_ui_render.ps1` |
 | 3 | 羁绊核心与战斗侧不同源 | `ZenithReborn/BondSnapshot.cs:59`（不叠 `TraitEnabled`）→ 与 `ZenithReborn/SoulCurses.cs:86` 可能差 1~7 把 | — |
 | 4 | 图鉴 `Active` 是**手写复算**，与战斗侧两份代码 | `ZenithReborn/SoulTraits.cs:16`（`All`）；例：`ore-tier-2` 用 `oreCount`，战斗侧用 `OreFamily.MainDamageMultiplier`（`ZenithReborn/OreFamily.cs:83`） | `checks/ZenithPrototypeCheck/TraitsCheck.cs` |
-| 5 | 成套浮窗路径是休眠代码 | `ZenithReborn/SoulDomainUI.cs:13`（`DomainMode` **默认 true，游戏内无写入点**，只有 checks 会置 false）→ `DrawChrome`/`DrawSoulRing`/`HandleWindowDrag` 约 300 行只在夹具里跑到 | `checks/ZenithPrototypeCheck/Check.cs:77`（`SoulUI.DomainMode=false`） |
+| 5 | 成套浮窗路径是休眠代码 | `ZenithReborn/SoulDomainUI.cs:13`（`DomainMode` **默认 true，游戏内无写入点**，只有 checks 会置 false）→ `DrawChrome`/`DrawSoulRing`/`HandleWindowDrag` 约 300 行只在夹具里跑到 | `checks/ZenithPrototypeCheck/Check.cs:82`（`SoulUI.DomainMode=false`） |
 | 6 | 点击命中框与绘制不同源 | `ZenithReborn/SoulUI.cs:211`（`SlotBounds`）vs `ZenithReborn/SoulArmoryLayout.cs:31`（`Slot`）vs `ZenithReborn/SoulItem.cs:28`（`SupportOrdinal`）三处必须同口径 | `checks/run_soul_input.ps1` |
 
 ### 现象：改完代码跑回归失败 / 回归假绿
@@ -242,3 +242,5 @@
 ### 现象：飞刃混编后材料剑的专属射弹丢失
 
 看FlyingBladeCombat的AimAt/Tick与每把specialReleased，不应回到飞刃命中事件反复生成。共享派发在SoulWeaponSpecial；养蜂人原版shoot为0须先做显式蜜蜂覆盖再判断；星怒改出生点后必须重算方向。来源、支援冷却和旁观保护由SwordSpecialCheck的生产AI路径检查。凋蚀组合核对魔光LightsBane而非旧误接Muramasa；服务端中继和创建共用SoulSource.TryResolve。
+
+139飞刃出生：FlyingBladeBirth.Capture→SoulPrimarySpawn.FlyingBirth→FlyingBladeShot.OnSpawn首包；快照追加ExtraAI，远端不随机。FlyingBladeHand按每把修正目标展开原扇面；残缺CanHitNPC与四类服务端入口同取SoulPrimaryCombat.IsThinbladeDisabled。创建流量仍接纳残缺合法出生。穿界由FlyingBladeCombat在原缓入结束且离开出生实心位置后布防，下一移动段才扫描SoulTerrain。

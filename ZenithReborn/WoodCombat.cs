@@ -96,7 +96,7 @@ public class WoodCombat : GlobalNPC
         if (Main.netMode != NetmodeID.Server || who < 0 || who >= Main.maxPlayers || index < 0 || index >= Main.maxNPCs) return;
         Player player = Main.player[who]; NPC npc = Main.npc[index];
         Projectile blade = Main.projectile.FirstOrDefault(p => p.active && p.owner == who && p.identity == identity && SoulPrimaryCombat.IsPrimary(p));
-        if (!player.active || player.dead || blade == null || npc.netID != netId || !Eligible(npc)) return;
+        if (!player.active || player.dead || blade == null || SoulPrimaryCombat.IsThinbladeDisabled(blade) || npc.netID != netId || !Eligible(npc)) return;
         SoulItem soul = FindSoul(player, blade.GetGlobalProjectile<SoulSource>().SoulId);
         if (soul == null || player.HeldItem.ModItem is not SoulItem held || held.SoulId != soul.SoulId) return;
         if (!finished && npc.active) Apply(npc, player, soul, blade.damage);

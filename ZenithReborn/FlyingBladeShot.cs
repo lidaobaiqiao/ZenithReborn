@@ -20,6 +20,7 @@ public class FlyingBladeShot : ModProjectile
     // 魂身份只存于共享来源，兼容访问口不再维护第二份真实状态。
     public string SoulId {get=>Projectile.GetGlobalProjectile<SoulSource>().SoulId;set=>Projectile.GetGlobalProjectile<SoulSource>().SoulId=value;}
     public FlyingBladeCombat Combat {get;}=new();
+    public FlyingBladeBirth Birth {get;private set;}
     public int MarkTier=>Math.Clamp((int)Projectile.ai[2],0,2);
 
     // 三阶段枚举对外公开，只为让视觉层按阶段分支，不参与伤害与命中判断。
@@ -53,12 +54,13 @@ public class FlyingBladeShot : ModProjectile
         Projectile.friendly=true;Projectile.penetrate=-1;
         Projectile.tileCollide=false;Projectile.DamageType=DamageClass.Melee;
         Projectile.usesLocalNPCImmunity=true;Projectile.localNPCHitCooldown=RotationTick;
-        Projectile.timeLeft=600;
+        Projectile.timeLeft=600;Birth=default;
     }
     public override void OnSpawn(IEntitySource source)
     {
         // NewProjectile 会在返回前发送首次生成包，来源必须在 OnSpawn 中就绪。
         if(source is EntitySource_ItemUse item&&item.Item.ModItem is SoulItem soul)SoulId=soul.SoulId;
+        if(source is SoulPrimarySpawn spawn&&spawn.FlyingBirth is { } birth)Birth=birth;
     }
     // 阶段与计时由拥有者纠正，远端平滑推进同一状态；中途加入也能接上旋转和收回。
     public override void SendExtraAI(System.IO.BinaryWriter writer)
@@ -66,7 +68,7 @@ public class FlyingBladeShot : ModProjectile
         writer.Write((byte)stage);writer.Write(rotateLeft);writer.Write(travel);writer.Write(easeFrame);
         writer.Write(Projectile.rotation);
         impact.Write(writer);
-        writer.Write(SoulId);
+        writer.Write(SoulId);Birth.Write(writer);
     }
     public override void ReceiveExtraAI(System.IO.BinaryReader reader)
     {
@@ -79,6 +81,7 @@ public class FlyingBladeShot : ModProjectile
         bool fresh=impact.Read(reader);
         if(fresh&&!Main.dedServ&&Projectile.owner!=Main.myPlayer)pendingImpact=true;
         string id=reader.ReadString();SoulId=Guid.TryParseExact(id,"N",out _)?id:"";
+        Birth=FlyingBladeBirth.Read(reader);
     }
     private void SyncState()
     {
@@ -135,7 +138,7 @@ public class FlyingBladeShot : ModProjectile
         Projectile.velocity=Vector2.Zero;
         SyncState();
     }
-    public override bool? CanHitNPC(NPC target)=>stage==Stage.Return && !ReturnHits?false:SoulPrimaryCombat.IndependentHit(Projectile,target);
+    public override bool? CanHitNPC(NPC target)=>Birth.ThinbladeDisabled||stage==Stage.Return&&!ReturnHits?false:SoulPrimaryCombat.IndependentHit(Projectile,target);
     public string KillReason=""; // 夹具诊断：记录收回期 Kill 的触发条件
     public string DebugState=>$"phase={stage} rotateLeft={rotateLeft} travel={travel:F0} vel={Projectile.velocity} timeLeft={Projectile.timeLeft} active={Projectile.active} {KillReason}";
     public override void OnHitNPC(NPC target,NPC.HitInfo hit,int damageDone)

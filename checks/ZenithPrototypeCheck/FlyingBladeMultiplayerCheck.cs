@@ -17,6 +17,7 @@ public class FlyingBladeMultiplayerCheck : ModSystem
     private bool Mixed=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_MIXED")=="1";
     private bool Prehard=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_PREHARD")=="1";
     private bool WoodSpecial=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_WOOD_SPECIAL")=="1";
+    private bool BirthCurse=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_BIRTH_CURSE")=="1";
     private bool Enabled=>Role.Length>0&&Output.Length>0&&Main.SavePath.Contains("flying-mp-",StringComparison.OrdinalIgnoreCase);
     private bool entering,prepared,finished,serverWorld,serverDamaged;
     private int tick,waitingTicks,target=-1,hits,bursts,remoteImpacts,captured,lastCapture,holyFrames,oreFrames,environmentLayers;
@@ -27,6 +28,10 @@ public class FlyingBladeMultiplayerCheck : ModSystem
     private int beamFrames,beeFrames,rotSettlements,rotDirectHits,rotDirectDamage,remoteBondHits,pendingRot=-1;
     private float rotBudgetConsumed;
     private readonly Dictionary<int,int> rotDamages=[],otherServerDamages=[],remoteDamages=[];
+    private readonly record struct BirthSample(int owner,int identity,int host,float x,float y,bool disabled);
+    // identity仅在同一拥有者的活动弹幕中唯一，回收槽后会复用；生命周期监测必须以实际弹体实例为键。
+    private readonly Dictionary<FlyingBladeShot,BirthSample> birthSnapshots=[];
+    private int birthChanges;
     private static void CountDamage(Dictionary<int,int> counts,int damage)=>counts[damage]=counts.GetValueOrDefault(damage)+1;
     private static FlyingBladeMultiplayerCheck current;
     private MonoMod.RuntimeDetour.Hook consumeHook,strikeHook,packetHook;
@@ -115,6 +120,14 @@ public class FlyingBladeMultiplayerCheck : ModSystem
         if(!Enabled||finished||(Main.dedServ?!serverWorld:Main.gameMenu))return;
         try
         {
+            if(BirthCurse)
+                foreach(var projectile in Main.ActiveProjectiles)
+                    if(projectile.ModProjectile is FlyingBladeShot blade)
+                    {
+                        var birth=blade.Birth;var sample=new BirthSample(projectile.owner,projectile.identity,blade.HostType,birth.Offset.X,birth.Offset.Y,birth.ThinbladeDisabled);
+                        if(birthSnapshots.TryGetValue(blade,out var previous)){if(previous!=sample)birthChanges++;}
+                        else birthSnapshots.Add(blade,sample);
+                    }
             if(Role=="server"){tick++;Server();return;}
             Player player=Main.LocalPlayer;
             // 隔离截图关闭小地图与界面遮挡，使目标、刀刃和爆发能在画面中直接核对。
@@ -125,6 +138,7 @@ public class FlyingBladeMultiplayerCheck : ModSystem
                 prepared=true;soul=(SoulItem)new Item(ModContent.ItemType<SoulItem>()).ModItem;
                 soul.SoulId=RunSoulId(Role);
                 soul.Attached=true;soul.Cores=63;soul.Kills=SoulProgress.All;soul.Seals=SoulCurses.All;
+                if(BirthCurse)soul.Seals&=~(SoulCurses.Brain|SoulCurses.Cultist|SoulCurses.Bee|SoulCurses.Flower|SoulCurses.Temple);
                 for(int i=0;i<10;i++)soul.Hosts[i]=new Item(FlyingBladeFamily.Weapons[i]);
                 if(Mixed)
                 {
@@ -149,6 +163,8 @@ public class FlyingBladeMultiplayerCheck : ModSystem
                     soul.ForestHosts[0]=new Item(ItemID.BorealWoodSword);soul.ForestHosts[1]=new Item(ItemID.PearlwoodSword);
                     int[] supports=[ItemID.PalmWoodSword,ItemID.RichMahoganySword,ItemID.EbonwoodSword,ItemID.EnchantedSword];
                     for(int i=0;i<supports.Length;i++)soul.SupportHosts[i]=new Item(supports[i]);
+                    // 偏锋未解除时百炼只认真实前四主槽；铜剑放第三索引，不能用后槽伪造矿石联动。
+                    if(BirthCurse)(soul.Hosts[3],soul.Hosts[9])=(soul.Hosts[9],soul.Hosts[3]);
                 }
                 player.inventory[0]=soul.Item;player.selectedItem=0;soul.RefreshStats();
                 NetMessage.SendData(MessageID.SyncEquipment,number:Main.myPlayer,number2:0);
@@ -200,6 +216,7 @@ public class FlyingBladeMultiplayerCheck : ModSystem
                 bool mixedPassed=!Mixed||holyFrames>0&&oreFrames>0&&(Role!="owner"||environmentLayers>0&&soul.YujianCharge>0);
                 mixedPassed&=!Prehard||dotForgeBonus>0&&dotSnapshots>0&&(Role!="owner"||guardMaximum>0&&guardBlocked>0);
                 mixedPassed&=!WoodSpecial||beamFrames>0&&beeFrames>0&&remoteBondHits>0;
+                mixedPassed&=!BirthCurse||BirthPassed();
                 finished=true;Write(hits>0&&bursts>0&&captured>0&&(Role!="observer"||remoteImpacts>0)&&mixedPassed,"completed");
                 Netplay.Disconnect=true;Main.autoSave=false;Main.instance.Exit();
             }
@@ -226,6 +243,7 @@ public class FlyingBladeMultiplayerCheck : ModSystem
         if(npc.life<1000000)serverDamaged=true;
         if(Prehard)ObserveWood(npc);
         bool woodPassed=!WoodSpecial||rotSettlements>0&&rotBudgetConsumed>0&&rotDirectHits>0&&rotDirectDamage>0;
+        woodPassed&=!BirthCurse||BirthPassed();
         if(tick%30==0){npc.netUpdate=true;Write(serverDamaged&&woodPassed,"running life="+npc.life);}
     }
     private void ObserveWood(NPC npc)
@@ -239,6 +257,7 @@ public class FlyingBladeMultiplayerCheck : ModSystem
     private void Write(bool passed,string state)
     {
         if(Role=="server"&&WoodSpecial)passed&=rotSettlements>0&&rotBudgetConsumed>0&&rotDirectHits>0&&rotDirectDamage>0;
+        if(BirthCurse)passed&=BirthPassed();
         Directory.CreateDirectory(Output);
         string report=JsonSerializer.Serialize(new {
             role=Role,passed,state,tick,netMode=Main.netMode,player=Main.myPlayer,hits,bursts,remoteImpacts,captured,
@@ -247,6 +266,7 @@ public class FlyingBladeMultiplayerCheck : ModSystem
             woodSpecialSetup=WoodSpecial,beamFrames,beeFrames,rotSettlements,rotBudgetConsumed,rotDirectHits,rotDirectDamage,remoteBondHits,
             woodPackets,bondPackets,markPackets,
             rotDamages,otherServerDamages,remoteDamages,
+            birthCurseSetup=BirthCurse,birthChanges,birthSnapshots=birthSnapshots.Values.ToArray(),
             worldReady=Main.dedServ?serverWorld:!Main.gameMenu,connectedPlayers=Main.player.Count(p=>p.active),
             targets=Main.npc.Where(n=>n.active&&n.ModNPC is FlyingBladeTestTarget).Select(n=>new {n.life,valid=HardOrePlayer.ValidTarget(n),layers=n.GetGlobalNPC<FlyingBladeMarks>().Ledger.Display(Main.GameUpdateCount).Layers}).ToArray(),
             sources=Main.player.Where(p=>p.active).Select(p=>new {p.name,p.selectedItem,heldSoul=(p.HeldItem.ModItem as SoulItem)?.SoulId,
@@ -259,6 +279,10 @@ public class FlyingBladeMultiplayerCheck : ModSystem
         File.WriteAllText(Path.Combine(Output,Role+".json"),report);
         File.AppendAllText(Path.Combine(Output,Role+"-timeline.jsonl"),report.Replace("\r","").Replace("\n","")+"\n");
     }
+    private bool BirthPassed()=>birthChanges==0&&birthSnapshots.Count>=80&&
+        birthSnapshots.Values.Any(b=>b.disabled)&&birthSnapshots.Values.Any(b=>!b.disabled)&&
+        birthSnapshots.Values.All(b=>float.IsFinite(b.x)&&float.IsFinite(b.y)&&new Vector2(b.x,b.y).Length()>0&&
+            new Vector2(b.x,b.y).Length()<=SoulDeviation.MaxOffsetAt(CurseStage.Cursed));
 }
 
 // 固定生命上限必须存在于两端的类型定义中，不能只在服务器改原版 NPC 的 lifeMax。

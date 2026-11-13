@@ -8,7 +8,8 @@ namespace ZenithReborn;
 public sealed class FlyingBladeCombat
 {
     private readonly HashSet<long> primaryTargets=[];
-    private bool oreSpent,hasPrevious;
+    private bool oreSpent,hasPrevious,terrainArmed;
+    private int flightAge;
     private Vector2 previous;
     private Vector2 specialTarget;
     private bool specialAimReady,specialReleased;
@@ -39,10 +40,16 @@ public sealed class FlyingBladeCombat
     }
     public void Tick(Projectile p)
     {
+        flightAge++;
         // 起飞缓入结束时释放一次，近距离提前旋转也保留该次专属能力；旁观端不重放生成。
         if(specialAimReady&&!specialReleased&&Valid(p)&&++specialAge>=FlyingBladeShot.LaunchEaseFrames)
         {specialReleased=true;SoulWeaponSpecial.Release(p,specialTarget,SpecialDamage);}
-        if(hasPrevious)Blessings.CrossedSolid(p,previous,p.Center);
+        if(Valid(p))
+        {
+            // 先离开出生墙体且度过原有缓入，下一段移动才允许取得穿界；不能把出生在墙内当作穿墙。
+            if(terrainArmed&&hasPrevious)Blessings.CrossedSolid(p,previous,p.Center);
+            if(flightAge>=FlyingBladeShot.LaunchEaseFrames&&!SoulTerrain.SolidAt(p.Center))terrainArmed=true;
+        }
         previous=p.Center;hasPrevious=true;
     }
     public void CompleteReturn(Projectile p)=>Blessings.CompleteReturn(p);

@@ -9,6 +9,9 @@ namespace ZenithReborn;
 public static class SoulPrimaryCombat
 {
     public static bool IsPrimary(Projectile p)=>p.ModProjectile is SoulBlade or FlyingBladeShot;
+    // 残缺判断供真实命中及服务器上报入口共用；不用于拒绝合法弹体出生或取消其飞行。
+    public static bool IsThinbladeDisabled(Projectile p)=>p.ModProjectile switch {
+        SoulBlade blade=>blade.ThinbladeDisabled,FlyingBladeShot blade=>blade.Birth.ThinbladeDisabled,_=>false};
     // 原版射弹会占用NPC的拥有者免疫；剑魂主攻只服从各自的局部冷却，不能被附属蜜蜂等长期封锁。
     // 只为有效敌人给出明确许可；友善、无敌及无剑魂的旧路径仍交还引擎判定，不清写全局免疫数组。
     public static bool? IndependentHit(Projectile projectile,NPC target)

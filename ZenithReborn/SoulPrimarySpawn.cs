@@ -7,5 +7,7 @@ namespace ZenithReborn;
 public sealed class SoulPrimarySpawn : EntitySource_ItemUse
 {
     public Item Host {get;}
-    public SoulPrimarySpawn(Player player,SoulItem soul,Item host):base(player,soul.Item){Host=host;}
+    public FlyingBladeBirth? FlyingBirth {get;}
+    public SoulPrimarySpawn(Player player,SoulItem soul,Item host,FlyingBladeBirth? flyingBirth=null):base(player,soul.Item)
+    {Host=host;FlyingBirth=flyingBirth;}
 }

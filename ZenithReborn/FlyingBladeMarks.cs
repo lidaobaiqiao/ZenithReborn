@@ -60,7 +60,7 @@ public class FlyingBladeMarks : GlobalNPC
     public static bool Execute(Projectile projectile,NPC target)
     {
         if(Main.netMode==NetmodeID.MultiplayerClient||!projectile.active||projectile.ModProjectile is not FlyingBladeShot shot||
-            shot.MarkTier<=0||projectile.damage<=0||!HardOrePlayer.ValidTarget(target)||target.life<=0||
+            shot.Birth.ThinbladeDisabled||shot.MarkTier<=0||projectile.damage<=0||!HardOrePlayer.ValidTarget(target)||target.life<=0||
             projectile.owner<0||projectile.owner>=Main.maxPlayers)return false;
         Player player=Main.player[projectile.owner];
         if(!player.active||player.dead)return false;

@@ -24,13 +24,12 @@
 
 ## 当前Codex运行时任务
 
-138已完成集成/独立复核/9245项与真实双客户端，同包备份安装；其任务图已清理，细节保留在138版本记录。宿主无WorkBuddy TaskCreate，以下用collaboration agent_id映射。
+139已完成集成/独立复核/96专项/9341全量/真实双客户端并同包安装，其任务图清理。整体目标仍按完整C01–C12活动。宿主使用collaboration agent_id，无WorkBuddy TaskCreate。
 
 | ID | 类型 | 交付物 | 前置 | 写集合 | 读取冻结 | 状态 | 运行时 |
 |---|---|---|---|---|---|---|---|
-| T139C | readonly | 出生诅咒与穿界差距定位 | 无 | 空 | git show2a1a3ff | completed | /root/review_138_contract |
-| T139B | modify-candidate | FlyingBladeBirth候选与首包接入说明 | T139C | artifacts/139-birth-candidate/ | git show2a1a3ff | completed（未集成未运行） | /root/journey_review_137 |
-| T139F | modify-candidate | 出生合同实际引擎夹具候选 | T139B | artifacts/139-birth-fixture/ | artifacts/139-birth-input九生产源码与候选 | running | /root/weapon_coverage_138 |
-| T139I | root | 139出生/穿界/服务端门禁集成与验证发布 | T139B、T139F | 当前生产源码/地图/检查/记录；构建/游戏/安装唯一所有者 | 当前139待开工 | ready | root |
+| T140P | modify-candidate | 四把肉前剑方案 | 无 | artifacts/140-early-content-plan/ | git show1ae07df | failed（代理实际usage limit，无交付） | /root/journey_review_137 |
+| T140PR | root-candidate | 四剑实施方案 | T140P failed | artifacts/140-early-content-plan/plan.md | 已读实际相关源，历史矩阵明确待刷新 | completed（未实装） | root |
+| T140I | root | 四剑制作、图鉴/表现与引擎/实战验收 | T140PR、139正式安装 | 当前生产/地图/检查/记录；构建游戏安装唯一所有者 | 当前139，140待开工 | ready | root |
 
-子代理不操作共享构建、游戏、安装或正式存档。候选不直接写生产。总目标按完整C01–C12保持活动。
+代理额度失败已有实际错误，root直接继续，不等待额度或用户接手。正式存档和隔离测试持续分离。
