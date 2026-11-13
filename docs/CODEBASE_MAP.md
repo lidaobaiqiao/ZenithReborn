@@ -1,6 +1,6 @@
 # 天顶复苏 · 诅咒残魂 — 代码地图
 
-> 基线版本：`ZenithReborn/build.txt` → `version = 0.3.139`（`displayName = 天顶复苏 · 诅咒残魂`）
+> 基线版本：`ZenithReborn/build.txt` → `version = 0.3.140`（`displayName = 天顶复苏 · 诅咒残魂`）
 > 本文所有 `文件:行号` 均已对照当前工作区源码抽查核验；与既有调查稿不一致处以源码为准（差异清单见文末）。
 > 描述的是 2026-11-04 清理提交 `e59f29bd` 之后的磁盘内容；此后每次提交都会由 pre-commit 钩子核对索引新鲜度、行号越界、版本号与源码计数，**但模块职责的描述准确度仍需改代码的人在同一提交里更新**。
 
@@ -14,11 +14,11 @@
 |---|---|---|
 | 目标框架 | `net8.0`，`LangVersion 12`，`BuildMod=false` | `ZenithReborn/ZenithReborn.csproj` |
 | tML 版本 | 1.4.4（`tMLMod.targets`），引用 `Luminance` 做 primitive 渲染 | 同上 |
-| 代码规模 | `ZenithReborn/*.cs` = **149** 个，平铺在根目录（无子命名空间分层） | `ls ZenithReborn/*.cs \| wc -l` |
+| 代码规模 | `ZenithReborn/*.cs` = **158** 个，平铺在根目录（无子命名空间分层） | `ls ZenithReborn/*.cs \| wc -l` |
 | 着色器 | 3 个 `.fx`（`ZRSwordFlow` / `ZRGlassScreen` / `ZRMaterialSurface`）+ 3 个同名 `.fxc` 对照产物 | `ZenithReborn/Assets/Effects/` |
 | 资产 | 52 张 PNG（矿石剑身图集 21 / 材质贴图 12 / Boss 立绘 19）+ `SwordSpark.png` + `ZoneMask.zrdata` | 见 §15 |
 | 本地化 | `zh-Hans.hjson` / `en-US.hjson`，各 129 行，仅覆盖 `Items/Buffs/NPCs/Projectiles/Keybinds` | `ZenithReborn/Localization/` |
-| 验证体系 | 独立附属模组 `checks/ZenithPrototypeCheck`（117 个 `.cs`）+ `checks/*.py` 59 个 + `checks/*.ps1` 41 个 | §17 |
+| 验证体系 | 独立附属模组 `checks/ZenithPrototypeCheck`（121 个 `.cs`）+ `checks/*.py` 60 个 + `checks/*.ps1` 41 个 | §17 |
 | 打包排除 | `docs` / `checks` / `VfxLibrary` / `tools` 四目录不进成品包 | `checks/package_install.py:70` |
 
 ### 验证等级约定（全文通用）
@@ -38,13 +38,13 @@
 
 | 路径 | 规模 | 职责 | 是否进成品包 |
 |---|---|---|---|
-| `ZenithReborn/` | 149 `.cs` + Assets + Localization | 主模组全部运行时代码；文件平铺，靠文件名前缀表达归属（`Soul*`=剑魂核心/UI，`Wood*`/`Ore*`/`FlyingBlade*`/`HolyHeaven*`/`Living*`/`Environment*`=各族，`Vfx*`/`Sword*`=渲染） | 是 |
+| `ZenithReborn/` | 158 `.cs` + Assets + Localization | 主模组全部运行时代码；文件平铺，靠文件名前缀表达归属（`Soul*`=剑魂核心/UI，`Wood*`/`Ore*`/`FlyingBlade*`/`HolyHeaven*`/`Living*`/`Environment*`=各族，`Vfx*`/`Sword*`=渲染） | 是 |
 | `ZenithReborn/Assets/Effects/` | 3 `.fx` + 3 `.fxc` + 4 `.fxh` + `build-manifest.json` | 着色器与编译对照。4 个 `.fxh` 是**双重孤儿**（无 `#include`，且被 `buildIgnore` 排除） | 是（`.fxh` 被排除） |
 | `ZenithReborn/Assets/Vfx/` | `SwordBody/*.png` 21 张、`Materials/SwordFlow/*` 13 个 | 运行时贴图源（`ModContent.Request` 直接读） | 是 |
 | `ZenithReborn/Assets/UI/BossPortraits/` | 19 张 PNG + `sources.json` | Boss 动态头像图集 | 是 |
-| `checks/ZenithPrototypeCheck/` | 117 `.cs` + `Assets/` + `Localization/` | 独立验收模组，`modReferences = ZenithReborn`，用 **HintPath 引 Release DLL** | 否 |
-| `checks/*.py` / `checks/*.ps1` | 59 / 41 | 构建期代码生成（`emit_*`）、资产校验、GPU 采集启动、打包安装 | 否 |
-| `docs/` | 85 顶层 `.md` + `docs/archive/` 126 `.md` | 版本记录 / 设计定稿 / 参考表 / 索引 | 否 |
+| `checks/ZenithPrototypeCheck/` | 121 `.cs` + `Assets/` + `Localization/` | 独立验收模组，`modReferences = ZenithReborn`，用 **HintPath 引 Release DLL** | 否 |
+| `checks/*.py` / `checks/*.ps1` | 60 / 41 | 构建期代码生成（`emit_*`）、资产校验、GPU 采集启动、打包安装 | 否 |
+| `docs/` | 86 顶层 `.md` + `docs/archive/` 126 `.md` | 版本记录 / 设计定稿 / 参考表 / 索引 | 否 |
 | `tools/` | 222 文件 | 制作端：`ZenithMaterialLab`（独立模组）、`ilspy`、`decomp`、`xnbcli` 源码与二进制 | 部分（`tools` 目录被排除，但 `ZenithMaterialLab` 源码入库） |
 | `VfxLibrary/` | 11756 文件 | 制作端素材库 + 原版特效浏览器。`library.json` 自报 `runtimeIntegrated: false` | 否 |
 | `artifacts/` | 约 16 GB | 构建产物、备份、安装记录、调查产物。**整目录被 `.gitignore` 忽略** | 否 |
@@ -636,10 +636,10 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | 硬编码路径 | `<Import Project="E:/SteamLibrary/.../tMLMod.targets" />` → **不可移植** |
 | 调度入口 | `Check.cs:11` `class Check : ModSystem`；`PostAddRecipes`（服务端）/ `PostUpdateEverything`（客户端） |
 | 路由机制 | **环境变量**：`Check.cs:34` 读 `ZENITH_CHECK_REPORT`，为空则整体退出；`:38-170` 14 个 `ZENITH_*` 分支各自硬编码套件清单并 `Environment.Exit(0)` |
-| 总回归入口 | `ZENITH_WOOD`（`Check.cs:130` 区块）串联各模块套件 |
+| 总回归入口 | `ZENITH_WOOD`（`Check.cs:140` 区块）串联各模块套件 |
 | 断言原语 | `Check.cs:15` `Assert(bool,string)` —— 失败即抛异常，**快速失败**；`PASS: N` 是成功数不是总数 |
 | 第二调度体系 | 49 个文件不经过 `Check.cs`，各自在 `ModSystem` 钩子里读 `ZENITH_*_RENDER/GPU/GUI`，由 `checks/run_*.ps1` 启动 |
-| 脚本 | `checks/*.py` 59 个（生成/校验/采集）、`checks/*.ps1` 41 个（构建/启动/上手配置） |
+| 脚本 | `checks/*.py` 60 个（生成/校验/采集）、`checks/*.ps1` 41 个（构建/启动/上手配置） |
 | 打包安装 | `checks/package_install.py:70` 排除 `docs/checks/VfxLibrary/tools`；`:73` `tools` 下额外排除 dll/exe/pdb/zip/tmod |
 
 **⚠ 夹具体系的 6 个陷阱（写新夹具或排查假阴性必读）**
@@ -696,3 +696,5 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 138实际混编免疫合同：`SoulPrimaryCombat.IndependentHit`只绕过附属射弹的拥有者全局门，保留自身局部冷却、敌人可受伤条件以及各主攻先行的残缺/断锋/收回限制；不清写NPC共享免疫。来源与真正首击仍由原模块负责。
 
 139飞刃出生：FlyingBladeBirth.Capture→SoulPrimarySpawn.FlyingBirth→FlyingBladeShot.OnSpawn首包；快照追加ExtraAI，远端不随机。FlyingBladeHand按每把修正目标展开原扇面；残缺CanHitNPC与四类服务端入口同取SoulPrimaryCombat.IsThinbladeDisabled。创建流量仍接纳残缺合法出生。穿界由FlyingBladeCombat在原缓入结束且离开出生实心位置后布防，下一移动段才扫描SoulTerrain。
+
+140肉前四剑归属：EarlySwordRules唯一参数/说明；SoulWeaponSpecial→EarlySwordSpecial（冰箭/草叶），SoulPrimaryCombat.Hit→EarlySwordCombat（棘刺/火山）；EarlySwordState同魂冷却不因换持物重置，EarlySwordHitBudget每主攻实例首次命中。EarlySwordSpawn在首包前携提供者/排除主体，EarlySwordPayload继承真实主槽并限制不同主体/免疫，衍生不回流主攻。EarlyCactusNeedle仅运动与硬像素绘制；声音在EarlySwordEffects，提示与图鉴读取同份规则。

@@ -125,6 +125,9 @@ public static class SoulTraits
                 "对应天顶材料剑处于有效主槽或支援槽；支援触发独立45帧冷却，使用实际主攻来源伤害。",TraitCategory.Sword,
                 hasMain&&equipped.Any(i=>i.type==type));
         }
+        foreach(var rule in EarlySwordRules.All)
+            Add("early-sword-"+rule.Type,rule.Name,rule.Description,"有效寄宿且有出战主剑；残缺刃不触发本能力。",TraitCategory.Sword,
+                hasMain&&equipped.Any(i=>i.type==rule.Type));
         Add("attachment","祝福 · 附着","残魂可以稳定依附武器；第一普通剑位永久可用。",
             "白天地表使用凝胶信物，与友善史莱姆王对话接受祝福。",TraitCategory.Growth,soul.Attached);
         // 图鉴标题取 Names、说明取 Description，偏锋替换后自动更新；保留 curse-Switching 键供 SoulBossUnlocks 的 Enum.TryParse 解析。

@@ -266,6 +266,21 @@ SURVEY_ARCHIVE_ROWS = [
 # 报告没有覆盖、由人工核对补写的条目（每一条都按源码/正文核过，不是占位符）。
 # 补写条目在状态列标 `人工补写`，方便与报告来源的条目区分。
 SUPPLEMENT_ROWS = [
+    ("checks/early_sword_evidence.py", "四剑发布证据", "验证体系 / 发布", "四剑16场景图片解码/摘要与8种真实多人场景的同魂来源检查；与旧飞刃证据分开", "release_evidence.py、package_install.py", "140已实测"),
+    ("checks/ZenithPrototypeCheck/MultiplayerFixtureSession.cs", "多人只读会话", "验证体系 / 联机公共", "共享真实连接、稳定魂身份、包摘要及回缓冲，不持有战斗场景", "FlyingBladeMultiplayerCheck、EarlySwordMultiplayerCheck", "140同包实测通过"),
+    ("checks/ZenithPrototypeCheck/EarlySwordMultiplayerCheck.cs", "四剑真实多人", "验证体系 / 肉前四剑", "七目标/4000服务器同步帧，自身与支援八case，实际命中分解/来源/两端图片与同包绑定", "MultiplayerFixtureSession、EarlySwordPayload、run_flying_multiplayer.ps1", "140同包实测通过"),
+    ("checks/ZenithPrototypeCheck/EarlySwordCheck.cs", "四剑引擎专项", "验证体系 / 肉前四剑", "真实实体/飞刃时机、首次预算、来源/暴击/支援/冷却/残缺、首包与主体上限", "EarlySwordRules、EarlySwordPayload、EarlySwordState", "140引擎验证通过"),
+    ("ZenithReborn/EarlySwordRules.cs", "四剑规则", "肉前武器 / 规则", "四剑类型、触发时机、自身/支援参数与说明的唯一真源，不另增种族", "EarlySwordSpecial、EarlySwordCombat、SoulTraits、SoulUIWeaponCatalogue", "140开发中"),
+    ("ZenithReborn/EarlySwordState.cs", "四剑状态", "肉前武器 / 预算", "同玩家同魂/提供武器冷却及每个真实主攻实例的一次命中预算，过期回收，不靠换持物重置", "EarlySwordRules、EarlySwordCombat、EarlySwordSpecial", "140开发中"),
+    ("ZenithReborn/EarlySwordSpawn.cs", "衍生出生上下文", "肉前武器 / 来源", "首包前携提供者与排除主体，继承真正主槽而非冒用支援类型", "EarlySwordPayload、SoulSource", "140开发中"),
+    ("ZenithReborn/EarlySwordPayload.cs", "衍生命中合同", "肉前武器 / 子弹", "首包/更新的类型及暴击、原目标排除、独立免疫与不同主体上限，不成为主攻", "EarlySwordSpawn、EarlySwordRules、SoulPrimaryCombat.IndependentHit", "140开发中"),
+    ("ZenithReborn/EarlySwordSpecial.cs", "四剑释放", "肉前武器 / 释放", "既有释放节点的冰箭与草叶；原版已核验AI，伤害沿真实主槽快照", "SoulWeaponSpecial、EarlySwordRules、EarlySwordState", "140开发中"),
+    ("ZenithReborn/EarlySwordCombat.cs", "四剑命中协调", "肉前武器 / 命中", "仙人掌/火山首次实际主命中触发，归属和残缺检查、同魂冷却协调", "SoulPrimaryCombat、EarlySwordHitBudget、EarlySwordPayload", "140开发中"),
+    ("ZenithReborn/EarlyCactusNeedle.cs", "棘刺弹体", "肉前武器 / 表现", "共享距离/速度推导寿命，直线单穿与当前批次硬像素尖棘；不切换材质状态", "EarlySwordRules、EarlySwordPayload", "140开发中"),
+    ("ZenithReborn/EarlySwordTooltips.cs", "四剑提示", "肉前武器 / 说明", "物品提示读取规则真源，定宽换行，不复制能力或伤害计算", "EarlySwordRules", "140开发中"),
+    ("ZenithReborn/EarlySwordEffects.cs", "四剑声音", "肉前武器 / 表现", "提供者每次触发一次短促原版声音，与子弹数量分离，服务端不播放", "EarlySwordCombat、EarlySwordSpecial", "140开发中"),
+    ("checks/ZenithPrototypeCheck/EarlySwordNativeCheck.cs", "四剑引擎检查", "验证体系 / 肉前四剑", "复用实际ItemCheck并捕获OnSpawn参数，刷新冰箭/草叶/火山的原版弹体及真实Update生命周期", "LivingMeleeMatrix.Trial、Projectile.Update", "140引擎验证通过"),
+    ("docs/0.3.140-肉前四剑与原生行为.md", "版本记录", "版本记录 / 肉前四剑", "四剑实际内容、原生行为刷新、职责与分级验收", "完整版本开发路线、武器全集实现覆盖", "开发中"),
     ("ZenithReborn/FlyingBladeBirth.cs", "出生快照", "飞刃族 / 诅咒", "每把固定偏锋/薄刃结果，复用唯一随机入口与上界，首包/更新包读写及非法输入收敛", "SoulDeviation、SoulThinblade、SoulPrimarySpawn、FlyingBladeShot", "139已验收；分级证据见记录"),
     ("checks/ZenithPrototypeCheck/FlyingBirthCheck.cs", "出生引擎夹具", "验证体系 / 飞刃诅咒", "真实Launch逐把出生、方向、概率阶段、网络快照与实际残缺命中保护", "FlyingBladeBirth、FlyingBladeHand", "139已验收；分级证据见记录"),
     ("checks/ZenithPrototypeCheck/FlyingBreachCheck.cs", "穿界引擎夹具", "验证体系 / 飞刃诅咒", "五项实际AI及Damage：出生墙内、出墙布防、横穿、一生一次、原缓入门限", "FlyingBladeCombat、SoulTerrain、SoulBreach", "139已验收；分级证据见记录"),

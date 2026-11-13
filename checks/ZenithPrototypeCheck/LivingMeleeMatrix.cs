@@ -11,7 +11,7 @@ namespace ZenithPrototypeCheck;
 // 比较同一固定目标和武器下的真实玩家与生产代理；记录未能验证的情况。
 internal static class LivingMeleeMatrix
 {
-    private static object Trial(int type,bool useProxy)
+    internal static object Trial(int type,bool useProxy)
     {
         foreach(var p in Main.projectile)p.active=false;
         foreach(var n in Main.npc)n.active=false;

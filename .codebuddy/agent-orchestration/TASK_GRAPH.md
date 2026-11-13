@@ -24,12 +24,10 @@
 
 ## 当前Codex运行时任务
 
-139已完成集成/独立复核/96专项/9341全量/真实双客户端并同包安装，其任务图清理。整体目标仍按完整C01–C12活动。宿主使用collaboration agent_id，无WorkBuddy TaskCreate。
+140已完成集成、独立复核、167专项/9508全量/99图生产UI/真实八阶段双客户端，并同包备份安装，其任务图清理。整体C01–C12继续，141推进骨剑/血腥屠刀。宿主使用collaboration agent_id，无WorkBuddy TaskCreate。
 
 | ID | 类型 | 交付物 | 前置 | 写集合 | 读取冻结 | 状态 | 运行时 |
 |---|---|---|---|---|---|---|---|
-| T140P | modify-candidate | 四把肉前剑方案 | 无 | artifacts/140-early-content-plan/ | git show1ae07df | failed（代理实际usage limit，无交付） | /root/journey_review_137 |
-| T140PR | root-candidate | 四剑实施方案 | T140P failed | artifacts/140-early-content-plan/plan.md | 已读实际相关源，历史矩阵明确待刷新 | completed（未实装） | root |
-| T140I | root | 四剑制作、图鉴/表现与引擎/实战验收 | T140PR、139正式安装 | 当前生产/地图/检查/记录；构建游戏安装唯一所有者 | 当前139，140待开工 | ready | root |
-
-代理额度失败已有实际错误，root直接继续，不等待额度或用户接手。正式存档和隔离测试持续分离。
+| T141P | readonly | 骨剑/屠刀的肉前用途与接入方案 | 无 | 空 | git show626a2d7，四剑取140-integration-review | completed（root已接手决策） | /root/weapon_coverage_138 |
+| T141B | modify-candidate | 骨剑权威断步及目标出生令牌 | T141P | artifacts/141-bone-candidate/ | git show626a2d7；接口由root确定 | running | /root/weapon_coverage_138 |
+| T141I | root | 两剑集成/共享预算归属/追斩/验证 | 140正式安装 | 受管源码与地图/测试；构建游戏安装唯一所有者 | 140提交后开始写生产 | ready | root |

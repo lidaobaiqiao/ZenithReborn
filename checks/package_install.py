@@ -309,6 +309,6 @@ if matching_report(str(visible_colors_path.relative_to(out))):
         full_mod_set_controlled_world_tested=visible_colors['fullModSetWorldVerified'],
         full_mod_set_controlled_world_report=visible_colors['fullModSetWorldReport'])
 result.update(content_evidence(out, result['sha256']))
-result['live_multiplayer_tested'] = result['flying_blade_multiplayer_fixture_tested']
+result['live_multiplayer_tested'] = result['flying_blade_multiplayer_fixture_tested'] or result['early_sword_multiplayer_tested']
 (out / 'install-result.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
 print(json.dumps(result, ensure_ascii=False, indent=2))

@@ -1,6 +1,7 @@
 """读取当前包的内容验收证据；不沿用旧包哈希，不把局部联机扩大为全模组结论。"""
 import json
 import math
+from early_sword_evidence import early_catalogue_ui, early_catalogue_files, early_multiplayer, early_multiplayer_files
 
 
 def content_evidence(output, package_hash):
@@ -27,22 +28,29 @@ def content_evidence(output, package_hash):
         return (all(journey.get(k) is True for k in ("passed", "readOnly", "targetsFit", "host", "core", "seals", "catalogue", "environments", "narrowFocus", "bluntTargetVisible", "syntheticProductionInput")) and
                 type(journey.get("scenes")) is int and journey["scenes"] >= 10)
     journey = latest("information-ui-*/*/gpu.json", journey_ui)
+    early_ui = latest("information-ui-*/*/gpu.json", lambda d: early_catalogue_ui(d, production_ui))
+    if early_ui and not early_catalogue_files(output / early_ui):
+        early_ui = None
 
     def multiplayer(data):
-        if data.get("passed") is not True or data.get("actualDedicatedServer") is not True or data.get("actualClients") != 2:
+        if data.get("passed") is not True or data.get("actualDedicatedServer") is not True or type(data.get("actualClients")) is not int or data.get("actualClients") != 2:
             return False
         records = data.get("records", {})
         if not isinstance(records, dict) or set(records) != {"server", "owner", "observer"}:
             return False
         for role, mode in (("server", 2), ("owner", 1), ("observer", 1)):
             record = records[role]
-            if not isinstance(record, dict) or record.get("role") != role or record.get("passed") is not True or record.get("netMode") != mode or \
+            if not isinstance(record, dict) or record.get("role") != role or record.get("passed") is not True or type(record.get("netMode")) is not int or record.get("netMode") != mode or \
                     record.get("productionPackageSha256") != package_hash or record.get("worldReady") is not True:
                 return False
         players = [records[role].get("player") for role in ("owner", "observer")]
         return all(type(player) is int and 0 <= player < 255 for player in players) and players[0] != players[1]
 
-    mp = latest("flying-mp-*/multiplayer.json", multiplayer)
+    mp = latest("flying-mp-*/multiplayer.json", lambda d: multiplayer(d) and
+                all(r.get("earlySwordSetup") is not True for r in d["records"].values()))
+    early_mp = latest("flying-mp-*/multiplayer.json", lambda d: early_multiplayer(d, package_hash, multiplayer))
+    if early_mp and not early_multiplayer_files(output / early_mp):
+        early_mp = None
     mixed = prehard = wood_special = birth_curse = False
     def positive(record, key):
         return type(record.get(key)) is int and record[key] > 0
@@ -99,13 +107,16 @@ def content_evidence(output, package_hash):
                        len(snapshots[1]) == len(owner["birthSnapshots"]))
     return dict(graphics_information_ui_tested=ui is not None, graphics_information_ui_report=ui,
                 journey_progression_ui_tested=journey is not None, journey_progression_ui_report=journey,
+                early_sword_catalogue_ui_tested=early_ui is not None, early_sword_catalogue_ui_report=early_ui,
+                early_sword_multiplayer_tested=early_mp is not None, early_sword_multiplayer_report=early_mp,
                 flying_blade_multiplayer_fixture_tested=mp is not None,
                 flying_blade_multiplayer_fixture_report=mp,
                 flying_blade_cross_family_multiplayer_tested=mixed,
                 prehard_guard_dot_multiplayer_tested=prehard,
                 flying_special_wood_bond_multiplayer_tested=wood_special,
                 flying_birth_curse_multiplayer_tested=birth_curse,
-                live_multiplayer_scope="flying_blade_birth_curses_specials_and_wood_bond_network" if birth_curse else
+                live_multiplayer_scope="early_four_swords_own_support_network" if early_mp else
+                    "flying_blade_birth_curses_specials_and_wood_bond_network" if birth_curse else
                     "flying_blade_cross_family_specials_and_wood_bond_network" if wood_special else
                     "flying_blade_cross_family_and_prehard_guard_dot_network" if prehard else
                     "flying_blade_cross_family_first_hit_and_mark" if mixed else

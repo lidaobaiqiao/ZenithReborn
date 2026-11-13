@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -12,13 +11,14 @@ namespace ZenithPrototypeCheck;
 // 所有世界/人物均来自旧隔离档，自动操作不作为自然游玩或玩家手感证据。
 public class FlyingBladeMultiplayerCheck : ModSystem
 {
-    private string Role=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_ROLE")??"";
-    private string Output=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_OUTPUT")??"";
+    private readonly MultiplayerFixtureSession session=new();
+    private string Role=>session.Role;
+    private string Output=>session.Output;
     private bool Mixed=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_MIXED")=="1";
     private bool Prehard=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_PREHARD")=="1";
     private bool WoodSpecial=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_WOOD_SPECIAL")=="1";
     private bool BirthCurse=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_BIRTH_CURSE")=="1";
-    private bool Enabled=>Role.Length>0&&Output.Length>0&&Main.SavePath.Contains("flying-mp-",StringComparison.OrdinalIgnoreCase);
+    private bool Enabled=>Environment.GetEnvironmentVariable("ZENITH_EARLY_SWORD_MP")!="1"&&session.Enabled;
     private bool entering,prepared,finished,serverWorld,serverDamaged;
     private int tick,waitingTicks,target=-1,hits,bursts,remoteImpacts,captured,lastCapture,holyFrames,oreFrames,environmentLayers;
     private SoulItem soul;
@@ -40,8 +40,7 @@ public class FlyingBladeMultiplayerCheck : ModSystem
     private delegate void ConsumeOriginal(NPC npc,int player,string soul,float amount);
     private delegate int StrikeOriginal(NPC npc,NPC.HitInfo hit,bool fromNet,bool noPlayerInteraction);
     private Vector2 Anchor=>new(Main.spawnTileX*16,Main.spawnTileY*16-160);
-    private string RunSoulId(string role)=>Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
-        System.Text.Encoding.UTF8.GetBytes(Path.GetFullPath(Output)+"/"+role)))[..32].ToLowerInvariant();
+    private string RunSoulId(string role)=>session.SoulId(role);
     public override void Load()
     {
         if(!Main.dedServ){Main.OnPreDraw+=Enter;Main.OnPostDraw+=Capture;}
@@ -87,11 +86,7 @@ public class FlyingBladeMultiplayerCheck : ModSystem
     {
         if(!Enabled||Role=="server"||Main.gameMenu||captured>=3||tick-lastCapture<90||
             !Main.projectile.Any(p=>p.active&&p.ModProjectile is FlyingBladeMarkBurst))return;
-        var device=Main.graphics.GraphicsDevice;var size=device.PresentationParameters;
-        var pixels=new Color[size.BackBufferWidth*size.BackBufferHeight];device.GetBackBufferData(pixels);
-        using var texture=new Texture2D(device,size.BackBufferWidth,size.BackBufferHeight);texture.SetData(pixels);
-        using var png=File.Create(Path.Combine(Output,$"{Role}-combat-{captured++}.png"));
-        texture.SaveAsPng(png,texture.Width,texture.Height);lastCapture=tick;
+        session.Capture($"{Role}-combat-{captured++}.png");lastCapture=tick;
     }
     public override void OnWorldLoad(){serverWorld=true;if(Enabled&&Main.dedServ){Netplay.UseUPNP=false;Netplay.SaveOnServerExit=false;}}
     public override void OnWorldUnload()=>serverWorld=false;
@@ -106,12 +101,7 @@ public class FlyingBladeMultiplayerCheck : ModSystem
         entering=true;Directory.CreateDirectory(Output);
         try
         {
-            Main.LoadPlayers();var file=Main.PlayerList.FirstOrDefault();
-            if(file==null)throw new Exception("隔离玩家文件不存在");
-            file.SetAsActive();Main.ActivePlayerFileData.Player.name="FB_"+Role;Main.autoSave=false;
-            Netplay.ListenPort=7795;Netplay.SetRemoteIP("127.0.0.1");
-            Main.netMode=NetmodeID.MultiplayerClient;Main.menuMode=14;Netplay.StartTcpClient();
-            File.WriteAllText(Path.Combine(Output,Role+"-entry.txt"),"已由引擎请求TCP连接\n");
+            session.Connect("FB_");
         }
         catch(Exception ex){File.WriteAllText(Path.Combine(Output,Role+"-failure.txt"),ex.ToString());Main.instance.Exit();}
     }
@@ -272,8 +262,7 @@ public class FlyingBladeMultiplayerCheck : ModSystem
             sources=Main.player.Where(p=>p.active).Select(p=>new {p.name,p.selectedItem,heldSoul=(p.HeldItem.ModItem as SoulItem)?.SoulId,
                 souls=p.inventory.Select(i=>i.ModItem).OfType<SoulItem>().Select(s=>new{s.SoulId,s.Attached,count=FlyingBladeFamily.Count(s),wood=s.HostedWood.Count,support=s.SupportCapacity}).ToArray()}).ToArray(),
             blades=Main.projectile.Where(p=>p.active&&p.ModProjectile is FlyingBladeShot).Take(5).Select(p=>new{p.owner,p.identity,p.damage,id=((FlyingBladeShot)p.ModProjectile).SoulId,tier=((FlyingBladeShot)p.ModProjectile).MarkTier}).ToArray(),
-            productionPackageSha256=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
-                File.ReadAllBytes(Path.Combine(Main.SavePath,"Mods/ZenithReborn.tmod")))).ToLowerInvariant(),
+            productionPackageSha256=session.PackageHash,
             naturalGameplayTested=false
         },new JsonSerializerOptions{WriteIndented=true});
         File.WriteAllText(Path.Combine(Output,Role+".json"),report);

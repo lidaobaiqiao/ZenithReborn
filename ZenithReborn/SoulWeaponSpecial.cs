@@ -14,6 +14,7 @@ public static class SoulWeaponSpecial
         // 保留独立实体剑的无魂路径，也允许玩家数组中的独立夹具位置；不新增持魂校验。
         if(projectile.owner<0||projectile.owner>=Main.player.Length)return;
         Player player=Main.player[projectile.owner];
+        EarlySwordSpecial.Release(projectile,targetWorld);
         ReleaseWeaponSpecial(projectile,player,(int)projectile.ai[0],targetWorld,specialDamage);
         var soul=WoodCombat.FindSoul(player,projectile.GetGlobalProjectile<SoulSource>().SoulId);
         if(soul==null)return;

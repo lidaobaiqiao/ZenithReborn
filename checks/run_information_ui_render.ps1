@@ -28,14 +28,14 @@ $env:SDL_WINDOW_ACTIVATE_WHEN_SHOWN='0'
 $uiProcess=Start-Process -FilePath 'C:/Program Files/dotnet/dotnet.exe' -ArgumentList @('tModLoader.dll','-nosteam','-steamworkshopfolder',('"{0}"' -f $isolatedWorkshop),'-tmlsavedirectory',('"{0}"' -f $uiProfile)) -WorkingDirectory 'E:/SteamLibrary/steamapps/common/tModLoader' -WindowStyle Hidden -PassThru -RedirectStandardOutput "$output/client-stdout.log" -RedirectStandardError "$output/client-stderr.log"
 $uiProcess.Id | Set-Content -LiteralPath "$output/client.pid"
 Write-Output "Production information UI capture started: PID $($uiProcess.Id); output: $output"
-# 仅清理本脚本启动的独立图形客户端；原生退出处理偶尔会在写完报告后继续持有资源。
-$captureDeadline=[DateTime]::UtcNow.AddSeconds(50)
+# 仅向本脚本启动的隔离客户端请求正常关闭；即使退出处理卡住也不强杀游戏。
+$captureDeadline=[DateTime]::UtcNow.AddSeconds(90)
 while(-not(Test-Path -LiteralPath "$output/gpu.json") -and -not(Test-Path -LiteralPath "$output/failure.txt") -and -not $uiProcess.HasExited -and [DateTime]::UtcNow -lt $captureDeadline)
 {Start-Sleep -Milliseconds 250}
 if(-not $uiProcess.HasExited)
 {
     $null=$uiProcess.CloseMainWindow()
-    if(-not $uiProcess.WaitForExit(2000)){Stop-Process -Id $uiProcess.Id -Force}
+    if(-not $uiProcess.WaitForExit(5000)){throw "隔离图形客户端尚未正常退出，保留进程 $($uiProcess.Id)，不强制终止。"}
 }
 if(Test-Path -LiteralPath "$output/failure.txt"){Get-Content -LiteralPath "$output/failure.txt";throw '信息页绘制失败'}
 if(-not(Test-Path -LiteralPath "$output/gpu.json")){throw '信息页绘制超时或未生成报告'}
