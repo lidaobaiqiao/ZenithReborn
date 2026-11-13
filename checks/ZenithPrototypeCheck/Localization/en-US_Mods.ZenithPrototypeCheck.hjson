@@ -1,2 +1,6 @@
 Projectiles.LivingChildSightProjectile.DisplayName: Living Child Sight Projectile
-NPCs.FlyingBladeTestTarget.DisplayName: Flying Blade Test Target
+
+NPCs: {
+	FlyingBladeTestTarget.DisplayName: Flying Blade Test Target
+	CavernSwordMultiplayerTarget.DisplayName: Cavern Sword Multiplayer Target
+}

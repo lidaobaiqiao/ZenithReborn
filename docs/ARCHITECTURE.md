@@ -1,6 +1,6 @@
 # 天顶复苏 · 诅咒残魂 — 架构总览
 
-> 基线 `ZenithReborn/build.txt` = `0.3.140`。本文的 `文件:行号` 均对照当前工作区源码核验；未核验处只写文件名。
+> 基线 `ZenithReborn/build.txt` = `0.3.141`。本文的 `文件:行号` 均对照当前工作区源码核验；未核验处只写文件名。
 > 事实来源：`docs/CODEBASE_MAP.md`（19 模块总图）+ `artifacts/codebase-map/{A,B,D,E}-*.md`。
 > 阅读顺序建议：先看 §1 边界表定"该改谁"，再看 §2 数据流定"改在哪一行"，§5/§6 用于评估爆炸半径。
 
@@ -255,4 +255,6 @@ flowchart TD
 
 139飞刃出生：FlyingBladeBirth.Capture→SoulPrimarySpawn.FlyingBirth→FlyingBladeShot.OnSpawn首包；快照追加ExtraAI，远端不随机。FlyingBladeHand按每把修正目标展开原扇面；残缺CanHitNPC与四类服务端入口同取SoulPrimaryCombat.IsThinbladeDisabled。创建流量仍接纳残缺合法出生。穿界由FlyingBladeCombat在原缓入结束且离开出生实心位置后布防，下一移动段才扫描SoulTerrain。
 
-140肉前四剑归属：EarlySwordRules唯一参数/说明；SoulWeaponSpecial→EarlySwordSpecial（冰箭/草叶），SoulPrimaryCombat.Hit→EarlySwordCombat（棘刺/火山）；EarlySwordState同魂冷却不因换持物重置，EarlySwordHitBudget每主攻实例首次命中。EarlySwordSpawn在首包前携提供者/排除主体，EarlySwordPayload继承真实主槽并限制不同主体/免疫，衍生不回流主攻。EarlyCactusNeedle仅运动与硬像素绘制；声音在EarlySwordEffects，提示与图鉴读取同份规则。
+140肉前四剑归属：EarlySwordRules唯一参数/说明；SoulWeaponSpecial→EarlySwordSpecial（冰箭/草叶），SoulPrimaryCombat.Hit→EarlySwordCombat（棘刺/火山）；SoulWeaponProcState同魂冷却不因换持物重置，SoulPrimaryHitBudget每主攻实例首次命中。EarlySwordSpawn在首包前携提供者/排除主体，EarlySwordPayload继承真实主槽并限制不同主体/免疫，衍生不回流主攻。EarlyCactusNeedle仅运动与硬像素绘制；声音在EarlySwordEffects，提示与图鉴读取同份规则。
+
+141洞穴双剑：公共SoulPrimaryCombat.TryOwner与SoulPrimaryHitBudget统一合法主攻/实例首击；SoulWeaponProcState管理同魂/提供者冷却，四剑沿用。CavernSwordRules给条件与参数，CavernSwordCombat协调BoneSwordRelay和CavernBloodCut。CavernSwordTarget服务器出生Token同步，控制与抗控权威更新，action14不信客户端伤害/时长。追斩只锁原根且检查Token/死亡/距离/持魂，CavernSwordEffects与SoulWeaponTooltips各自负责表现/提示。

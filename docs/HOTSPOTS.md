@@ -125,7 +125,7 @@
 |---|---|---|---|---|
 | 中文条目 | `ZenithReborn/Localization/zh-Hans.hjson`（`Items` 段起 `:2`，`Projectiles`@`:114`） | `Mods.ZenithReborn.Items.*` | 改物品名/说明 | 两文件各 129 行，必须同键同步 |
 | 英文条目 | `ZenithReborn/Localization/en-US.hjson:114` | 同上 | 同上 | 中文缺口已于0.3.133补齐，0.3.134新增印记爆发；两语言同键同步 |
-| 唯一本地化断言 | `checks/ZenithPrototypeCheck/Check.cs:187` | `Assert(...DawnCore.DisplayName == "初光魂芯")` | 验证本地化加载 | 全局只有这 1 条（重要入口，非高频） |
+| 唯一本地化断言 | `checks/ZenithPrototypeCheck/Check.cs:192` | `Assert(...DawnCore.DisplayName == "初光魂芯")` | 验证本地化加载 | 全局只有这 1 条（重要入口，非高频） |
 | 改这类东西必看 | — | — | **界面文字全部硬编码在 `.cs`**（`SoulUIPages.Name`、"武器寄宿"等）：改界面文案改代码，改物品名改 hjson；原 `SlashZenithTest` 中文侧两键被注释会退回类型名，该遗留测试剑及本地化键已随 T5 删除，此例已失效（已删除，保留历史记录） | `SoulTraits`、`EnvironmentTooltips` 的文案表 |
 
 ## 11. 测试与回归
@@ -134,10 +134,10 @@
 |---|---|---|---|---|
 | 调度入口 | `checks/ZenithPrototypeCheck/Check.cs:11` | `class Check : ModSystem` | 加分支 | `PostAddRecipes`(服务端) / `PostUpdateEverything`(客户端) |
 | 路由机制 | `checks/ZenithPrototypeCheck/Check.cs:34` | 读 `ZENITH_CHECK_REPORT`，为空整体退出 | 新增 `ZENITH_*` 套件 | 14 个现成分支各自硬编码清单并 `Environment.Exit(0)` |
-| 总回归入口 | `checks/ZenithPrototypeCheck/Check.cs:140` | `ZENITH_WOOD`（串联各模块套件） | 改完主模组跑它 | 先 `dotnet build` 刷新 DLL，否则静默测旧逻辑 |
+| 总回归入口 | `checks/ZenithPrototypeCheck/Check.cs:145` | `ZENITH_WOOD`（串联各模块套件） | 改完主模组跑它 | 先 `dotnet build` 刷新 DLL，否则静默测旧逻辑 |
 | 断言原语 | `checks/ZenithPrototypeCheck/Check.cs:15` | `Assert(bool,string)`（失败即抛） | 写新夹具 | `PASS: N` 是成功数不是总数；fail-fast |
 | 夹具引用方式 | `checks/ZenithPrototypeCheck/ZenithPrototypeCheck.csproj:4` | `HintPath` → `bin/Release/.../ZenithReborn.dll` | 改主模组后必须重编 | 引的是**上次构建产物**；`:3` 的 tML 路径硬编码 `E:/...`，不可移植 |
-| 改这类东西必看 | — | — | `CurseFixture.NeutralDefaults`(`Check.cs:130`/`:127`/`:150`) 是全局毒开关，顺序不可颠倒，否则"多剑生效"类断言集体假阴性；`-server` 下 26 个渲染夹具直接 return，PASS 不能证明画面 | `checks/run_*.ps1`、`artifacts/*.json` |
+| 改这类东西必看 | — | — | `CurseFixture.NeutralDefaults`(`Check.cs:135`/`:127`/`:150`) 是全局毒开关，顺序不可颠倒，否则"多剑生效"类断言集体假阴性；`-server` 下 26 个渲染夹具直接 return，PASS 不能证明画面 | `checks/run_*.ps1`、`artifacts/*.json` |
 
 ## 12. 构建与安装
 
@@ -170,7 +170,7 @@
 4. `SoulItem.cs:95` `TrySwapHost` —— 唯一寄宿写入。
 5. `SoulBlade.cs:251` `OnHitNPC` —— 共用主攻协调调用，隐式优先级链。
 6. `VfxIsolation.cs:63` `Branches` 真生效 / `:107` `Parts` 空开关。
-7. `checks/ZenithPrototypeCheck/Check.cs:140` `ZENITH_WOOD` —— 改完必跑。
+7. `checks/ZenithPrototypeCheck/Check.cs:145` `ZENITH_WOOD` —— 改完必跑。
 8. `ZenithReborn/build.txt:3` —— 版本号，改它要连带 5 处文档。
 
 
@@ -213,4 +213,6 @@
 
 139飞刃出生：FlyingBladeBirth.Capture→SoulPrimarySpawn.FlyingBirth→FlyingBladeShot.OnSpawn首包；快照追加ExtraAI，远端不随机。FlyingBladeHand按每把修正目标展开原扇面；残缺CanHitNPC与四类服务端入口同取SoulPrimaryCombat.IsThinbladeDisabled。创建流量仍接纳残缺合法出生。穿界由FlyingBladeCombat在原缓入结束且离开出生实心位置后布防，下一移动段才扫描SoulTerrain。
 
-140肉前四剑归属：EarlySwordRules唯一参数/说明；SoulWeaponSpecial→EarlySwordSpecial（冰箭/草叶），SoulPrimaryCombat.Hit→EarlySwordCombat（棘刺/火山）；EarlySwordState同魂冷却不因换持物重置，EarlySwordHitBudget每主攻实例首次命中。EarlySwordSpawn在首包前携提供者/排除主体，EarlySwordPayload继承真实主槽并限制不同主体/免疫，衍生不回流主攻。EarlyCactusNeedle仅运动与硬像素绘制；声音在EarlySwordEffects，提示与图鉴读取同份规则。
+140肉前四剑归属：EarlySwordRules唯一参数/说明；SoulWeaponSpecial→EarlySwordSpecial（冰箭/草叶），SoulPrimaryCombat.Hit→EarlySwordCombat（棘刺/火山）；SoulWeaponProcState同魂冷却不因换持物重置，SoulPrimaryHitBudget每主攻实例首次命中。EarlySwordSpawn在首包前携提供者/排除主体，EarlySwordPayload继承真实主槽并限制不同主体/免疫，衍生不回流主攻。EarlyCactusNeedle仅运动与硬像素绘制；声音在EarlySwordEffects，提示与图鉴读取同份规则。
+
+141洞穴双剑：公共SoulPrimaryCombat.TryOwner与SoulPrimaryHitBudget统一合法主攻/实例首击；SoulWeaponProcState管理同魂/提供者冷却，四剑沿用。CavernSwordRules给条件与参数，CavernSwordCombat协调BoneSwordRelay和CavernBloodCut。CavernSwordTarget服务器出生Token同步，控制与抗控权威更新，action14不信客户端伤害/时长。追斩只锁原根且检查Token/死亡/距离/持魂，CavernSwordEffects与SoulWeaponTooltips各自负责表现/提示。

@@ -24,10 +24,9 @@
 
 ## 当前Codex运行时任务
 
-140已完成集成、独立复核、167专项/9508全量/99图生产UI/真实八阶段双客户端，并同包备份安装，其任务图清理。整体C01–C12继续，141推进骨剑/血腥屠刀。宿主使用collaboration agent_id，无WorkBuddy TaskCreate。
+141已完成集成/独立复核、130专项/9638全量、107UI+6生产短斩GPU、真实四阶段专服双客户端并同包安装，任务图清理。两次失败回执保留，修复短控被NPC节流漏送及MagicPixel整图拉长；正式备份20261113-163831。完整C01–C12继续。宿主使用collaboration agent_id，无WorkBuddy TaskCreate。
 
 | ID | 类型 | 交付物 | 前置 | 写集合 | 读取冻结 | 状态 | 运行时 |
 |---|---|---|---|---|---|---|---|
-| T141P | readonly | 骨剑/屠刀的肉前用途与接入方案 | 无 | 空 | git show626a2d7，四剑取140-integration-review | completed（root已接手决策） | /root/weapon_coverage_138 |
-| T141B | modify-candidate | 骨剑权威断步及目标出生令牌 | T141P | artifacts/141-bone-candidate/ | git show626a2d7；接口由root确定 | running | /root/weapon_coverage_138 |
-| T141I | root | 两剑集成/共享预算归属/追斩/验证 | 140正式安装 | 受管源码与地图/测试；构建游戏安装唯一所有者 | 140提交后开始写生产 | ready | root |
+| T142P | readonly | 飞刃断锋/归鞘/射程/森林伤害与尺寸合同定位 | 无 | 空 | git show174fea1 | completed（四个真实缺口，尺寸非森林成长） | /root/weapon_coverage_138 |
+| T142I | root | 四合同分模块实现/生命周期/首包与验证 | 141正式交付 | 生产/地图/测试；唯一构建游戏安装所有者 | 141提交后开始生产修改 | ready | root |

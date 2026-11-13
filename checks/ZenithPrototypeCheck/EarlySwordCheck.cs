@@ -17,7 +17,7 @@ internal static class EarlySwordCheck
         Main.dedServ?100:original(area,color,text,dramatic,dot);
     private static void Clear()
     {foreach(var p in Main.projectile)p.active=false;foreach(var n in Main.npc)n.active=false;}
-    private static (Player Player,SoulItem Soul) Setup(params int[] types)
+    internal static (Player Player,SoulItem Soul) Setup(params int[] types)
     {
         Clear();Main.myPlayer=0;Main.netMode=NetmodeID.SinglePlayer;
         Main.GameViewMatrix??=new Terraria.Graphics.SpriteViewMatrix(null);
@@ -36,13 +36,13 @@ internal static class EarlySwordCheck
         npc.life=npc.lifeMax=1000000;npc.defense=0;npc.knockBackResist=0;npc.HideStrikeDamage=true;
         npc.width=80;npc.height=120;npc.Center=player.Center+new Vector2(120,0);Main.npc[slot]=npc;return npc;
     }
-    private static Projectile Native(Player player,SoulItem soul,int slot=0)
+    internal static Projectile Native(Player player,SoulItem soul,int slot=0)
     {
         var p=Main.projectile[soul.EmitBlade(player,soul.Hosts[slot],slot,soul.Active.Count())];
         p.CritChance=37;p.damage=200;((SoulBlade)p.ModProjectile).SpecialDamage=200;
         ((SoulBlade)p.ModProjectile).AI();return p;
     }
-    private static Projectile Flying(Player player,SoulItem soul,int type)
+    internal static Projectile Flying(Player player,SoulItem soul,int type)
     {
         var hand=player.GetModPlayer<FlyingBladeHand>();hand.Loaded=soul.Active.Count();hand.AimOverride=player.Center+new Vector2(300,0);
         if(!hand.Launch(soul))throw new Exception("四剑夹具实际Hand.Launch失败");
@@ -50,7 +50,7 @@ internal static class EarlySwordCheck
         parent.CritChance=37;return parent;
     }
     private static Projectile[] Children(EarlySwordKind kind)=>Main.projectile.Where(p=>p.active&&p.GetGlobalProjectile<EarlySwordPayload>().Kind==kind).ToArray();
-    private static void Hit(Projectile p,NPC npc)
+    internal static void Hit(Projectile p,NPC npc)
     {
         p.Center=npc.Center;p.localNPCImmunity[npc.whoAmI]=0;npc.immune[p.owner]=0;p.Damage();
     }
@@ -109,7 +109,7 @@ internal static class EarlySwordCheck
         if(rule.Kind==EarlySwordKind.Volcano)check(shots.All(p=>p.type==ProjectileID.Volcano&&p.ai[0]==0&&p.ai[1]==EarlySwordRules.VolcanoAiScale),"火山使用原版爆裂与尺度AI："+label);
         RoundTrip(check,shots[0],rule,player);
         // 清掉提供者冷却，隔离验证同一主攻自身的一次预算，避免仅由共享冷却掩盖重复派发。
-        player.GetModPlayer<EarlySwordState>().OnEnterWorld();
+        player.GetModPlayer<SoulWeaponProcState>().OnEnterWorld();
         if(rule.Release)for(int i=0;i<8;i++)parent.ModProjectile.AI();
         else {foreach(var n in Main.npc)n.active=false;Hit(parent,Target(player,21));}
         check(Children(rule.Kind).Length==shots.Length,"同一弹体后续AI或新主体命中不重复派发："+label);
@@ -132,18 +132,18 @@ internal static class EarlySwordCheck
     }
     private static void State(Action<bool,string> check,EarlySwordRule rule)
     {
-        var (player,soul)=Setup(rule.Type);var state=player.GetModPlayer<EarlySwordState>();ulong start=Main.GameUpdateCount+1000;
+        var (player,soul)=Setup(rule.Type);var state=player.GetModPlayer<SoulWeaponProcState>();ulong start=Main.GameUpdateCount+1000;
         var support=new EarlySwordProvider(rule,true);var own=new EarlySwordProvider(rule,false);
         check(support.Cooldown==90&&support.Power<own.Power,"支援实值为90帧且份额低于自身："+rule.Kind);
-        check(state.Ready(soul,support,start),"支援冷却首次可用："+rule.Kind);
-        check(!state.Ready(soul,support,start+89),"89帧尚不可再次提供："+rule.Kind);
-        check(state.Ready(soul,support,start+90),"90帧精确边界允许再次提供："+rule.Kind);
-        check(!state.Ready(soul,own,start+90),"同提供者的主槽和支援共用键："+rule.Kind);
+        check(state.Ready(soul,support.Rule.Type,support.Cooldown,start),"支援冷却首次可用："+rule.Kind);
+        check(!state.Ready(soul,support.Rule.Type,support.Cooldown,start+89),"89帧尚不可再次提供："+rule.Kind);
+        check(state.Ready(soul,support.Rule.Type,support.Cooldown,start+90),"90帧精确边界允许再次提供："+rule.Kind);
+        check(!state.Ready(soul,own.Rule.Type,own.Cooldown,start+90),"同提供者的主槽和支援共用键："+rule.Kind);
         player.inventory[1]=new Item(ItemID.IronBroadsword);player.selectedItem=1;state.PostUpdate();player.selectedItem=0;
-        check(!state.Ready(soul,own,start+91),"短暂换持物不会清掉原魂未过期门："+rule.Kind);
+        check(!state.Ready(soul,own.Rule.Type,own.Cooldown,start+91),"短暂换持物不会清掉原魂未过期门："+rule.Kind);
         var other=(SoulItem)new Item(ModContent.ItemType<SoulItem>()).ModItem;
-        check(state.Ready(other,own,start+91),"另一真实魂身份不借用前魂冷却："+rule.Kind);
-        state.OnEnterWorld();check(state.Ready(soul,own,start)&&!state.Ready(soul,own,start+(ulong)own.Cooldown-1)&&state.Ready(soul,own,start+(ulong)own.Cooldown),"自身冷却也严格遵守规则边界："+rule.Kind);
+        check(state.Ready(other,own.Rule.Type,own.Cooldown,start+91),"另一真实魂身份不借用前魂冷却："+rule.Kind);
+        state.OnEnterWorld();check(state.Ready(soul,own.Rule.Type,own.Cooldown,start)&&!state.Ready(soul,own.Rule.Type,own.Cooldown,start+(ulong)own.Cooldown-1)&&state.Ready(soul,own.Rule.Type,own.Cooldown,start+(ulong)own.Cooldown),"自身冷却也严格遵守规则边界："+rule.Kind);
     }
     private static void Disabled(Action<bool,string> check,EarlySwordRule rule)
     {

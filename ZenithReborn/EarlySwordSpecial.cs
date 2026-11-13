@@ -12,7 +12,7 @@ public static class EarlySwordSpecial
         if(!EarlySwordCombat.Context(projectile,out var player,out var soul))return;
         foreach(var provider in EarlySwordRules.Providers(soul,projectile.GetGlobalProjectile<SoulSource>().SourceWeapon))
         {
-            if(!provider.Rule.Release||!player.GetModPlayer<EarlySwordState>().Ready(soul,provider,Main.GameUpdateCount))continue;
+            if(!provider.Rule.Release||!player.GetModPlayer<SoulWeaponProcState>().Ready(soul,provider.Rule.Type,provider.Cooldown,Main.GameUpdateCount))continue;
             EarlySwordEffects.Play(provider.Rule.Kind,projectile.Center);
             Vector2 direction=(target-projectile.Center).SafeNormalize(Vector2.UnitX*player.direction);
             if(provider.Rule.Kind==EarlySwordKind.Ice)

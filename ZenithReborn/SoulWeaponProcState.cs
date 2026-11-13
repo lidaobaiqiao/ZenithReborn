@@ -3,20 +3,20 @@ using Terraria.ModLoader;
 
 namespace ZenithReborn;
 
-// 四剑共用的同魂/提供武器冷却；只归本模块，不借木质玩家类存放另一套非木质状态。
-public class EarlySwordState : ModPlayer
+// 具名单剑共用的同魂/提供武器冷却；不借木质玩家类存放其他武器状态。
+public class SoulWeaponProcState : ModPlayer
 {
     private readonly Dictionary<(string Soul,int Weapon),ulong> next=[];
-    public bool Ready(SoulItem soul,EarlySwordProvider provider,ulong now)
+    public bool Ready(SoulItem soul,int providerType,int cooldown,ulong now)
     {
-        var key=(soul.SoulId,provider.Rule.Type);
+        var key=(soul.SoulId,providerType);
         if(next.GetValueOrDefault(key)>now)return false;
         if(next.Count>=256)
         {
             foreach(var expired in next.Where(p=>p.Value<=now).Select(p=>p.Key).ToArray())next.Remove(expired);
             if(next.Count>=256&&!next.ContainsKey(key))return false;
         }
-        next[key]=now+(ulong)provider.Cooldown;return true;
+        next[key]=now+(ulong)cooldown;return true;
     }
     private void Clear()=>next.Clear();
     public override void OnEnterWorld()=>Clear();
@@ -29,8 +29,8 @@ public class EarlySwordState : ModPlayer
     }
 }
 
-// 一把主攻只在首次实际命中尝试仙人掌/火山衍生，后续实体剑影或旋转帧不重复发射。
-public class EarlySwordHitBudget : GlobalProjectile
+// 一把主攻只在首次实际命中派发具名单剑命中效果，后续实体剑影或旋转帧不重复发射。
+public class SoulPrimaryHitBudget : GlobalProjectile
 {
     public override bool InstancePerEntity=>true;
     private bool used;

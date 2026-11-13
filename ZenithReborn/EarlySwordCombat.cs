@@ -8,20 +8,13 @@ namespace ZenithReborn;
 // 四剑实际命中入口：首次命中预算、来源及提供者冷却；不接管弹体绘制或原有木矿结算。
 public static class EarlySwordCombat
 {
-    public static bool Context(Projectile projectile,out Player player,out SoulItem soul)
-    {
-        player=null;soul=null;
-        if(!SoulPrimaryCombat.IsPrimary(projectile)||SoulPrimaryCombat.IsThinbladeDisabled(projectile)||
-            projectile.owner<0||projectile.owner>=Main.maxPlayers||Main.netMode==NetmodeID.Server||projectile.owner!=Main.myPlayer)return false;
-        player=Main.player[projectile.owner];return player.GetModPlayer<BlessingPlayer>().ValidSource(projectile,out soul);
-    }
+    public static bool Context(Projectile projectile,out Player player,out SoulItem soul)=>SoulPrimaryCombat.TryOwner(projectile,out player,out soul);
     public static void Hit(Projectile projectile,NPC target,int damageDone)
     {
-        if(damageDone<=0||!HardOrePlayer.ValidTarget(target,false)||!Context(projectile,out var player,out var soul)||
-            !projectile.GetGlobalProjectile<EarlySwordHitBudget>().Take())return;
+        if(damageDone<=0||!HardOrePlayer.ValidTarget(target,false)||!Context(projectile,out var player,out var soul))return;
         foreach(var provider in EarlySwordRules.Providers(soul,projectile.GetGlobalProjectile<SoulSource>().SourceWeapon))
         {
-            if(provider.Rule.Release||!player.GetModPlayer<EarlySwordState>().Ready(soul,provider,Main.GameUpdateCount))continue;
+            if(provider.Rule.Release||!player.GetModPlayer<SoulWeaponProcState>().Ready(soul,provider.Rule.Type,provider.Cooldown,Main.GameUpdateCount))continue;
             EarlySwordEffects.Play(provider.Rule.Kind,target.Center);
             int root=WoodCombat.Root(target).whoAmI;
             Vector2 direction=(target.Center-player.Center).SafeNormalize(Vector2.UnitX*player.direction);

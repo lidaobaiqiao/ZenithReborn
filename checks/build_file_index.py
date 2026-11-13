@@ -266,18 +266,33 @@ SURVEY_ARCHIVE_ROWS = [
 # 报告没有覆盖、由人工核对补写的条目（每一条都按源码/正文核过，不是占位符）。
 # 补写条目在状态列标 `人工补写`，方便与报告来源的条目区分。
 SUPPLEMENT_ROWS = [
+    ('checks/cavern_sword_evidence.py', '双剑发布证据', '验证体系 / 发布', '四场景同魂/真实来源、权威授控与实际收发包/原根追斩/图片；旧专项隔离', 'catalogue_evidence、release_evidence', '141同包通过'),
+    ('checks/ZenithPrototypeCheck/CavernSwordRenderCheck.cs', '短斩GPU测量', '验证体系 / 表现', '实际生产绘制的明暗背景/预兆与出刀，测量像素边界并绑定图片SHA', 'CavernSwordEffects、InformationUiRenderCheck', '141六帧通过'),
+
+    ('checks/catalogue_evidence.py', '图鉴图片证据', '验证体系 / 发布', '逐剑图鉴布局矩阵与真实PNG解码/尺寸/摘要共用检查', 'early_sword_evidence、cavern_sword_evidence', '141开发中'),
+    ('checks/ZenithPrototypeCheck/CavernSwordCheck.cs', '双剑引擎专项', '验证体系 / 洞穴双剑', '真实派发/130断言、骨控协议正反例、首击迁移和远剑影回归、锁定追斩取消', 'CavernSwordRules、BoneSwordRelay、EarlySwordCheck', '141专项130通过'),
+    ('checks/ZenithPrototypeCheck/CavernSwordMultiplayerCheck.cs', '双剑真实多人', '验证体系 / 洞穴双剑', '四阶段真实发射/物品迁移，权威控制及原根追斩；只读测量生产PostAI及NPC收发状态', 'MultiplayerFixtureSession、CavernSwordTarget、CavernBloodCut', '真实失败已记录，修复复测中'),
+    ('docs/0.3.141-洞穴双剑与权威断步.md', '版本记录', '版本记录 / 洞穴双剑', '骨剑权威断步/出生Token及屠刀追斩、共享预算归属与分级证据', 'CavernSwordRules、完整版本开发路线', '141开发中'),
+
+    ('ZenithReborn/BoneSwordRelay.cs', 'BoneSwordRelay', '战斗 / 权威请求', '骨剑action14仅带真实主攻/目标出生令牌，服务端重判来源/资格/抗控与预算', 'CavernSwordRules、SoulPrimaryCombat、SoulSource', '141开发中'),
+    ('ZenithReborn/CavernSwordTarget.cs', 'CavernSwordTarget', '洞穴武器 / 目标', '权威出生Token同步与12/6帧水平断步、150帧共享抗控', 'CavernSwordRules、SoulPrimaryCombat、SoulSource', '141开发中'),
+    ('ZenithReborn/CavernSwordRules.cs', 'CavernSwordRules', '洞穴武器 / 规则', '骨剑/屠刀的参数、有效提供条件和说明唯一来源', 'CavernSwordRules、SoulPrimaryCombat、SoulSource', '141开发中'),
+    ('ZenithReborn/CavernSwordCombat.cs', 'CavernSwordCombat', '洞穴武器 / 命中', '公共首击协调后的骨控请求与原主体半血追斩出生', 'CavernSwordRules、SoulPrimaryCombat、SoulSource', '141开发中'),
+    ('ZenithReborn/CavernBloodCut.cs', 'CavernBloodCut', '洞穴武器 / 弹体', '延迟10帧后只斩原根一次，出生令牌/越距/死亡/换魂取消与短像素表现', 'CavernSwordRules、SoulPrimaryCombat、SoulSource', '141开发中'),
+    ('ZenithReborn/CavernSwordEffects.cs', 'CavernSwordEffects', '洞穴武器 / 表现', '仅绘制实际短控窗口的脚边骨色夹线', 'CavernSwordRules、SoulPrimaryCombat、SoulSource', '141开发中'),
+
     ("checks/early_sword_evidence.py", "四剑发布证据", "验证体系 / 发布", "四剑16场景图片解码/摘要与8种真实多人场景的同魂来源检查；与旧飞刃证据分开", "release_evidence.py、package_install.py", "140已实测"),
     ("checks/ZenithPrototypeCheck/MultiplayerFixtureSession.cs", "多人只读会话", "验证体系 / 联机公共", "共享真实连接、稳定魂身份、包摘要及回缓冲，不持有战斗场景", "FlyingBladeMultiplayerCheck、EarlySwordMultiplayerCheck", "140同包实测通过"),
     ("checks/ZenithPrototypeCheck/EarlySwordMultiplayerCheck.cs", "四剑真实多人", "验证体系 / 肉前四剑", "七目标/4000服务器同步帧，自身与支援八case，实际命中分解/来源/两端图片与同包绑定", "MultiplayerFixtureSession、EarlySwordPayload、run_flying_multiplayer.ps1", "140同包实测通过"),
-    ("checks/ZenithPrototypeCheck/EarlySwordCheck.cs", "四剑引擎专项", "验证体系 / 肉前四剑", "真实实体/飞刃时机、首次预算、来源/暴击/支援/冷却/残缺、首包与主体上限", "EarlySwordRules、EarlySwordPayload、EarlySwordState", "140引擎验证通过"),
+    ("checks/ZenithPrototypeCheck/EarlySwordCheck.cs", "四剑引擎专项", "验证体系 / 肉前四剑", "真实实体/飞刃时机、首次预算、来源/暴击/支援/冷却/残缺、首包与主体上限", "EarlySwordRules、EarlySwordPayload、SoulWeaponProcState", "140引擎验证通过"),
     ("ZenithReborn/EarlySwordRules.cs", "四剑规则", "肉前武器 / 规则", "四剑类型、触发时机、自身/支援参数与说明的唯一真源，不另增种族", "EarlySwordSpecial、EarlySwordCombat、SoulTraits、SoulUIWeaponCatalogue", "140开发中"),
-    ("ZenithReborn/EarlySwordState.cs", "四剑状态", "肉前武器 / 预算", "同玩家同魂/提供武器冷却及每个真实主攻实例的一次命中预算，过期回收，不靠换持物重置", "EarlySwordRules、EarlySwordCombat、EarlySwordSpecial", "140开发中"),
+    ("ZenithReborn/SoulWeaponProcState.cs", "四剑状态", "肉前武器 / 预算", "同玩家同魂/提供武器冷却及每个真实主攻实例的一次命中预算，过期回收，不靠换持物重置", "EarlySwordRules、EarlySwordCombat、EarlySwordSpecial", "140开发中"),
     ("ZenithReborn/EarlySwordSpawn.cs", "衍生出生上下文", "肉前武器 / 来源", "首包前携提供者与排除主体，继承真正主槽而非冒用支援类型", "EarlySwordPayload、SoulSource", "140开发中"),
     ("ZenithReborn/EarlySwordPayload.cs", "衍生命中合同", "肉前武器 / 子弹", "首包/更新的类型及暴击、原目标排除、独立免疫与不同主体上限，不成为主攻", "EarlySwordSpawn、EarlySwordRules、SoulPrimaryCombat.IndependentHit", "140开发中"),
-    ("ZenithReborn/EarlySwordSpecial.cs", "四剑释放", "肉前武器 / 释放", "既有释放节点的冰箭与草叶；原版已核验AI，伤害沿真实主槽快照", "SoulWeaponSpecial、EarlySwordRules、EarlySwordState", "140开发中"),
-    ("ZenithReborn/EarlySwordCombat.cs", "四剑命中协调", "肉前武器 / 命中", "仙人掌/火山首次实际主命中触发，归属和残缺检查、同魂冷却协调", "SoulPrimaryCombat、EarlySwordHitBudget、EarlySwordPayload", "140开发中"),
+    ("ZenithReborn/EarlySwordSpecial.cs", "四剑释放", "肉前武器 / 释放", "既有释放节点的冰箭与草叶；原版已核验AI，伤害沿真实主槽快照", "SoulWeaponSpecial、EarlySwordRules、SoulWeaponProcState", "140开发中"),
+    ("ZenithReborn/EarlySwordCombat.cs", "四剑命中协调", "肉前武器 / 命中", "仙人掌/火山首次实际主命中触发，归属和残缺检查、同魂冷却协调", "SoulPrimaryCombat、SoulPrimaryHitBudget、EarlySwordPayload", "140开发中"),
     ("ZenithReborn/EarlyCactusNeedle.cs", "棘刺弹体", "肉前武器 / 表现", "共享距离/速度推导寿命，直线单穿与当前批次硬像素尖棘；不切换材质状态", "EarlySwordRules、EarlySwordPayload", "140开发中"),
-    ("ZenithReborn/EarlySwordTooltips.cs", "四剑提示", "肉前武器 / 说明", "物品提示读取规则真源，定宽换行，不复制能力或伤害计算", "EarlySwordRules", "140开发中"),
+    ("ZenithReborn/SoulWeaponTooltips.cs", "四剑提示", "肉前武器 / 说明", "物品提示读取规则真源，定宽换行，不复制能力或伤害计算", "EarlySwordRules", "140开发中"),
     ("ZenithReborn/EarlySwordEffects.cs", "四剑声音", "肉前武器 / 表现", "提供者每次触发一次短促原版声音，与子弹数量分离，服务端不播放", "EarlySwordCombat、EarlySwordSpecial", "140开发中"),
     ("checks/ZenithPrototypeCheck/EarlySwordNativeCheck.cs", "四剑引擎检查", "验证体系 / 肉前四剑", "复用实际ItemCheck并捕获OnSpawn参数，刷新冰箭/草叶/火山的原版弹体及真实Update生命周期", "LivingMeleeMatrix.Trial、Projectile.Update", "140引擎验证通过"),
     ("docs/0.3.140-肉前四剑与原生行为.md", "版本记录", "版本记录 / 肉前四剑", "四剑实际内容、原生行为刷新、职责与分级验收", "完整版本开发路线、武器全集实现覆盖", "开发中"),

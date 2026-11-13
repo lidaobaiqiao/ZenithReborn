@@ -4,9 +4,9 @@
 
 ```text
 生成命令 : python checks/build_file_index.py      （配套审计：python checks/map_audit.py）
-生成时间 : 2026-11-13 12:21:53
+生成时间 : 2026-11-13 16:39:38
 数据来源 : docs/archive/codebase-map-survey-2026-11-03/ 下 9 份分组调查报告（A~I）的六列索引表
-索引条目 : 873 条（去重合并 4 次重复出现；报告未覆盖的人工补写 160 条）
+索引条目 : 885 条（去重合并 4 次重复出现；报告未覆盖的人工补写 172 条）
 覆盖口径 : 仓库内全部自有文件，与 checks/map_audit.py 的分母一致
 排除目录 : artifacts/  bin/  obj/  */__pycache__/  *.pyc  *-profile/  *-playtest/  .git/  编辑器配置目录
 整体记录 : VfxLibrary/（11756 个原版素材，按第六节单独核对）
@@ -47,16 +47,20 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/AttachmentStory.cs` | 静态类 + ModNPC + ModItem + GlobalNPC | 进度解锁 | 附着叙事线：条件检查、召唤友善史莱姆王、4 句对话推进、授予 `Attached`、凝胶信物 | `SoulUI`、`SoulProgress`、`SoulItem.RefreshStats`、`ZenithReborn.HandlePacket` | 已验证 |
 | `ZenithReborn/BlessingCamera.cs` | C# ModSystem | 杂项 | ILHook `InitTargets` 扩容离屏留白与 RT 上限 | `BlessingPlayer`、`Main.OnPreDraw` | 已验证 |
 | `ZenithReborn/BondSnapshot.cs` | record + 静态类 | 羁绊快照 | 木质/矿石的阈值、阶段名、进度、配色统一为只读展示模型 | `SoulSupport.FamilyItems`、`OreFamily`、`SoulUIArmoryBondCore`、`SoulUIWoodPanel` | 已验证 |
+| `ZenithReborn/BoneSwordRelay.cs` | BoneSwordRelay | 战斗 / 权威请求 | 骨剑action14仅带真实主攻/目标出生令牌，服务端重判来源/资格/抗控与预算 | CavernSwordRules、SoulPrimaryCombat、SoulSource | 141开发中 |
+| `ZenithReborn/CavernBloodCut.cs` | CavernBloodCut | 洞穴武器 / 弹体 | 延迟10帧后只斩原根一次，出生令牌/越距/死亡/换魂取消与短像素表现 | CavernSwordRules、SoulPrimaryCombat、SoulSource | 141开发中 |
+| `ZenithReborn/CavernSwordCombat.cs` | CavernSwordCombat | 洞穴武器 / 命中 | 公共首击协调后的骨控请求与原主体半血追斩出生 | CavernSwordRules、SoulPrimaryCombat、SoulSource | 141开发中 |
+| `ZenithReborn/CavernSwordEffects.cs` | CavernSwordEffects | 洞穴武器 / 表现 | 仅绘制实际短控窗口的脚边骨色夹线 | CavernSwordRules、SoulPrimaryCombat、SoulSource | 141开发中 |
+| `ZenithReborn/CavernSwordRules.cs` | CavernSwordRules | 洞穴武器 / 规则 | 骨剑/屠刀的参数、有效提供条件和说明唯一来源 | CavernSwordRules、SoulPrimaryCombat、SoulSource | 141开发中 |
+| `ZenithReborn/CavernSwordTarget.cs` | CavernSwordTarget | 洞穴武器 / 目标 | 权威出生Token同步与12/6帧水平断步、150帧共享抗控 | CavernSwordRules、SoulPrimaryCombat、SoulSource | 141开发中 |
 | `ZenithReborn/CrossSummon.cs` | ModItem 抽象 + GlobalNPC | 进度解锁 | 无生物群落限制的脑/世吞召唤物，只由本世界原生邪恶 Boss 掉落对侧 | `SoulCurses.BossSeal` | 已验证 |
 | `ZenithReborn/EarlyCactusNeedle.cs` | 棘刺弹体 | 肉前武器 / 表现 | 共享距离/速度推导寿命，直线单穿与当前批次硬像素尖棘；不切换材质状态 | EarlySwordRules、EarlySwordPayload | 140开发中 |
-| `ZenithReborn/EarlySwordCombat.cs` | 四剑命中协调 | 肉前武器 / 命中 | 仙人掌/火山首次实际主命中触发，归属和残缺检查、同魂冷却协调 | SoulPrimaryCombat、EarlySwordHitBudget、EarlySwordPayload | 140开发中 |
+| `ZenithReborn/EarlySwordCombat.cs` | 四剑命中协调 | 肉前武器 / 命中 | 仙人掌/火山首次实际主命中触发，归属和残缺检查、同魂冷却协调 | SoulPrimaryCombat、SoulPrimaryHitBudget、EarlySwordPayload | 140开发中 |
 | `ZenithReborn/EarlySwordEffects.cs` | 四剑声音 | 肉前武器 / 表现 | 提供者每次触发一次短促原版声音，与子弹数量分离，服务端不播放 | EarlySwordCombat、EarlySwordSpecial | 140开发中 |
 | `ZenithReborn/EarlySwordPayload.cs` | 衍生命中合同 | 肉前武器 / 子弹 | 首包/更新的类型及暴击、原目标排除、独立免疫与不同主体上限，不成为主攻 | EarlySwordSpawn、EarlySwordRules、SoulPrimaryCombat.IndependentHit | 140开发中 |
 | `ZenithReborn/EarlySwordRules.cs` | 四剑规则 | 肉前武器 / 规则 | 四剑类型、触发时机、自身/支援参数与说明的唯一真源，不另增种族 | EarlySwordSpecial、EarlySwordCombat、SoulTraits、SoulUIWeaponCatalogue | 140开发中 |
 | `ZenithReborn/EarlySwordSpawn.cs` | 衍生出生上下文 | 肉前武器 / 来源 | 首包前携提供者与排除主体，继承真正主槽而非冒用支援类型 | EarlySwordPayload、SoulSource | 140开发中 |
-| `ZenithReborn/EarlySwordSpecial.cs` | 四剑释放 | 肉前武器 / 释放 | 既有释放节点的冰箭与草叶；原版已核验AI，伤害沿真实主槽快照 | SoulWeaponSpecial、EarlySwordRules、EarlySwordState | 140开发中 |
-| `ZenithReborn/EarlySwordState.cs` | 四剑状态 | 肉前武器 / 预算 | 同玩家同魂/提供武器冷却及每个真实主攻实例的一次命中预算，过期回收，不靠换持物重置 | EarlySwordRules、EarlySwordCombat、EarlySwordSpecial | 140开发中 |
-| `ZenithReborn/EarlySwordTooltips.cs` | 四剑提示 | 肉前武器 / 说明 | 物品提示读取规则真源，定宽换行，不复制能力或伤害计算 | EarlySwordRules | 140开发中 |
+| `ZenithReborn/EarlySwordSpecial.cs` | 四剑释放 | 肉前武器 / 释放 | 既有释放节点的冰箭与草叶；原版已核验AI，伤害沿真实主槽快照 | SoulWeaponSpecial、EarlySwordRules、SoulWeaponProcState | 140开发中 |
 | `ZenithReborn/EnvironmentAttributes.cs` | 静态注册表 + ModSystem | 环境属性系统 | 21 环境枚举、属性定义、武器→环境手工绑定表、`SoulItem` 环境视图 | `OreFamily`（矿石批量绑定）、`SoulItem`、`EnvironmentRules` | 已验证 |
 | `ZenithReborn/EnvironmentEffects.cs` | ModProjectile ×2 | 环境属性系统 | `EnvironmentEffect` 8 种形状的机制弹幕 + `EnvironmentDomain` 960px 领域视觉环 | `EnvironmentPlayer.Hit`、`EnvironmentTarget` | 已验证 |
 | `ZenithReborn/EnvironmentPlayer.cs` | ModPlayer + GlobalNPC + ModSystem | 环境属性系统 | 强度计算、21 环境机制、冰甲/叶甲/蜜露/汲取、DoT、命中网络回传、减益缩短钩子 | `SoulBlade`（Hit/ModifyHit）、`WoodPlayer`、`OreFlyingSword` | 已验证 |
@@ -171,7 +175,9 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/SoulUIWeaponCatalogue.cs` | UI partial | 武器全集 / 界面 | 独立武器图鉴页面，持有/有效寄宿/缺项与阶段筛选，固定列表详情分别滚动 | WeaponCatalogue、SoulUIPages、SoulInfoLayout | 本轮实现 |
 | `ZenithReborn/SoulUIWoodPanel.cs` | partial 分部 | 木质族面板（V2） | 标题/5 阶段轨/8 剑网格/4 数值/4 复合羁绊灯/自绘 tooltip；两套木剑口径 | `BondSnapshot.Wood`、`WoodBondCore`、`WoodTypes`、`ForestPower`、`WoodCrown` | 已验证 |
 | `ZenithReborn/SoulVisuals.cs` | C# ModSystem | 拖尾/取色 | `Tint()` 三级取色表 + `PostDrawTiles` 世界层绘制入口 | 全模块取色、`SoulSceneRefraction.CompositingReady` | 已验证 |
+| `ZenithReborn/SoulWeaponProcState.cs` | 四剑状态 | 肉前武器 / 预算 | 同玩家同魂/提供武器冷却及每个真实主攻实例的一次命中预算，过期回收，不靠换持物重置 | EarlySwordRules、EarlySwordCombat、EarlySwordSpecial | 140开发中 |
 | `ZenithReborn/SoulWeaponSpecial.cs` | 共享专属射弹 | 战斗 / 材料武器 | 实体剑/飞刃共用十材料与支援专属派发，沿用来源快照/冷却，修养蜂人早退和星怒方向 | SoulBlade、FlyingBladeCombat、SoulPlayer、WoodPlayer | 138已验收；分级证据见记录 |
+| `ZenithReborn/SoulWeaponTooltips.cs` | 四剑提示 | 肉前武器 / 说明 | 物品提示读取规则真源，定宽换行，不复制能力或伤害计算 | EarlySwordRules | 140开发中 |
 | `ZenithReborn/SoulZenithEffects.cs` | C# 静态工具 | 星芒 | 星芒 `DrawTip`、飞行 dust、两处光照、`Profile` | `SoulBlade.PreDraw/AI`、`FinalFractalHelper` | 已验证 |
 | `ZenithReborn/SurfaceMaterialDefinition.cs` | C# 数据合同 | 材质 | 40+ 参数 + 4 细节层 + 10 贴图路径 + `Validate`/`Control[]` | `MaterialInheritance`、`SurfaceMaterialRenderer` | 已验证 |
 | `ZenithReborn/SurfaceMaterialRenderer.cs` | C# ModSystem(Client) | 材质 | `ZRMaterialSurface` 绘制、UV→切线基、高度图位移 | `SurfaceMaterialDefinition`、`SwordFlowMaterial` | 已验证 |
@@ -202,7 +208,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/WoodPlayer.cs` | ModPlayer + ModBuff ×2 | 木质族 | 成长字段与同步（action 4）、生命/防御/减伤/回复、治疗预算、`Ready` 冷却 | `ForestPower`、`WoodCombat`、`EnvironmentPlayer` | 已验证 |
 | `ZenithReborn/WoodTypes.cs` | 静态表 + GlobalItem | 木质族 | 8 把名册、`WoodLoadout`（S/生命）、掩码、`Evaluate`、八条特性文案、tooltip | `SoulSupport.FamilyItems`、`WoodCrown`、`HardOreTypes`/`WeaponFamilies` 兜底文案 | 已验证 |
 | `ZenithReborn/ZenithReborn.cs` | Mod 入口类 | 装配/网络 | 注册 P/O 键位；`HandlePacket` 分发 action 1-12 到 9 个业务模块 | `AttachmentStory`、`SoulProgress`、`SoulBossCredit`、`BlessingPlayer`、`LunarSummonRecovery`、`WoodCombat`、`EnvironmentPlayer` | 已验证 |
-| (合计) | 158 条 |  |  |  |  |
+| (合计) | 164 条 |  |  |  |  |
 
 ---
 
@@ -353,6 +359,9 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/ZenithPrototypeCheck/BlessingGuiFixture.cs` | ModSystem 遥测 | A 调度 | 只读遥测：等 `UiFixture` 备好剑魂后采集 `activated/rendered/samples` 写 `blessing-gui.json`；**不自动按键、不自动激活**，必须真实键位触发 | 依赖 `UiFixture` 先跑；`Main.dedServ` 直接跳过 | 已验证 |
 | `checks/ZenithPrototypeCheck/BossUnlockUiCheck.cs` | 静态断言套件 | I UI | Boss 解锁界面（11 条）：亮暗只取个人铭刻（任意击败顺序正确）、阶段收益按累计数量点亮、未来奖励与当前说明共用同一来源、预览未来奖励不改剑魂数据、旧档解咒不伪造击败头像且不提前点亮祝福、双子只杀一只显示部分完成不加完整铭刻、已有铭刻但未附着时不宣称属性生效、普通特性不会误用 Boss 解锁列表、每个 Boss 都有真实多帧 Wiki 动画、动画尊重 GIF 原始时长并循环、六组 15 个挑战目标都有头像资源 | `SoulProgress` 铭刻、资产目录 `Assets/Baselines` | 已验证 |
 | `checks/ZenithPrototypeCheck/BossUnlockUiRenderCheck.cs` | 渲染（静态） | K 渲染 | 在独立剑魂上覆盖六组封印及关键边界，只跑本次修改对应的界面渲染 | `InformationUiRenderCheck.cs:87` 的 `ZENITH_BOSS_UNLOCKS_GPU` | 部分待核实 |
+| `checks/ZenithPrototypeCheck/CavernSwordCheck.cs` | 双剑引擎专项 | 验证体系 / 洞穴双剑 | 真实派发/130断言、骨控协议正反例、首击迁移和远剑影回归、锁定追斩取消 | CavernSwordRules、BoneSwordRelay、EarlySwordCheck | 141专项130通过 |
+| `checks/ZenithPrototypeCheck/CavernSwordMultiplayerCheck.cs` | 双剑真实多人 | 验证体系 / 洞穴双剑 | 四阶段真实发射/物品迁移，权威控制及原根追斩；只读测量生产PostAI及NPC收发状态 | MultiplayerFixtureSession、CavernSwordTarget、CavernBloodCut | 真实失败已记录，修复复测中 |
+| `checks/ZenithPrototypeCheck/CavernSwordRenderCheck.cs` | 短斩GPU测量 | 验证体系 / 表现 | 实际生产绘制的明暗背景/预兆与出刀，测量像素边界并绑定图片SHA | CavernSwordEffects、InformationUiRenderCheck | 141六帧通过 |
 | `checks/ZenithPrototypeCheck/Check.cs` | ModSystem 调度器 | A 调度 | 定义 `ZenithPrototypeCheck : Mod` 空类；`Assert(bool,string)` 抛异常式断言，成功才 ++；按 `ZENITH_*` 环境变量分派 14 条测试流水线，兜底跑内联 prototype 套件（本地化/槽位/深克隆/存档/网络/重铸/HERO/机械封印/十剑觉醒/交叉召唤掉落） | 被全部 `*Check.Run` 依赖；定义 `Assert` 唯一实现；`CurseFixture.NeutralDefaults` 在此翻转 | 已验证 |
 | `checks/ZenithPrototypeCheck/ClearGlassRenderCheck.cs` | GPU 渲染 ModSystem | K 渲染 | 清透玻璃 GPU 检查，写 `clear-glass.json`；含 `ZENITH_CLEAR_GLASS_BASELINE` 与内嵌 `ZENITH_GLASS_HIGHLIGHT_PROBE` 分支 | `run_clear_glass.ps1`、`compare_clear_glass.py` | 部分待核实 |
 | `checks/ZenithPrototypeCheck/ClearHighlightRenderCheck.cs` | 渲染（静态） | K 渲染 | 高光像素统计，写 `clear-highlight.json` | 与 `ClearGlassRenderCheck` 配对 | 部分待核实 |
@@ -361,7 +370,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/ZenithPrototypeCheck/DamageBalanceCheck.cs` | 静态断言套件 | B 核心 | 伤害分配：初始阶段保 65% 宿主伤害、进度不能替代十材质觉醒、觉醒铜剑无共享天顶伤害地板、加强宿主不摊薄弱宿主、宿主伤害只加自己那把、面板/前缀不能替代宿主伤害、发射剑用自己伤害且不按槽数均分、暴击逐剑（含前缀）、击退逐剑、原生飞行时钟替代宿主速度且每帧跑两次、模型放大 60% 但碰撞尺度保持、玩家攻速不重缩放 AI、重生态与命中间隔过网络、非重生 8 帧间隔、引擎强制同刃间隔、他刃独立命中、弱刃冷却后可再命中、附魔剑与星怒同帧触发、特殊弹幕伤害各自取源、各自冷却 45 帧 | `SoulBlade`、`SoulPlayer.Flow` | 已验证 |
 | `checks/ZenithPrototypeCheck/DeviationCheck.cs` | C# 夹具（偏锋） | 验证体系 / 偏锋 | 隔离夹具：三档上限与旧档兼容、256 次采样的半径环与四象限覆盖、每剑独立性、CurseOffset 的 SendExtraAI/ReceiveExtraAI 往返、TraitEnabled 恒 true 后全部主剑特性生效、AI 前后运动参数不变；2026-11-07 追加当前阶段说明与实战同源、旧档位不误显 24 像素、未来阶段预览不被剑魂状态污染、缚身保底文案护栏 | SoulDeviation.cs、SoulBlade.cs、checks/ZenithPrototypeCheck/Check.cs | 人工补写 |
 | `checks/ZenithPrototypeCheck/DomainCheck.cs` | 静态断言套件 | I UI | 全屏配阵/领域（29 条）：剑库只读真实合格背包武器（排除弓/工具/递归剑魂）、独立场景覆盖完整 UI 视口、配阵主页宽屏三区分开窄屏同区切换全在视口内、世界难度与退出控件可达、碎片导航不撞背包或难度控件、全屏场景移除隐藏背景悬停产生者但保留原生鼠标文本、真实原版光标层在全屏场景之上保原像素比例、手持光标物品在原生光标之上可见但不恢复隐藏背包、直接存入转移精确带前缀物品不克隆、替换把出向剑原子回原背包位、锁定主槽拒收剑库存入且不动源、剑库不能重开退役扩展槽、重复宿主校验也作用于快速装备、手持光标物品不能被剑库操作覆盖、空手星图点击只选择不抽进隐藏背包、起飞把精确剑还给真实背包、满包拒绝起飞不掉不删、遗留回收仍走新背包路径还给物品、剑库选择并存入真实第 6 个已得共享支援、切页保持活跃新支援选择而不与退役存储混淆、满领域能把暂停新支援带前缀还给真实背包、既有原生传奇世界不被误降级、难度按钮改真实原版 master/FTW 世界标志、存档保还原出处、二次点击还原精确原始难度与 FTW、旅程世界保其原生世界类型、客户端不能静默改多人世界、既有 Boss 战不能中途换属性基线、待定月总事件也阻切换 | `SoulUI.DomainMode`、`WorldGen` 标志位 | 已验证 |
-| `checks/ZenithPrototypeCheck/EarlySwordCheck.cs` | 四剑引擎专项 | 验证体系 / 肉前四剑 | 真实实体/飞刃时机、首次预算、来源/暴击/支援/冷却/残缺、首包与主体上限 | EarlySwordRules、EarlySwordPayload、EarlySwordState | 140引擎验证通过 |
+| `checks/ZenithPrototypeCheck/EarlySwordCheck.cs` | 四剑引擎专项 | 验证体系 / 肉前四剑 | 真实实体/飞刃时机、首次预算、来源/暴击/支援/冷却/残缺、首包与主体上限 | EarlySwordRules、EarlySwordPayload、SoulWeaponProcState | 140引擎验证通过 |
 | `checks/ZenithPrototypeCheck/EarlySwordMultiplayerCheck.cs` | 四剑真实多人 | 验证体系 / 肉前四剑 | 七目标/4000服务器同步帧，自身与支援八case，实际命中分解/来源/两端图片与同包绑定 | MultiplayerFixtureSession、EarlySwordPayload、run_flying_multiplayer.ps1 | 140同包实测通过 |
 | `checks/ZenithPrototypeCheck/EarlySwordNativeCheck.cs` | 四剑引擎检查 | 验证体系 / 肉前四剑 | 复用实际ItemCheck并捕获OnSpawn参数，刷新冰箭/草叶/火山的原版弹体及真实Update生命周期 | LivingMeleeMatrix.Trial、Projectile.Update | 140引擎验证通过 |
 | `checks/ZenithPrototypeCheck/EchoDamageCheck.cs` | 静态断言套件 | B 核心 | 三剑影伤害资格：本体停伤后剑影仍可攻、专用服务端能查到相同 3 个攻击姿态、单元比例、切剑影不绕冷却、剑影间空隙无整片拖尾伤害、本体+3 剑影各自消耗矿石首击、3 剑影共用锋钝每目标上限、熄灯后消散材质无伤、提前归鞘立即全关 | `SoulBlade` echo 段、`OreStack` 首击资格 | 已验证 |
@@ -487,6 +496,8 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/audit_material_assets.py` | py | C 静态审计 | 材质贴图预算、shader 参数声明vs提交、源码与安装包身份 | artifacts/install-result.json、Assets/Vfx/Materials/SwordFlow | 已验证 |
 | `checks/build_file_index.py` | 构建脚本（Python 标准库） | 索引 | 抽取 9 份报告的六列索引表 → 去重合并 → 按前缀分 6 节 → 写 docs/FILE_INDEX.md；输入目录优先 docs/archive/codebase-map-survey-2026-11-03/，缺失时回退 artifacts/codebase-map/；支持 --check 只报差异 | docs/archive/codebase-map-survey-2026-11-03/*.md、docs/FILE_INDEX.md | 已验证 |
 | `checks/build_material_lab.ps1` | ps1 | D 打包 | 先跑主回归，再打包 tools/ZenithMaterialLab 到 build-profile | run_wood_checks.ps1:6 | 已验证 |
+| `checks/catalogue_evidence.py` | 图鉴图片证据 | 验证体系 / 发布 | 逐剑图鉴布局矩阵与真实PNG解码/尺寸/摘要共用检查 | early_sword_evidence、cavern_sword_evidence | 141开发中 |
+| `checks/cavern_sword_evidence.py` | 双剑发布证据 | 验证体系 / 发布 | 四场景同魂/真实来源、权威授控与实际收发包/原根追斩/图片；旧专项隔离 | catalogue_evidence、release_evidence | 141同包通过 |
 | `checks/check_airflow_assets.py` | py | C 静态检查 | 21 把剑 H4 导出/运行时素材/逐矿颜色/拖尾长度 | VfxLibrary/Masks/SwordBody/*/H4/authoring.json | 部分待核实 |
 | `checks/check_color79.py` | py | C 交付核对 | 0.3.87 逐剑配色与亮刃混色沿用 79 | 硬编码 0.3.87 | 部分待核实 |
 | `checks/check_color_glass_restoration.py` | py | C 交付核对 | 0.3.83 保留选色同时恢复玻璃 | 硬编码 0.3.83 | 部分待核实 |
@@ -587,7 +598,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/verify_own_effect.py` | py | C 静态检查 | 无第三方素材包与原包 GPU 图逐像素一致 | 产出 soul-trail-gpu-<ver>/independence.json（package_install:156 消费） | 部分待核实 |
 | `checks/vfx_library.py` | py | C 编目校验 | validate：id/类别/目录层级/引用环/清单齐全；search 检索 | VfxLibrary/library.json、run_swordbody_batch 收尾 | 已验证 |
 | (分组) checks/archived-oneoff/（20 个 .py） | 历史归档脚本 | 归档·一次性 | 20 个扁平存放的一次性取证/生成脚本：14 个 `make_*_evidence.py`/`make_*_preview.py`（截图与取证图）、3 个 `make_*`（mask/colorfields/gif 工具）、1 个 `extract_`（从 Calamity 抄剑弧）、1 个 `localize_`（批量改注释语言）。**无一条断言**，只产 png/json 供人看；无 csproj、无执行入口，`run_*.ps1`/`*.py` 全文检索零命中 | 成员清单 `artifacts/codebase-map/archived-oneoff-manifest.txt`；目录成因见 `artifacts/codebase-map/F-checks-fixtures.md` 5.1~5.2 | 已扫描（分组索引） |
-| (合计) | 258 条 |  |  |  |  |
+| (合计) | 263 条 |  |  |  |  |
 
 ---
 
@@ -637,6 +648,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `docs/0.3.138-跨族专属射弹与木质合同.md` | 版本记录 | 版本记录 / 跨族合同 | 既定规格纠偏、共享专属射弹、木质来源重判和直伤广播、分级验证 | 完整版本开发路线、武器全集实现覆盖 | 138已验收；分级证据见记录 |
 | `docs/0.3.139-飞刃出生诅咒与穿界.md` | 版本记录 | 版本记录 / 飞刃诅咒 | 出生与首包合同、穿界布防、服务端残缺上报拒绝及分级证据 | 完整版本开发路线 | 139已验收；分级证据见记录 |
 | `docs/0.3.140-肉前四剑与原生行为.md` | 版本记录 | 版本记录 / 肉前四剑 | 四剑实际内容、原生行为刷新、职责与分级验收 | 完整版本开发路线、武器全集实现覆盖 | 开发中 |
+| `docs/0.3.141-洞穴双剑与权威断步.md` | 版本记录 | 版本记录 / 洞穴双剑 | 骨剑权威断步/出生Token及屠刀追斩、共享预算归属与分级证据 | CavernSwordRules、完整版本开发路线 | 141开发中 |
 | `docs/0.3.93-纯代码特效隔离与贴图独立验证.md` | 版本记录 | 特效/材质 | 建立 PureCodeOnly 统一输入限制策略 | VfxIsolation.cs, SwordFlowMaterial.cs | 已验证 |
 | `docs/0.3.94-P18宽高光扇形格纹隔离.md` | 版本记录 | 特效/材质 | 关 P18 做扇形格纹消融，结论被 95 纠正 | VfxIsolation Parts, 0.3.95 | 已验证 |
 | `docs/0.3.95-共享顶点连续朝向与棱纹修订.md` | 版本记录 | 特效/几何 | 定位棱纹根因为三角形朝向不连续 | SwordFlowMeshBasis.cs, SoulRibbonMesh.cs | 已验证 |
@@ -811,7 +823,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `docs/飞刃族F1-掷刃与印记.md` | 设计定稿 | 种族/飞刃 | 掷刃机制已实装，印记为留白核心设计 | FlyingBladeHand.cs, FlyingBladeShot.cs | 已验证 |
 | `docs/飞刃族F2-数量分阶与族显示.md` | 设计定稿 | 种族/飞刃 | 前四把阶梯效果 + 族归属显示 | FlyingBladeFamily.cs, WeaponFamilyTags.cs | 已验证 |
 | `docs/飞刃族FB1-候选名册与攻击方式.md` | 设计草案 | 种族/飞刃 | 引擎普查产出的 31 把名册与攻击方式 | FlyingBladeFamily.Weapons, flying-blade-survey.json | 已验证 |
-| (合计) | 214 条 |  |  |  |  |
+| (合计) | 215 条 |  |  |  |  |
 
 ---
 

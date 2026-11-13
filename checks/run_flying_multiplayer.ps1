@@ -1,5 +1,6 @@
-param([int]$TimeoutSec=240,[string]$RunRoot='', [switch]$PrepareOnly,[switch]$ExternalServer,[switch]$Mixed,[switch]$PrehardOre,[switch]$WoodSpecial,[switch]$BirthCurse,[switch]$EarlySword)
+param([int]$TimeoutSec=240,[string]$RunRoot='', [switch]$PrepareOnly,[switch]$ExternalServer,[switch]$Mixed,[switch]$PrehardOre,[switch]$WoodSpecial,[switch]$BirthCurse,[switch]$EarlySword,[switch]$CavernSword)
 $ErrorActionPreference='Stop'
+if($CavernSword -and ($PrehardOre -or $WoodSpecial -or $BirthCurse -or $EarlySword)){throw '双剑场景独立运行'}
 if($EarlySword -and ($PrehardOre -or $WoodSpecial -or $BirthCurse)){throw '四剑场景独立运行，不能合并旧专项'}
 if($BirthCurse){$WoodSpecial=$true}
 if($PrehardOre -and $WoodSpecial){throw '请选择一种专项组合'}
@@ -48,6 +49,7 @@ $startInfo.Environment['ZENITH_FLYING_MP_PREHARD']=if($PrehardOre){'1'}else{'0'}
 $startInfo.Environment['ZENITH_FLYING_MP_WOOD_SPECIAL']=if($WoodSpecial){'1'}else{'0'}
 $startInfo.Environment['ZENITH_FLYING_MP_BIRTH_CURSE']=if($BirthCurse){'1'}else{'0'}
 $startInfo.Environment['ZENITH_EARLY_SWORD_MP']=if($EarlySword){'1'}else{'0'}
+$startInfo.Environment['ZENITH_CAVERN_SWORD_MP']=if($CavernSword){'1'}else{'0'}
 $startInfo.Environment.Remove('ZENITH_CHECK_REPORT')|Out-Null
 $server=if($ExternalServer){$null}else{[Diagnostics.Process]::Start($startInfo)}
 $clients=@()
@@ -68,6 +70,7 @@ try{
         $env:ZENITH_FLYING_MP_WOOD_SPECIAL=if($WoodSpecial){'1'}else{'0'}
         $env:ZENITH_FLYING_MP_BIRTH_CURSE=if($BirthCurse){'1'}else{'0'}
         $env:ZENITH_EARLY_SWORD_MP=if($EarlySword){'1'}else{'0'}
+        $env:ZENITH_CAVERN_SWORD_MP=if($CavernSword){'1'}else{'0'}
         $clients+=Start-Process -FilePath "$loaderRoot/dotnet/dotnet.exe" -WorkingDirectory $loaderRoot -WindowStyle Hidden -PassThru `
             -ArgumentList @('tModLoader.dll','-nosteam','-steamworkshopfolder',('"{0}"' -f $isolatedWorkshop),'-tmlsavedirectory',('"{0}"' -f $profiles[$role])) `
             -RedirectStandardOutput "$runRoot/$role-stdout.log" -RedirectStandardError "$runRoot/$role-stderr.log"
@@ -99,11 +102,11 @@ try{
         if(Test-Path -LiteralPath $path){$records[$role]=Get-Content -LiteralPath $path -Raw|ConvertFrom-Json}
     }
     $passed=$records.Count -eq 3 -and $records.server.passed -and $records.owner.passed -and $records.observer.passed
-    if($EarlySword){$passed=$passed -and $records.server.state -eq 'completed' -and $records.owner.state -eq 'completed' -and $records.observer.state -eq 'completed'}
+    if($EarlySword -or $CavernSword){$passed=$passed -and $records.server.state -eq 'completed' -and $records.owner.state -eq 'completed' -and $records.observer.state -eq 'completed'}
     @{passed=$passed;actualDedicatedServer=$true;actualClients=2;records=$records;naturalGameplayTested=$false} |
         ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8 "$runRoot/multiplayer.json"
     if(-not $passed){throw "联机验收未通过，详见 $runRoot；不会强制结束游戏进程。"}
-    if($EarlySword){Write-Output 'PASS：四剑自身/支援八阶段真实三端完成，原端实际命中，旁观端捕获。'}else{Write-Output 'PASS：拥有端与旁观端均经真实连接观察到飞刃旋转、印记爆发和同步命中事件。'}
+    if($CavernSword){Write-Output 'PASS：双剑自身/支援四阶段真实三端完成。'}elseif($EarlySword){Write-Output 'PASS：四剑自身/支援八阶段真实三端完成，原端实际命中，旁观端捕获。'}else{Write-Output 'PASS：拥有端与旁观端均经真实连接观察到飞刃旋转、印记爆发和同步命中事件。'}
 }finally{
     if($null -ne $server -and -not $server.HasExited){$server.StandardInput.WriteLine('exit-nosave');$server.StandardInput.Flush()}
     foreach($client in $clients){if(-not $client.HasExited){$client.CloseMainWindow()|Out-Null}}

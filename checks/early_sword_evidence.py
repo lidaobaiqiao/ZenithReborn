@@ -4,25 +4,11 @@ import json
 import re
 
 
+from catalogue_evidence import catalogue_snapshot, catalogue_files, image_matches
+
+
 def early_catalogue_ui(d, production_ui):
-    if not production_ui(d) or d.get("earlySwordCatalogue") is not True or \
-            type(d.get("earlySwordCatalogueScenes")) is not int or d["earlySwordCatalogueScenes"] != 16:
-        return False
-    rows = d.get("earlySwordCatalogueFrames")
-    if not isinstance(rows, list) or len(rows) != 16:
-        return False
-    expected = {(number, width, height, scale, scroll) for number in (14, 30, 40, 41)
-                for width, height, scale, scroll in ((1440, 900, 1, False), (800, 600, 1, False),
-                                                    (800, 600, 1, True), (1600, 1000, 1.25, False))}
-    actual = set()
-    for row in rows:
-        if not isinstance(row, dict) or any(type(row.get(k)) is not int for k in
-                ("number", "focus", "scope", "era", "width", "height", "detailScroll")) or \
-                type(row.get("scale")) not in (int, float) or row.get("selected") is not True or row.get("scrolled") is not True or \
-                row["focus"] != row["number"] or row["scope"] != 0 or row["era"] != -1 or row["detailScroll"] < 0:
-            return False
-        actual.add((row["number"], row["width"], row["height"], row["scale"], row["detailScroll"] > 0))
-    return actual == expected
+    return catalogue_snapshot(d, production_ui, "earlySwordCatalogue", "early", {14: "cactus", 30: "ice", 40: "grass", 41: "volcano"})
 
 
 CASE_NAMES = ("cactus-own", "cactus-support", "ice-own", "ice-support", "grass-own", "grass-support", "volcano-own", "volcano-support")
@@ -96,39 +82,12 @@ def early_multiplayer_files(report_path):
                 path = report_path.parent / case["screenshot"]
                 if not path.resolve().is_relative_to(report_path.parent.resolve()):
                     return False
-                if not _image(path, case["screenshotSha256"], (960, 720)):
+                if not image_matches(path, case["screenshotSha256"], (960, 720)):
                     return False
         return True
     except (OSError, ValueError, KeyError, TypeError):
         return False
 
 
-def _image(path, digest, size):
-    # 发布检查与既有资产检查共用 Pillow；缺少解码器时不能宣称图片验收通过。
-    try:
-        from PIL import Image
-        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
-            return False
-        with Image.open(path) as image:
-            if image.format != "PNG" or image.size != size:
-                return False
-            image.verify()
-        with Image.open(path) as image:
-            image.load()
-        return True
-    except (ImportError, OSError, ValueError, TypeError):
-        return False
-
-
 def early_catalogue_files(report_path):
-    try:
-        data = json.loads(report_path.read_text(encoding="utf-8-sig"))
-        for row in data["earlySwordCatalogueFrames"]:
-            name = row["name"]
-            if not isinstance(name, str) or not re.fullmatch(r"early-catalogue-\d+-(cactus|ice|grass|volcano)-(wide|compact|compact-scrolled|scale125)", name):
-                return False
-            if not _image(report_path.parent / (name + ".png"), row["screenshotSha256"], (row["width"], row["height"])):
-                return False
-        return len(data["earlySwordCatalogueFrames"]) == 16
-    except (OSError, ValueError, KeyError, TypeError):
-        return False
+    return catalogue_files(report_path, "earlySwordCatalogue")

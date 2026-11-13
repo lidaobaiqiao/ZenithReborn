@@ -8,6 +8,14 @@ namespace ZenithReborn;
 // 衍生攻击不属于主攻，不能借用此入口递归触发木矿、落星与祝福。
 public static class SoulPrimaryCombat
 {
+    // 单剑效果只由真实拥有端发起；服务端接收请求另走身份重判。
+    public static bool TryOwner(Projectile p,out Player player,out SoulItem soul)
+    {
+        player=null;soul=null;
+        if(!IsPrimary(p)||IsThinbladeDisabled(p)||p.owner<0||p.owner>=Main.maxPlayers||
+            Main.netMode==NetmodeID.Server||p.owner!=Main.myPlayer)return false;
+        player=Main.player[p.owner];return player.GetModPlayer<BlessingPlayer>().ValidSource(p,out soul);
+    }
     public static bool IsPrimary(Projectile p)=>p.ModProjectile is SoulBlade or FlyingBladeShot;
     // 残缺判断供真实命中及服务器上报入口共用；不用于拒绝合法弹体出生或取消其飞行。
     public static bool IsThinbladeDisabled(Projectile p)=>p.ModProjectile switch {
@@ -88,7 +96,11 @@ public static class SoulPrimaryCombat
         OreFamily.OnMainHit(projectile, target, damageDone);
         HolyHeavenProc.OnMainHit(projectile, target, damageDone);
         PrehardOreCombat.PrimaryHit(projectile,target,damageDone);
-        EarlySwordCombat.Hit(projectile,target,damageDone);
+        if(damageDone>0&&HardOrePlayer.ValidTarget(target,false)&&TryOwner(projectile,out _,out _)&&projectile.GetGlobalProjectile<SoulPrimaryHitBudget>().Take())
+        {
+            EarlySwordCombat.Hit(projectile,target,damageDone);
+            CavernSwordCombat.Hit(projectile,target,damageDone);
+        }
         blessings.Hit(projectile,target,damageDone);
     }
     public static void Modify(Projectile projectile,NPC target,BladeBlessings blessings,ref NPC.HitModifiers modifiers,bool first=true)

@@ -36,8 +36,8 @@
 | 1 | 飞刃族三条件 | `ZenithReborn/FlyingBladeFamily.cs:70` `Enabled = Attached && TraitMains.Any() && Activated` | `checks/ZenithPrototypeCheck/FlyingBladeCheck.cs` |
 | 2 | 木质族有效寄宿与特性 | `HostedWood`（`SoulCurses.cs:90`）供阶段/生命/倍率/Full/森林/归冠，`CombatWood`（`:91`）供战斗特性；二者保留独立入口，但 0.3.131 偏锋替换后 `TraitEnabled` 恒为 true，特性不会再因旧切换诅咒只认第一把。看到「8 把却只 1 把」先核对同一剑魂的有效主槽、已生效支援槽及两处实际输入 | `checks/ZenithPrototypeCheck/WoodCheck.cs`、`CurseCheck.cs` |
 | 3 | 矿石族入场资格 | `ZenithReborn/OreFamily.cs:85`（`TriggerEligible`：`PrimaryOrdinal>=0` 且 `Count>0`）；未解除切换时 `OreFlightMains` 只取前 4 把（`ZenithReborn/SoulCurses.cs:81`） | `checks/ZenithPrototypeCheck/OreCheck.cs` |
-| 4 | 神圣天堂门槛 | `ZenithReborn/HolyHeavenFamily.cs:13` `Enabled` 要求至少一把在 `TraitItems` | `checks/ZenithPrototypeCheck/HolyHeavenCheck.cs`（`Check.cs:78`） |
-| 5 | 剑灵族 | `ZenithReborn/LivingArmamentFamily.cs:9`（4 把，两处标注"暂定候选"） | `checks/ZenithPrototypeCheck/LivingArmamentCheck.cs`（`Check.cs:72`） |
+| 4 | 神圣天堂门槛 | `ZenithReborn/HolyHeavenFamily.cs:13` `Enabled` 要求至少一把在 `TraitItems` | `checks/ZenithPrototypeCheck/HolyHeavenCheck.cs`（`Check.cs:83`） |
+| 5 | 剑灵族 | `ZenithReborn/LivingArmamentFamily.cs:9`（4 把，两处标注"暂定候选"） | `checks/ZenithPrototypeCheck/LivingArmamentCheck.cs`（`Check.cs:77`） |
 | 6 | 族判定被短路 | `ZenithReborn/WeaponFamilies.cs:18`：木质/矿石**优先短路**返回 `Plain`，属设计，不是 bug | — |
 
 ### 现象：族计数不对（面板显示 N/M，但实际寄宿数不一样）
@@ -127,7 +127,7 @@
 | 2 | 木质面板同屏两套口径 | `ZenithReborn/SoulUIWoodPanel.cs:41`（`hostedMask`，不过滤）vs `:42`（`CombatWood`，过滤） | `checks/run_information_ui_render.ps1` |
 | 3 | 羁绊核心与战斗侧不同源 | `ZenithReborn/BondSnapshot.cs:59`（不叠 `TraitEnabled`）→ 与 `ZenithReborn/SoulCurses.cs:86` 可能差 1~7 把 | — |
 | 4 | 图鉴 `Active` 是**手写复算**，与战斗侧两份代码 | `ZenithReborn/SoulTraits.cs:16`（`All`）；例：`ore-tier-2` 用 `oreCount`，战斗侧用 `OreFamily.MainDamageMultiplier`（`ZenithReborn/OreFamily.cs:83`） | `checks/ZenithPrototypeCheck/TraitsCheck.cs` |
-| 5 | 成套浮窗路径是休眠代码 | `ZenithReborn/SoulDomainUI.cs:13`（`DomainMode` **默认 true，游戏内无写入点**，只有 checks 会置 false）→ `DrawChrome`/`DrawSoulRing`/`HandleWindowDrag` 约 300 行只在夹具里跑到 | `checks/ZenithPrototypeCheck/Check.cs:92`（`SoulUI.DomainMode=false`） |
+| 5 | 成套浮窗路径是休眠代码 | `ZenithReborn/SoulDomainUI.cs:13`（`DomainMode` **默认 true，游戏内无写入点**，只有 checks 会置 false）→ `DrawChrome`/`DrawSoulRing`/`HandleWindowDrag` 约 300 行只在夹具里跑到 | `checks/ZenithPrototypeCheck/Check.cs:97`（`SoulUI.DomainMode=false`） |
 | 6 | 点击命中框与绘制不同源 | `ZenithReborn/SoulUI.cs:211`（`SlotBounds`）vs `ZenithReborn/SoulArmoryLayout.cs:31`（`Slot`）vs `ZenithReborn/SoulItem.cs:28`（`SupportOrdinal`）三处必须同口径 | `checks/run_soul_input.ps1` |
 
 ### 现象：改完代码跑回归失败 / 回归假绿
@@ -245,4 +245,6 @@
 
 139飞刃出生：FlyingBladeBirth.Capture→SoulPrimarySpawn.FlyingBirth→FlyingBladeShot.OnSpawn首包；快照追加ExtraAI，远端不随机。FlyingBladeHand按每把修正目标展开原扇面；残缺CanHitNPC与四类服务端入口同取SoulPrimaryCombat.IsThinbladeDisabled。创建流量仍接纳残缺合法出生。穿界由FlyingBladeCombat在原缓入结束且离开出生实心位置后布防，下一移动段才扫描SoulTerrain。
 
-140肉前四剑归属：EarlySwordRules唯一参数/说明；SoulWeaponSpecial→EarlySwordSpecial（冰箭/草叶），SoulPrimaryCombat.Hit→EarlySwordCombat（棘刺/火山）；EarlySwordState同魂冷却不因换持物重置，EarlySwordHitBudget每主攻实例首次命中。EarlySwordSpawn在首包前携提供者/排除主体，EarlySwordPayload继承真实主槽并限制不同主体/免疫，衍生不回流主攻。EarlyCactusNeedle仅运动与硬像素绘制；声音在EarlySwordEffects，提示与图鉴读取同份规则。
+140肉前四剑归属：EarlySwordRules唯一参数/说明；SoulWeaponSpecial→EarlySwordSpecial（冰箭/草叶），SoulPrimaryCombat.Hit→EarlySwordCombat（棘刺/火山）；SoulWeaponProcState同魂冷却不因换持物重置，SoulPrimaryHitBudget每主攻实例首次命中。EarlySwordSpawn在首包前携提供者/排除主体，EarlySwordPayload继承真实主槽并限制不同主体/免疫，衍生不回流主攻。EarlyCactusNeedle仅运动与硬像素绘制；声音在EarlySwordEffects，提示与图鉴读取同份规则。
+
+141洞穴双剑：公共SoulPrimaryCombat.TryOwner与SoulPrimaryHitBudget统一合法主攻/实例首击；SoulWeaponProcState管理同魂/提供者冷却，四剑沿用。CavernSwordRules给条件与参数，CavernSwordCombat协调BoneSwordRelay和CavernBloodCut。CavernSwordTarget服务器出生Token同步，控制与抗控权威更新，action14不信客户端伤害/时长。追斩只锁原根且检查Token/死亡/距离/持魂，CavernSwordEffects与SoulWeaponTooltips各自负责表现/提示。

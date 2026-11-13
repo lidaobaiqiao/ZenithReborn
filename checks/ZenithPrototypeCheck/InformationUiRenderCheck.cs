@@ -136,34 +136,42 @@ public class InformationUiRenderCheck : ModSystem
             var journey=JourneyUiRenderCheck.Run(soul,player,(name,width,height,click,continuation)=>Render(name,2,width,height,click:click,continuation:continuation),out bool journeyPassed);
             // 四剑图鉴复用同一个生产绘制入口；逐帧清筛选，避免旧场景把未持有武器排除。
             bool earlySwordCatalogue=true;
-            int earlySwordCatalogueStart=images.Count;
+            bool cavernSwordCatalogue=true;
+            var cavernSwordCatalogueFrames=new List<object>();
             var earlySwordCatalogueFrames=new List<object>();
             float earlySwordPreviousScale=Main.UIScale;
             int CatalogueInt(string key)=>(int)typeof(SoulUI).GetField(key,Hidden).GetValue(null);
-            void EarlySwordFrame(int number,string key,string mode,int width,int height,float scale=1,int offset=0)
+            void WeaponFrame(int number,string key,string mode,int width,int height,float scale=1,int offset=0,bool cavern=false)
             {
                 Main.UIScale=scale;
                 Field("weaponScope",0);Field("weaponEra",-1);Field("weaponFocus",number);
                 Field("weaponListScroll",0);Field("weaponDetailScroll",offset);
-                string name=$"early-catalogue-{number}-{key}-{mode}";
+                string name=$"{(cavern?"cavern":"early")}-catalogue-{number}-{key}-{mode}";
                 Render(name,SoulUIPages.Catalogue,width,height);
                 int focus=CatalogueInt("weaponFocus"),scope=CatalogueInt("weaponScope"),era=CatalogueInt("weaponEra");
                 int detailScroll=CatalogueInt("weaponDetailScroll");
                 bool selected=focus==number&&scope==0&&era==-1;
                 bool scrolled=offset==0?detailScroll==0:detailScroll>0;
-                earlySwordCatalogue&=selected&&scrolled;
+                if(cavern)cavernSwordCatalogue&=selected&&scrolled;else earlySwordCatalogue&=selected&&scrolled;
                 string screenshotSha256=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(Path.Combine(root,name+".png")))).ToLowerInvariant();
-                earlySwordCatalogueFrames.Add(new{name,number,focus,scope,era,width,height,scale,detailScroll,selected,scrolled,screenshotSha256});
+                (cavern?cavernSwordCatalogueFrames:earlySwordCatalogueFrames).Add(new{name,number,focus,scope,era,width,height,scale,detailScroll,selected,scrolled,screenshotSha256});
             }
             try
             {
                 foreach(var entry in new[]{(14,"cactus"),(30,"ice"),(40,"grass"),(41,"volcano")})
                 {
-                    EarlySwordFrame(entry.Item1,entry.Item2,"wide",1440,900);
-                    EarlySwordFrame(entry.Item1,entry.Item2,"compact",800,600);
+                    WeaponFrame(entry.Item1,entry.Item2,"wide",1440,900);
+                    WeaponFrame(entry.Item1,entry.Item2,"compact",800,600);
                     // 紧凑中段专门查看新增能力正文；旧回放已另存紧凑末段，不能只靠宽屏替代可读性。
-                    EarlySwordFrame(entry.Item1,entry.Item2,"compact-scrolled",800,600,offset:300);
-                    EarlySwordFrame(entry.Item1,entry.Item2,"scale125",1600,1000,scale:1.25f);
+                    WeaponFrame(entry.Item1,entry.Item2,"compact-scrolled",800,600,offset:300);
+                    WeaponFrame(entry.Item1,entry.Item2,"scale125",1600,1000,scale:1.25f);
+                }
+                foreach(var entry in new[]{(27,"bone"),(35,"blood")})
+                {
+                    WeaponFrame(entry.Item1,entry.Item2,"wide",1440,900,cavern:true);
+                    WeaponFrame(entry.Item1,entry.Item2,"compact",800,600,cavern:true);
+                    WeaponFrame(entry.Item1,entry.Item2,"compact-scrolled",800,600,offset:300,cavern:true);
+                    WeaponFrame(entry.Item1,entry.Item2,"scale125",1600,1000,scale:1.25f,cavern:true);
                 }
             }
             finally
@@ -172,14 +180,19 @@ public class InformationUiRenderCheck : ModSystem
                 Field("weaponScope",0);Field("weaponEra",-1);Field("weaponFocus",0);
                 Field("weaponListScroll",0);Field("weaponDetailScroll",0);
             }
-            int earlySwordCatalogueScenes=images.Count-earlySwordCatalogueStart;
+            int earlySwordCatalogueScenes=earlySwordCatalogueFrames.Count;
+            int cavernSwordCatalogueScenes=cavernSwordCatalogueFrames.Count;
+            cavernSwordCatalogue&=cavernSwordCatalogueScenes==8;
+            var cavernSwordEffects=CavernSwordRenderCheck.Run(root);
             earlySwordCatalogue&=earlySwordCatalogueScenes==16;
             bool unchanged=before.SequenceEqual(Snapshot());
-            bool passed=unchanged&&scopeSwitched&&filterClicked&&rowSelected&&growthSwitched&&environmentSelected&&armoryPassed&&catalogueScope&&journeyPassed&&earlySwordCatalogue;
+            bool passed=unchanged&&scopeSwitched&&filterClicked&&rowSelected&&growthSwitched&&environmentSelected&&armoryPassed&&catalogueScope&&journeyPassed&&earlySwordCatalogue&&cavernSwordCatalogue&&cavernSwordEffects.Passed;
             File.WriteAllText(Path.Combine(root,"gpu.json"),JsonSerializer.Serialize(new {
                 passed,actualGpu=true,actualProductionUi=true,images,readOnlySoulSnapshotUnchanged=unchanged,
                 syntheticInputReplay=new{scopeSwitched,filterClicked,rowSelected,growthSwitched,environmentSelected,catalogueScope},armory,journey,
                 earlySwordCatalogue,earlySwordCatalogueScenes,earlySwordCatalogueFrames,
+                cavernSwordCatalogue,cavernSwordCatalogueScenes,cavernSwordCatalogueFrames,
+                cavernSwordEffects,
                 controlledRevealFrames=28,physicalMouseTested=false,worldCombatTested=false,multiplayerTested=false,
                 testedPackageSha256=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
                     File.ReadAllBytes(Path.Combine(Main.SavePath,"Mods/ZenithReborn.tmod")))).ToLowerInvariant()

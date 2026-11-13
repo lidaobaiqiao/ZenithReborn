@@ -35,6 +35,11 @@ public class Check : ModSystem
         if (string.IsNullOrEmpty(path)) return;
         try
         {
+            if(Environment.GetEnvironmentVariable("ZENITH_CAVERN_SWORD")=="1")
+            {
+                CurseFixture.NeutralDefaults=true;CavernSwordCheck.Run(Assert);
+                File.WriteAllText(path,$"PASS: {checks} cavern sword checks; isolated engine fixture only.\n");Environment.Exit(0);return;
+            }
             if(Environment.GetEnvironmentVariable("ZENITH_EARLY_SWORD")=="1")
             {
                 CurseFixture.NeutralDefaults=true;EarlySwordCheck.Run(Assert);
@@ -202,7 +207,7 @@ public class Check : ModSystem
                 FlyingBladeNetworkCheck.Run(Assert);FlyingBladeMarkCheck.Run(Assert);
                 FlyingBladeCrossCheck.Run(Assert);PrehardOreCheck.Run(Assert);SoulProjectileTrafficCheck.Run(Assert);
                 InformationUiCheck.Run(Assert);WeaponCatalogueCheck.Run(Assert);SoulJourneyCheck.Run(Assert);SwordSpecialCheck.Run(Assert);WoodBondContractCheck.Run(Assert);
-                FlyingBirthCheck.Run(Assert);FlyingBreachCheck.Run(Assert);FlyingBirthServerCheck.Run(Assert);EarlySwordCheck.Run(Assert);
+                FlyingBirthCheck.Run(Assert);FlyingBreachCheck.Run(Assert);FlyingBirthServerCheck.Run(Assert);EarlySwordCheck.Run(Assert);CavernSwordCheck.Run(Assert);
                 File.WriteAllText(path,$"PASS: {checks} focused checks; fullscreen domain layout, direct inventory sword exchange/return and loss protection, native legendary toggle/restoration/world-state persistence; six curse groups and distinct personal boss stages, actual blessed ItemCheck cadence up to ten blades, direct-hit limits and terrain interception, legacy migration and HERO/reforge/save/network preservation; active-only traits/codex, ten primary slots, additive shared supports and legacy recovery, UI click-through shielding, drag/viewport/slot mappings; six hardmode ore mechanisms, independent damage, cumulative ore mastery and piercing multi-target frame damage; actual native ItemCheck cadence across prefixes/speed modifiers, native two-update flight without phase rescaling, seeded actual vanilla dust comparison, tip flare envelope; compact tooltips, palettes, lunar recovery, progression, wood and DoT regressions. Graphical checks recorded separately; no live multiplayer validation.\n");
                 Console.WriteLine("ZENITH_WOOD_PASS "+checks); Environment.Exit(0); return;
             }

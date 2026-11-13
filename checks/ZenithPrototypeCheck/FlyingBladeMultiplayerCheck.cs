@@ -18,7 +18,7 @@ public class FlyingBladeMultiplayerCheck : ModSystem
     private bool Prehard=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_PREHARD")=="1";
     private bool WoodSpecial=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_WOOD_SPECIAL")=="1";
     private bool BirthCurse=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_BIRTH_CURSE")=="1";
-    private bool Enabled=>Environment.GetEnvironmentVariable("ZENITH_EARLY_SWORD_MP")!="1"&&session.Enabled;
+    private bool Enabled=>Environment.GetEnvironmentVariable("ZENITH_EARLY_SWORD_MP")!="1"&&Environment.GetEnvironmentVariable("ZENITH_CAVERN_SWORD_MP")!="1"&&session.Enabled;
     private bool entering,prepared,finished,serverWorld,serverDamaged;
     private int tick,waitingTicks,target=-1,hits,bursts,remoteImpacts,captured,lastCapture,holyFrames,oreFrames,environmentLayers;
     private SoulItem soul;

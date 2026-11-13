@@ -1,6 +1,7 @@
 """读取当前包的内容验收证据；不沿用旧包哈希，不把局部联机扩大为全模组结论。"""
 import json
 import math
+from cavern_sword_evidence import cavern_catalogue_ui, cavern_catalogue_files, cavern_multiplayer, cavern_multiplayer_files, cavern_effects_snapshot, cavern_effects_files
 from early_sword_evidence import early_catalogue_ui, early_catalogue_files, early_multiplayer, early_multiplayer_files
 
 
@@ -32,6 +33,10 @@ def content_evidence(output, package_hash):
     if early_ui and not early_catalogue_files(output / early_ui):
         early_ui = None
 
+    cavern_ui = latest("information-ui-*/*/gpu.json", lambda d: cavern_catalogue_ui(d, production_ui) and cavern_effects_snapshot(d))
+    if cavern_ui and not (cavern_catalogue_files(output / cavern_ui) and cavern_effects_files(output / cavern_ui)):
+        cavern_ui = None
+
     def multiplayer(data):
         if data.get("passed") is not True or data.get("actualDedicatedServer") is not True or type(data.get("actualClients")) is not int or data.get("actualClients") != 2:
             return False
@@ -47,10 +52,13 @@ def content_evidence(output, package_hash):
         return all(type(player) is int and 0 <= player < 255 for player in players) and players[0] != players[1]
 
     mp = latest("flying-mp-*/multiplayer.json", lambda d: multiplayer(d) and
-                all(r.get("earlySwordSetup") is not True for r in d["records"].values()))
+                all(r.get("earlySwordSetup") is not True and r.get("cavernSwordSetup") is not True for r in d["records"].values()))
     early_mp = latest("flying-mp-*/multiplayer.json", lambda d: early_multiplayer(d, package_hash, multiplayer))
     if early_mp and not early_multiplayer_files(output / early_mp):
         early_mp = None
+    cavern_mp = latest("flying-mp-*/multiplayer.json", lambda d: cavern_multiplayer(d, package_hash, multiplayer))
+    if cavern_mp and not cavern_multiplayer_files(output / cavern_mp):
+        cavern_mp = None
     mixed = prehard = wood_special = birth_curse = False
     def positive(record, key):
         return type(record.get(key)) is int and record[key] > 0
@@ -105,7 +113,10 @@ def content_evidence(output, package_hash):
         # 本次拥有端的实际出生指纹必须全部唯一；若碰巧重复则证据不具备区分力，不能直接盖章。
         birth_curse = (wood_special and snapshots[0] is not None and snapshots[0] == snapshots[1] == snapshots[2] and
                        len(snapshots[1]) == len(owner["birthSnapshots"]))
-    return dict(graphics_information_ui_tested=ui is not None, graphics_information_ui_report=ui,
+    return dict(cavern_sword_catalogue_ui_tested=cavern_ui is not None, cavern_sword_catalogue_ui_report=cavern_ui,
+                graphics_cavern_sword_effects_tested=cavern_ui is not None,
+                cavern_sword_multiplayer_tested=cavern_mp is not None, cavern_sword_multiplayer_report=cavern_mp,
+                graphics_information_ui_tested=ui is not None, graphics_information_ui_report=ui,
                 journey_progression_ui_tested=journey is not None, journey_progression_ui_report=journey,
                 early_sword_catalogue_ui_tested=early_ui is not None, early_sword_catalogue_ui_report=early_ui,
                 early_sword_multiplayer_tested=early_mp is not None, early_sword_multiplayer_report=early_mp,
@@ -115,7 +126,8 @@ def content_evidence(output, package_hash):
                 prehard_guard_dot_multiplayer_tested=prehard,
                 flying_special_wood_bond_multiplayer_tested=wood_special,
                 flying_birth_curse_multiplayer_tested=birth_curse,
-                live_multiplayer_scope="early_four_swords_own_support_network" if early_mp else
+                live_multiplayer_scope="cavern_swords_authoritative_control_and_locked_cut" if cavern_mp else
+                    "early_four_swords_own_support_network" if early_mp else
                     "flying_blade_birth_curses_specials_and_wood_bond_network" if birth_curse else
                     "flying_blade_cross_family_specials_and_wood_bond_network" if wood_special else
                     "flying_blade_cross_family_and_prehard_guard_dot_network" if prehard else
