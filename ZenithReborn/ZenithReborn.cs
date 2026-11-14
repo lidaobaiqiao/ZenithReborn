@@ -18,8 +18,9 @@ public class ZenithReborn : Mod
     public override void HandlePacket(BinaryReader reader,int whoAmI)
     {
         byte action=reader.ReadByte();
+        if(action==15){FlyingBladeHitRelay.ReceiveSequenced(reader,whoAmI);return;}
         if(action==14){BoneSwordRelay.Receive(reader,whoAmI);return;}
-        if(action==13){FlyingBladeMarks.Receive(reader,whoAmI);return;}
+        if(action==13){FlyingBladeHitRelay.Receive(reader,whoAmI);return;}
         if(action==11){EnvironmentPlayer.ReceiveHit(reader,whoAmI);return;}
         if(action==10){BlessingPlayer.Receive(reader,whoAmI);return;}
         if (action == 3) { WoodCombat.ReceiveHit(reader, whoAmI); return; }

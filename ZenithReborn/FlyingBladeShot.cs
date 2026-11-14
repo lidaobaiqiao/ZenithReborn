@@ -21,15 +21,19 @@ public class FlyingBladeShot : ModProjectile
     public string SoulId {get=>Projectile.GetGlobalProjectile<SoulSource>().SoulId;set=>Projectile.GetGlobalProjectile<SoulSource>().SoulId=value;}
     public FlyingBladeCombat Combat {get;}=new();
     public FlyingBladeBirth Birth {get;private set;}
+    public FlyingBladeFlight Flight {get;private set;}=FlyingBladeFlight.Default;
+    public bool Retired=>stage==Stage.Retired;
     public int MarkTier=>Math.Clamp((int)Projectile.ai[2],0,2);
 
     // 三阶段枚举对外公开，只为让视觉层按阶段分支，不参与伤害与命中判断。
-    public enum Stage{Fly,Rotate,Return}
+    public enum Stage{Fly,Rotate,Return,Retired}
 
     private Stage stage;
     private int rotateLeft;   // 旋转剩余帧
     private float travel;     // 直飞行程
     private int easeFrame;    // 起飞缓入已用帧数
+    private int retireAge;
+    private bool pendingRetireSync;
     // 视觉状态（拖尾、环影、光环）每把飞刃各一份，构造时一次分配。
     private readonly FlyingBladeVisuals visuals=new();
     private readonly FlyingBladeImpactState impact=new();
@@ -44,7 +48,7 @@ public class FlyingBladeShot : ModProjectile
     public const int RotationTick=8;     // 旋转持续伤害节奏
     public const float RotationDamage=.5f;
     // 起飞缓入：出生后 6 帧内把速度从 60% 拉到全速，掷出才有"甩"出去的加速感。
-    // 只改每帧速度大小，不改方向；射程仍按 travel 记录的真实位移累计，600 像素不变。
+    // 只改每帧速度大小，不改方向；行程按真实位移累计，距离由出生快照给出。
     public const int LaunchEaseFrames=6;
     public const float LaunchEaseStart=.6f;
 
@@ -54,13 +58,15 @@ public class FlyingBladeShot : ModProjectile
         Projectile.friendly=true;Projectile.penetrate=-1;
         Projectile.tileCollide=false;Projectile.DamageType=DamageClass.Melee;
         Projectile.usesLocalNPCImmunity=true;Projectile.localNPCHitCooldown=RotationTick;
-        Projectile.timeLeft=600;Birth=default;
+        Projectile.timeLeft=600;Birth=default;Flight=FlyingBladeFlight.Default;
     }
     public override void OnSpawn(IEntitySource source)
     {
         // NewProjectile 会在返回前发送首次生成包，来源必须在 OnSpawn 中就绪。
         if(source is EntitySource_ItemUse item&&item.Item.ModItem is SoulItem soul)SoulId=soul.SoulId;
         if(source is SoulPrimarySpawn spawn&&spawn.FlyingBirth is { } birth)Birth=birth;
+        if(source is SoulPrimarySpawn context&&context.FlyingFlight is { } flight)Flight=flight;
+        Projectile.scale=Flight.Scale;Projectile.timeLeft=Flight.Lifetime;
     }
     // 阶段与计时由拥有者纠正，远端平滑推进同一状态；中途加入也能接上旋转和收回。
     public override void SendExtraAI(System.IO.BinaryWriter writer)
@@ -69,12 +75,24 @@ public class FlyingBladeShot : ModProjectile
         writer.Write(Projectile.rotation);
         impact.Write(writer);
         writer.Write(SoulId);Birth.Write(writer);
+        Flight.WriteExtension(writer,retireAge,Projectile.timeLeft);
     }
     public override void ReceiveExtraAI(System.IO.BinaryReader reader)
     {
-        byte value=reader.ReadByte();stage=value<=(byte)Stage.Return?(Stage)value:Stage.Return;
+        try{ReadExtraState(reader);}
+        catch(Exception ex) when(ex is System.IO.IOException or FormatException)
+        {
+            // 截短或无效帧不能留下半套可伤害状态，也不能让上层继续误读本弹幕的残片。
+            stage=Stage.Retired;retireAge=8;Projectile.friendly=false;Projectile.damage=0;Projectile.timeLeft=0;
+            if(reader.BaseStream.CanSeek)reader.BaseStream.Position=reader.BaseStream.Length;
+        }
+    }
+    private void ReadExtraState(System.IO.BinaryReader reader)
+    {
+        bool alreadyRetired=stage==Stage.Retired;
+        byte value=reader.ReadByte();stage=alreadyRetired?Stage.Retired:value<=(byte)Stage.Retired?(Stage)value:Stage.Retired;
         rotateLeft=Math.Clamp(reader.ReadInt32(),0,RotationFrames);
-        float distance=reader.ReadSingle();travel=float.IsFinite(distance)?Math.Clamp(distance,0f,MaxRange):MaxRange;
+        float distance=reader.ReadSingle();
         easeFrame=Math.Clamp(reader.ReadInt32(),0,LaunchEaseFrames);
         float rotation=reader.ReadSingle();Projectile.rotation=float.IsFinite(rotation)?rotation:0f;
         if(stage==Stage.Return&&!ReturnHits)Projectile.damage=0;
@@ -82,6 +100,14 @@ public class FlyingBladeShot : ModProjectile
         if(fresh&&!Main.dedServ&&Projectile.owner!=Main.myPlayer)pendingImpact=true;
         string id=reader.ReadString();SoulId=Guid.TryParseExact(id,"N",out _)?id:"";
         Birth=FlyingBladeBirth.Read(reader);
+        bool extended=FlyingBladeFlight.TryReadExtension(reader,out var flight,out int incomingAge,out int life);
+        Flight=flight;Projectile.scale=Flight.Scale;
+        retireAge=Math.Max(alreadyRetired?retireAge:0,incomingAge);
+        if(extended)Projectile.timeLeft=Math.Clamp(life,0,Flight.Lifetime);
+        if(retireAge>=8||extended&&Projectile.timeLeft<=0)stage=Stage.Retired;
+        travel=float.IsFinite(distance)?Math.Clamp(distance,0,Flight.Distance):Flight.Distance;
+        if(stage==Stage.Retired)
+        {Projectile.friendly=false;Projectile.damage=0;Projectile.Opacity=1-retireAge/8f;Projectile.timeLeft=Math.Min(Projectile.timeLeft,8-retireAge);}
     }
     private void SyncState()
     {
@@ -92,6 +118,15 @@ public class FlyingBladeShot : ModProjectile
         if(Projectile.owner<0||Projectile.owner>=Main.maxPlayers||
             !Main.player[Projectile.owner].active||Main.player[Projectile.owner].dead)
         {Projectile.Kill();return;}
+        if(stage==Stage.Retired)
+        {
+            // 取消不再释放专属、不结算完整归还；短淡出只保留视觉收尾。
+            // 引擎在弹幕AI之前清netUpdate；挥臂/帧末请求必须在下一次AI里再提交一次。
+            if(pendingRetireSync){pendingRetireSync=false;SyncState();}
+            if(++retireAge>=8){Projectile.Kill();return;}
+            Projectile.friendly=false;Projectile.damage=0;Projectile.velocity*=.7f;Projectile.Opacity=1-retireAge/8f;
+            visuals.Update(Projectile,HostType,stage);return;
+        }
         if(pendingImpact)
         {pendingImpact=false;visuals.HitAt(impact.Position,impact.Direction,HostType);}
         impact.Advance();
@@ -102,7 +137,7 @@ public class FlyingBladeShot : ModProjectile
                 EaseLaunch();
                 travel+=Projectile.velocity.Length();
                 // 未命中飞满射程同样转入旋转，行为统一。
-                if(travel>=MaxRange)EnterRotation();
+                if(travel>=Flight.Distance)EnterRotation();
                 break;
             case Stage.Rotate:
                 // 原地自转：速度清零保留命中判定，绘制持续旋转。
@@ -115,8 +150,9 @@ public class FlyingBladeShot : ModProjectile
                 break;
             case Stage.Return:
                 var back=Main.player[Projectile.owner].Center-Projectile.Center;
-                if(back.Length()<24f || Projectile.timeLeft<5)
+                if(back.Length()<24f)
                 {Combat.CompleteReturn(Projectile);KillReason=$"kill: back={back.Length():F0} timeLeft={Projectile.timeLeft}";Projectile.Kill();return;}
+                if(Projectile.timeLeft<5){KillReason="kill: return timeout";Projectile.Kill();return;}
                 Projectile.velocity=back.SafeNormalize(Vector2.UnitX)*12f;
                 break;
         }
@@ -138,20 +174,41 @@ public class FlyingBladeShot : ModProjectile
         Projectile.velocity=Vector2.Zero;
         SyncState();
     }
-    public override bool? CanHitNPC(NPC target)=>Birth.ThinbladeDisabled||stage==Stage.Return&&!ReturnHits?false:SoulPrimaryCombat.IndependentHit(Projectile,target);
+    public void Retire()
+    {
+        if(stage==Stage.Retired)return;
+        stage=Stage.Retired;retireAge=0;rotateLeft=0;Projectile.friendly=false;Projectile.damage=0;
+        pendingRetireSync=true;Projectile.timeLeft=Math.Min(Projectile.timeLeft,8);SyncState();
+    }
+    public override bool? CanDamage()=>stage==Stage.Retired?false:null;
+    public override bool? Colliding(Rectangle projHitbox,Rectangle targetHitbox)
+    {
+        int size=Math.Max(1,(int)Math.Ceiling(16*Flight.Scale));
+        return new Rectangle((int)(Projectile.Center.X-size*.5f),(int)(Projectile.Center.Y-size*.5f),size,size).Intersects(targetHitbox);
+    }
+    public override bool? CanHitNPC(NPC target)=>Birth.ThinbladeDisabled||stage==Stage.Retired||stage==Stage.Return&&!ReturnHits||Combat.LimitReached(Projectile,target)?false:SoulPrimaryCombat.IndependentHit(Projectile,target);
     public string KillReason=""; // 夹具诊断：记录收回期 Kill 的触发条件
     public string DebugState=>$"phase={stage} rotateLeft={rotateLeft} travel={travel:F0} vel={Projectile.velocity} timeLeft={Projectile.timeLeft} active={Projectile.active} {KillReason}";
     public override void OnHitNPC(NPC target,NPC.HitInfo hit,int damageDone)
     {
+        Combat.RecordHit(target,damageDone);
         // 非拥有端不能根据本地碰撞重新触发阶段转换，等待拥有端同步。
         if(Main.netMode!=NetmodeID.SinglePlayer&&Projectile.owner!=Main.myPlayer)return;
-        if(damageDone>0)FlyingBladeMarks.OnHit(Projectile,target);
         Combat.Hit(Projectile,target,damageDone);
         // 视觉反馈先按命中时的阶段结算（旋转期的持续伤害不重复爆），再决定是否转入旋转。
         visuals.Hit(Projectile,HostType,stage);
-        if(stage!=Stage.Rotate)
+        bool changed=stage!=Stage.Rotate;
+        if(changed)
         {impact.Publish(Projectile.Center,Projectile.velocity);SyncState();}
         if(stage==Stage.Fly)EnterRotation(); // 刺中后转入旋转
+        if(damageDone>0)
+        {
+            // 首次刺中时远端可能已沿直线预测到目标后方；先送当前接触/旋转态，再沿同一连接报告命中。
+            // 仅阶段边缘立即同步，不放宽接触容差，也不为每次旋转帧伤额外发位置包。
+            if(changed&&Main.netMode==NetmodeID.MultiplayerClient)
+                NetMessage.SendData(MessageID.SyncProjectile,number:Projectile.whoAmI);
+            FlyingBladeHitRelay.Report(Projectile,target);
+        }
     }
     public override void ModifyHitNPC(NPC target,ref NPC.HitModifiers modifiers)
     {

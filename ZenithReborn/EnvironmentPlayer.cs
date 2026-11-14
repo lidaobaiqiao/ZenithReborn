@@ -207,7 +207,7 @@ public class EnvironmentPlayer : ModPlayer
         int identity=reader.ReadInt16(),npc=reader.ReadInt16(),damage=reader.ReadInt32();
         if(Main.netMode!=NetmodeID.Server || sender<0 || sender>=Main.maxPlayers || npc<0 || npc>=Main.maxNPCs || damage<=0)return;
         var p=Main.projectile.FirstOrDefault(q=>q.active && q.owner==sender && q.identity==identity && SoulPrimaryCombat.IsPrimary(q));
-        if(p==null || SoulPrimaryCombat.IsThinbladeDisabled(p) || !Main.npc[npc].active)return;
+        if(p==null || (SoulPrimaryCombat.IsThinbladeDisabled(p)||SoulPrimaryCombat.IsRetired(p)) || !Main.npc[npc].active)return;
         var source=p.GetGlobalProjectile<SoulSource>();if(source.EnvironmentServerHit)return;source.EnvironmentServerHit=true;
         Main.player[sender].GetModPlayer<EnvironmentPlayer>().Hit(p,Main.npc[npc],default,damage,true,true);
     }

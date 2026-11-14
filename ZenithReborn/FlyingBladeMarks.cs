@@ -32,35 +32,13 @@ public class FlyingBladeMarks : GlobalNPC
         for(int i=0;i<displayLayers;i++)
             spriteBatch.Draw(TextureAssets.MagicPixel.Value,new Rectangle((int)at.X+i*7,(int)at.Y,4,4),new Color(245,205,125));
     }
-    public static void OnHit(Projectile projectile,NPC target)
-    {
-        if(projectile.ModProjectile is not FlyingBladeShot shot||shot.MarkTier<=0)return;
-        if(Main.netMode==NetmodeID.MultiplayerClient)
-        {
-            if(projectile.owner!=Main.myPlayer)return;
-            var packet=ModContent.GetInstance<ZenithReborn>().GetPacket();
-            packet.Write((byte)13);packet.Write(projectile.identity);packet.Write((short)target.whoAmI);packet.Write(target.netID);packet.Send();
-            return;
-        }
-        if(Main.netMode==NetmodeID.SinglePlayer)Execute(projectile,target);
-    }
-    public static void Receive(BinaryReader reader,int who)
-    {
-        int identity=reader.ReadInt32();short index=reader.ReadInt16();int netId=reader.ReadInt32();
-        if(Main.netMode!=NetmodeID.Server||who<0||who>=Main.maxPlayers||index<0||index>=Main.maxNPCs)return;
-        NPC npc=Main.npc[index];
-        if(!npc.active||npc.netID!=netId)return;
-        Projectile projectile=Main.projectile.FirstOrDefault(p=>p.active&&p.owner==who&&p.identity==identity&&p.ModProjectile is FlyingBladeShot);
-        if(projectile==null)return;
-        // 允许正常网络位置误差，但不能隔着整个屏幕凭空报命中。
-        Rectangle contact=npc.Hitbox;contact.Inflate(64,64);
-        if(!contact.Intersects(projectile.Hitbox))return;
-        Execute(projectile,npc);
-    }
-    public static bool Execute(Projectile projectile,NPC target)
+    // 保留旧调用口；网络身份与逐刃次数现由独立命中中继负责，印记模块只做印记结算。
+    public static void OnHit(Projectile projectile,NPC target)=>FlyingBladeHitRelay.Report(projectile,target);
+    public static void Receive(BinaryReader reader,int who)=>FlyingBladeHitRelay.Receive(reader,who);
+    public static bool Execute(Projectile projectile,NPC target,bool validatedSequence=false)
     {
         if(Main.netMode==NetmodeID.MultiplayerClient||!projectile.active||projectile.ModProjectile is not FlyingBladeShot shot||
-            shot.Birth.ThinbladeDisabled||shot.MarkTier<=0||projectile.damage<=0||!HardOrePlayer.ValidTarget(target)||target.life<=0||
+            shot.Birth.ThinbladeDisabled||shot.Retired||shot.MarkTier<=0||projectile.damage<=0||!HardOrePlayer.ValidTarget(target)||target.life<=0||
             projectile.owner<0||projectile.owner>=Main.maxPlayers)return false;
         Player player=Main.player[projectile.owner];
         if(!player.active||player.dead)return false;
@@ -72,7 +50,7 @@ public class FlyingBladeMarks : GlobalNPC
         NPC root=WoodCombat.Root(target);
         var marks=root.GetGlobalNPC<FlyingBladeMarks>();
         if(!marks.Ledger.Add(player.whoAmI,soul.SoulId,projectile.identity,Main.GameUpdateCount,out bool burst,
-            PrehardOreTypes.MarkFrames(soul,FlyingBladeMarkLedger.Duration)))return false;
+            PrehardOreTypes.MarkFrames(soul,FlyingBladeMarkLedger.Duration),validatedSequence))return false;
         var display=marks.Ledger.Display(Main.GameUpdateCount);marks.displayLayers=display.Layers;marks.displayFrames=display.Frames;
         root.netUpdate=true;
         if(!burst)return true;

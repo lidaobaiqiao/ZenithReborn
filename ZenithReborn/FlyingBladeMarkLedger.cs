@@ -21,7 +21,7 @@ public sealed class FlyingBladeMarkLedger
         return (layers,frames);
     }
     public int Layers(int player,string soul,ulong now)=>entries.TryGetValue((player,soul),out var entry)&&entry.Expires>now?entry.Layers:0;
-    public bool Add(int player,string soul,int identity,ulong now,out bool burst,int duration=Duration)
+    public bool Add(int player,string soul,int identity,ulong now,out bool burst,int duration=Duration,bool validatedSequence=false)
     {
         burst=false;
         if(player<0||player>=255||string.IsNullOrEmpty(soul)||soul.Length>64)return false;
@@ -36,7 +36,8 @@ public sealed class FlyingBladeMarkLedger
             }
             entries[key]=state=new();
         }
-        if(now<state.Cooldown||state.Next.GetValueOrDefault(identity)>now)return false;
+        // 新协议已由逐刃序号和拥有端根命中间隔去重；不再用可能压缩的收包时间重复节流。
+        if(now<state.Cooldown||!validatedSequence&&state.Next.GetValueOrDefault(identity)>now)return false;
         if(now>=state.Expires)state.Layers=0;
         state.Next[identity]=now+FlyingBladeShot.RotationTick;
         if(state.Next.Count>32)

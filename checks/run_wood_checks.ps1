@@ -1,4 +1,4 @@
-param([switch]$EchoOre,[switch]$InformationUi,[switch]$Glass,[switch]$PrehardOre,[switch]$Journey,[switch]$WeaponSpecial,[switch]$FlyingBirth,[switch]$EarlySwordNative,[switch]$EarlySword,[switch]$CavernSword)
+param([switch]$EchoOre,[switch]$InformationUi,[switch]$Glass,[switch]$PrehardOre,[switch]$Journey,[switch]$WeaponSpecial,[switch]$FlyingBirth,[switch]$EarlySwordNative,[switch]$EarlySword,[switch]$CavernSword,[switch]$FlyingContracts)
 $ErrorActionPreference = 'Stop'
 $taskRoot = Split-Path $PSScriptRoot -Parent
 # tModLoader 安装路径可按机器覆盖，优先级：环境变量 ZENITH_TML_ROOT > 仓库根 local.props 的 TmlRoot > 默认值。
@@ -60,6 +60,7 @@ $env:ZENITH_FLYING_BIRTH = if($FlyingBirth){'1'}else{'0'}
 $env:ZENITH_EARLY_SWORD_NATIVE = if($EarlySwordNative){'1'}else{'0'}
 $env:ZENITH_EARLY_SWORD = if($EarlySword){'1'}else{'0'}
 $env:ZENITH_CAVERN_SWORD = if($CavernSword){'1'}else{'0'}
+$env:ZENITH_FLYING_CONTRACTS = if($FlyingContracts){'1'}else{'0'}
 $env:ZENITH_JOURNEY = if($Journey){'1'}else{'0'}
 $env:ZENITH_PREHARD_ORE = if($PrehardOre){'1'}else{'0'}
 $env:ZENITH_ECHO_ORE = if($EchoOre){'1'}else{'0'}
@@ -75,7 +76,7 @@ try {
 # 输出同样是 "PASS: N focused checks"，package_install.py 只看前缀分不出来。
 # 所以只在真正没带小套件开关时，往报告里补人读标注和机器标记；两处都必须配套修改。
 $reportPath = "$taskRoot/artifacts/wood-check.txt"
-$fullSuite = -not ($EchoOre -or $InformationUi -or $Glass -or $PrehardOre -or $Journey -or $WeaponSpecial -or $FlyingBirth -or $EarlySwordNative -or $EarlySword -or $CavernSword)
+$fullSuite = -not ($EchoOre -or $InformationUi -or $Glass -or $PrehardOre -or $Journey -or $WeaponSpecial -or $FlyingBirth -or $EarlySwordNative -or $EarlySword -or $CavernSword -or $FlyingContracts)
 if ($result -eq 0 -and $fullSuite) {
     if (-not (Test-Path -LiteralPath $reportPath)) { throw '全量回归已成功但未产出报告 artifacts/wood-check.txt' }
     $reportText = (Get-Content -LiteralPath $reportPath -Raw).TrimEnd()

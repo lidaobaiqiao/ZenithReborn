@@ -101,6 +101,9 @@ public static class SoulTraits
             "族内有效武器达到 8 把。",TraitCategory.Flying,FlyingBladeFamily.Rapid(soul));
         Add("flying-crescendo","飞刃族 · 裂印","印记爆发基础倍率提升至250%，半径提升至120像素；不重复叠加200%基础倍率，保持主体去重、触发冷却与不递归。",
             "族内有效武器达到 10 把。",TraitCategory.Flying,FlyingBladeFamily.Crescendo(soul));
+        int flyingLimit=SoulCurses.HitLimit(soul);
+        Add("flying-contract","飞刃族 · 约束与成长",$"每把飞刃对同一敌人主体的当前断锋上限：{(flyingLimit==int.MaxValue?"不限":flyingLimit+"次")}。归鞘未解除时，新挥臂令旧轮停伤退场。森林之力提高主刃伤害；武器与环境的尺寸加成同时影响刃身与接触范围。",
+            $"族内至少1把有效武器。近选点保留{FlyingBladeShot.MaxRange:0}像素基础行程，并受当前可选距离约束；远选点可扩展。取消或超时不积攒完整归还的留锋。",TraitCategory.Flying,FlyingBladeFamily.Enabled(soul));
         var families=new[]{(BladeFamily.Swift,ItemID.CopperShortsword),(BladeFamily.Solid,ItemID.BoneSword),
             (BladeFamily.Frost,ItemID.IceBlade),(BladeFamily.Nature,ItemID.BladeofGrass),(BladeFamily.Arcane,ItemID.EnchantedSword)};
         foreach(var(family,type) in families)

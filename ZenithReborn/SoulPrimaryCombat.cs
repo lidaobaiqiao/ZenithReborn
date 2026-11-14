@@ -12,11 +12,13 @@ public static class SoulPrimaryCombat
     public static bool TryOwner(Projectile p,out Player player,out SoulItem soul)
     {
         player=null;soul=null;
-        if(!IsPrimary(p)||IsThinbladeDisabled(p)||p.owner<0||p.owner>=Main.maxPlayers||
+        if(!IsPrimary(p)||IsThinbladeDisabled(p)||IsRetired(p)||p.owner<0||p.owner>=Main.maxPlayers||
             Main.netMode==NetmodeID.Server||p.owner!=Main.myPlayer)return false;
         player=Main.player[p.owner];return player.GetModPlayer<BlessingPlayer>().ValidSource(p,out soul);
     }
     public static bool IsPrimary(Projectile p)=>p.ModProjectile is SoulBlade or FlyingBladeShot;
+    public static bool IsRetired(Projectile p)=>p.ModProjectile switch{
+        SoulBlade blade=>blade.Retired,FlyingBladeShot blade=>blade.Retired,_=>false};
     // 残缺判断供真实命中及服务器上报入口共用；不用于拒绝合法弹体出生或取消其飞行。
     public static bool IsThinbladeDisabled(Projectile p)=>p.ModProjectile switch {
         SoulBlade blade=>blade.ThinbladeDisabled,FlyingBladeShot blade=>blade.Birth.ThinbladeDisabled,_=>false};

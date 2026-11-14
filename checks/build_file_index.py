@@ -266,6 +266,17 @@ SURVEY_ARCHIVE_ROWS = [
 # 报告没有覆盖、由人工核对补写的条目（每一条都按源码/正文核过，不是占位符）。
 # 补写条目在状态列标 `人工补写`，方便与报告来源的条目区分。
 SUPPLEMENT_ROWS = [
+    ('checks/flying_contract_evidence.py', '飞刃合同证据', '验证体系 / 发布', '五场景真实三端来源/逐身份账本/退场/5000归来与96帧尺寸淡出；严格PNG摘要解码', 'catalogue_evidence、release_evidence', '142分级通过，见版本记录'),
+    ('checks/ZenithPrototypeCheck/FlyingContractMultiplayerCheck.cs', '飞刃合同真实多人', '验证体系 / 飞刃合同', '五场景实际主槽/合法尺寸词缀、断锋3/5/解除、旧新轮退场、5000旅程与归来留锋；三端只读采样', 'FlyingBladeHitRelay、MultiplayerFixtureSession', '142五场景真实三端通过'),
+    ('ZenithReborn/FlyingBladeHitRelay.cs', '飞刃命中报告', '飞刃族 / 网络', '全阶action15序号/ownerTick与旧13固定帧，真实身份/接触、按段去重/按根断锋与印记；不接管伤害包', 'FlyingBladeCombat、FlyingBladeMarks、ZenithReborn.HandlePacket', '142专项通过'),
+    ('checks/ZenithPrototypeCheck/FlyingContractsCheck.cs', '四合同引擎检查', '验证体系 / 飞刃合同', '实际Damage限次、Begin旧新轮、森林与尺寸首包、Range/5000双程与取消超时', 'FlyingBladeShot、EarlySwordCheck', '142专项通过'),
+    ('checks/ZenithPrototypeCheck/FlyingContractProtocolCheck.cs', '扩展兼容检查', '验证体系 / 飞刃合同', '旧141前缀/18字节可选扩展、逐字节截短与短尾归属、不复活已取消状态', 'FlyingBladeFlight、FlyingBirthCheck', '142专项通过'),
+    ('checks/ZenithPrototypeCheck/FlyingHitRelayCheck.cs', '命中报告检查', '验证体系 / 飞刃合同', 'server不代owner伤害、3/5/解除、7/8帧、非法来源与根代独立/别名', 'FlyingBladeHitRelay', '142专项通过'),
+    ('checks/ZenithPrototypeCheck/FlyingContractRenderCheck.cs', '飞刃合同GPU', '验证体系 / 飞刃合同', '两武器明暗/1与固定1.5缩放、自然三阶段及实际Retire八帧/碰撞/图片摘要', 'FlyingBladeVisuals、FlyingBladeShot', '142同包96帧GPU通过'),
+    ('checks/run_menu_render.ps1', '菜单回放启动', '验证体系 / 图形公共', '共享隔离包/配置/工坊与正常退出，互斥UI/旧飞刃45/飞刃合同96三入口', 'run_information_ui_render.ps1、FlyingContractRenderCheck', '142同包三入口正常退出'),
+
+    ("ZenithReborn/FlyingBladeFlight.cs", "飞刃出生旅程", "飞刃族 / 出生", "共享Reach选点、族基础/扩展行程与动态寿命、宿主环境Scale，首包快照与非法输入收敛", "FlyingBladeHand、FlyingBladeShot、SoulPrimarySpawn", "142分级通过，见版本记录"),
+    ("docs/0.3.142-飞刃诅咒与出生成长.md", "版本记录", "版本记录 / 飞刃", "断锋真实命中、旧轮归鞘取消、范围/尺寸出生快照与森林伤害消费", "完整版本开发路线、FlyingBladeFlight", "142已安装，完整路线继续"),
     ('checks/cavern_sword_evidence.py', '双剑发布证据', '验证体系 / 发布', '四场景同魂/真实来源、权威授控与实际收发包/原根追斩/图片；旧专项隔离', 'catalogue_evidence、release_evidence', '141同包通过'),
     ('checks/ZenithPrototypeCheck/CavernSwordRenderCheck.cs', '短斩GPU测量', '验证体系 / 表现', '实际生产绘制的明暗背景/预兆与出刀，测量像素边界并绑定图片SHA', 'CavernSwordEffects、InformationUiRenderCheck', '141六帧通过'),
 
@@ -330,7 +341,7 @@ SUPPLEMENT_ROWS = [
     ("ZenithReborn/SoulSource.cs", "GlobalProjectile 来源总线", "战斗 / 来源", "剑魂身份与武器/序号/槽号、衍生继承、环境首击与通用乘区；网络首包调用独立创建预算", "SoulPrimaryCombat、SoulPrimarySpawn、EnvironmentPlayer", "本轮拆出"),
     ("ZenithReborn/SoulPrimarySpawn.cs", "物品来源上下文", "战斗 / 生成", "继承原版ItemUse来源并携带真实寄宿对象，首次包前识别真实槽位，避免同类型冒认前槽", "SoulItem.EmitBlade、FlyingBladeHand、SoulSource", "本轮实现"),
     ("ZenithReborn/SoulPrimaryCombat.cs", "主攻协调", "战斗 / 命中", "实体剑与飞刃共用的主攻识别、生成来源绑定、木矿/落星/祝福派发；不接管运动和碰撞预算", "SoulBlade、FlyingBladeCombat、各族命中入口", "本轮拆分"),
-    ("ZenithReborn/FlyingBladeCombat.cs", "飞刃主攻预算", "飞刃族 / 交互", "逐根敌人首击收益、整把一次矿石积攒、来源验证与祝福生命周期；旋转印记仍独立", "SoulPrimaryCombat、FlyingBladeShot", "本轮实现"),
+    ("ZenithReborn/FlyingBladeCombat.cs", "飞刃主攻预算", "飞刃族 / 交互", "逐根实际正伤害次数与断锋门、报告按段拒重放、独立首击收益与矿石资格、祝福生命周期", "SoulPrimaryCombat、FlyingBladeShot", "本轮实现"),
     ("checks/ZenithPrototypeCheck/FlyingBladeCrossCheck.cs", "飞刃混编夹具", "验证体系 / 飞刃", "真实槽位/重复类型来源、木质/支援/百炼/落星/充能/环境、重复帧与多敌人预算及衍生排除", "SoulPrimaryCombat、FlyingBladeCombat", "本轮实现"),
     ("docs/0.3.135-主攻来源与飞刃跨族.md", "版本记录", "版本记录 / 跨族", "来源与命中协调拆分、飞刃首击预算、真实主槽首包及分级证据", "SoulPrimaryCombat、FlyingBladeCombat", "已安装"),
     ("checks/release_evidence.py", "Python 发布证据", "验证体系 / 发布", "按包哈希匹配生产UI与三进程联机，拒绝失败/端数模式身份异常；铁护DoT需三端快照与实际抵挡及创建预算证据", "package_install.py", "本轮实现"),
@@ -340,7 +351,7 @@ SUPPLEMENT_ROWS = [
     ("checks/ZenithPrototypeCheck/WeaponCatalogueCheck.cs", "名册夹具", "验证体系 / 武器全集", "91项边界、103类型可寄宿、颜色合组、两例外、暂停槽持有与查询不改物品", "WeaponCatalogue、Check", "本轮实现"),
     ("ZenithReborn/FlyingBladeImpactState.cs", "C# 事件状态", "飞刃族 / 网络", "逐弹幕命中事件序号、年龄、位置与方向；拒绝重复、旧序号、过期回放及非法坐标", "FlyingBladeShot、FlyingBladeVisuals", "本轮实现"),
     ("ZenithReborn/FlyingBladeMarkLedger.cs", "C# 纯状态", "飞刃族 / 印记", "逐根敌人的玩家/剑魂隔离账本，五层触发、三秒续期、三十帧爆发冷却、逐飞刃八帧节流", "FlyingBladeMarks、FlyingBladeMarkCheck", "本轮实现"),
-    ("ZenithReborn/FlyingBladeMarks.cs", "GlobalNPC + 网络入口", "飞刃族 / 印记", "客户端命中中继与服务端来源重判，印记计数同步、范围直伤及根实体去重", "ZenithReborn.HandlePacket action 13、FlyingBladeShot、FlyingBladeMarkBurst", "本轮实现"),
+    ("ZenithReborn/FlyingBladeMarks.cs", "GlobalNPC + 网络入口", "飞刃族 / 印记", "印记同步、范围直伤与根实体去重；旧OnHit/Receive转发FlyingBladeHitRelay，不复制通用报告协议", "ZenithReborn.HandlePacket action 13、FlyingBladeShot、FlyingBladeMarkBurst", "本轮实现"),
     ("ZenithReborn/FlyingBladeMarkBurst.cs", "纯表现 ModProjectile", "飞刃族 / 绘制", "服务端广播的无伤害爆发环，使用原版像素贴图和粒子，不承担叠印或伤害", "FlyingBladeMarks、FlyingBladeVisuals.DrawLine", "本轮实现"),
     ("checks/ZenithPrototypeCheck/FlyingBladeNetworkCheck.cs", "字节流夹具", "验证体系 / 飞刃", "命中事件去重、过期、乱序、零方向和非法坐标隔离检查", "FlyingBladeImpactState", "本轮实现"),
     ("checks/ZenithPrototypeCheck/FlyingBladeMarkCheck.cs", "印记夹具", "验证体系 / 飞刃", "账本来源隔离、阈值/过期/冷却、真实范围伤害、无递归表现、客户端拒绝结算", "FlyingBladeMarks、FlyingBladeMarkLedger", "本轮实现"),

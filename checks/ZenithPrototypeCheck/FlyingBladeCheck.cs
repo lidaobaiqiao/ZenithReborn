@@ -174,7 +174,9 @@ internal static class FlyingBladeCheck
             return stream.ToArray();
         }
         var original=Fresh();original.Projectile.netUpdate=false;
-        original.OnHitNPC(new NPC(),default,1);
+        // 新的逐根账本需要实际引擎初始化的NPC；裸new NPC没有GlobalNPC实例。
+        var impactTarget=new NPC();impactTarget.SetDefaults(NPCID.Zombie);impactTarget.active=true;impactTarget.whoAmI=35;Main.npc[35]=impactTarget;
+        original.OnHitNPC(impactTarget,default,1);
         check(original.Projectile.netUpdate&&original.DebugState.Contains("phase=Rotate"),"命中转旋转并请求同步");
         for(int i=0;i<7;i++)original.AI();
         var replica=Fresh();byte[] packet=Packet(original);
@@ -184,7 +186,7 @@ internal static class FlyingBladeCheck
         for(int i=0;i<38;i++){original.AI();replica.AI();}
         check(original.DebugState.Contains("phase=Return")&&replica.DebugState.Contains("phase=Return"),"拥有端与副本在同一帧进入收回");
         check(replica.Projectile.damage==0&&replica.CanHitNPC(null)==false,"同步后无收回祝福的飞刃不恢复伤害");
-        Main.netMode=NetmodeID.MultiplayerClient;Main.myPlayer=1;var remote=Fresh();remote.OnHitNPC(new NPC(),default,1);
+        Main.netMode=NetmodeID.MultiplayerClient;Main.myPlayer=1;var remote=Fresh();remote.OnHitNPC(impactTarget,default,1);
         check(remote.DebugState.Contains("phase=Fly"),"非拥有端的本地碰撞不能抢先改写阶段");
         Main.netMode=NetmodeID.SinglePlayer;Main.myPlayer=0;var orphan=Fresh();player.active=false;orphan.AI();
         check(!orphan.Projectile.active,"玩家离线后飞刃结束生命周期");player.active=true;

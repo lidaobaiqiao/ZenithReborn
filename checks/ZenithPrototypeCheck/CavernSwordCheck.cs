@@ -36,7 +36,7 @@ internal static class CavernSwordCheck
     {
         if(parent.ModProjectile is SoulBlade blade){blade.ThinbladeDisabled=true;return;}
         var shot=(FlyingBladeShot)parent.ModProjectile;using var stream=new MemoryStream();shot.SendExtraAI(new BinaryWriter(stream));
-        var bytes=stream.ToArray();bytes[^1]=1;using var incoming=new MemoryStream(bytes);shot.ReceiveExtraAI(new BinaryReader(incoming));
+        var bytes=FlyingBirthCheck.ReplaceBirth(stream.ToArray(),new(shot.Birth.Offset,true));using var incoming=new MemoryStream(bytes);shot.ReceiveExtraAI(new BinaryReader(incoming));
     }
     internal static void Run(Action<bool,string> check)
     {

@@ -148,7 +148,7 @@ public sealed class FlyingBladeVisuals
                 break;
         }
         if(haloAge<HaloLife)haloAge++;
-        if(stage!=FlyingBladeShot.Stage.Rotate&&++sparkTimer>=SparkInterval)
+        if(stage!=FlyingBladeShot.Stage.Rotate&&stage!=FlyingBladeShot.Stage.Retired&&++sparkTimer>=SparkInterval)
         {sparkTimer=0;EmitSpark(projectile,now);}
         if(VfxIsolation.FlyingBladeGlow)
             Lighting.AddLight(projectile.Center,now.ToVector3()*LightPower);
@@ -194,20 +194,20 @@ public sealed class FlyingBladeVisuals
             Main.spriteBatch.End();
             Main.spriteBatch.Begin(SpriteSortMode.Deferred,BlendState.Additive,Main.DefaultSamplerState,
                 DepthStencilState.None,Main.Rasterizer,null,Main.GameViewMatrix.TransformationMatrix);
-            if(trailOn)DrawTrail(blade,origin,scale,stage,now);
-            if(echoOn)DrawEchoes(blade,pos,origin,scale,now);
+            if(trailOn)DrawTrail(blade,origin,scale,stage,now,projectile.Opacity);
+            if(echoOn)DrawEchoes(blade,pos,origin,scale,now,projectile.Opacity);
             if(glowOn)
             {
                 DrawImpulse(projectile,blade,scale,stage,now);
-                DrawCore(pos,stage,now);
-                DrawHalo(now);
+                DrawCore(pos,stage,now,projectile.Opacity);
+                DrawHalo(now,projectile.Opacity);
             }
             Main.spriteBatch.End();
             // 还原成原版弹幕批次参数（Main.DrawProjectiles 使用的同一组）。
             Main.spriteBatch.Begin(SpriteSortMode.Deferred,BlendState.AlphaBlend,Main.DefaultSamplerState,
                 DepthStencilState.None,Main.Rasterizer,null,Main.GameViewMatrix.TransformationMatrix);
         }
-        Main.spriteBatch.Draw(blade,pos,null,Color.Lerp(lightColor,Color.White,BodyBrighten),
+        Main.spriteBatch.Draw(blade,pos,null,Color.Lerp(lightColor,Color.White,BodyBrighten)*projectile.Opacity,
             PoseAngle(projectile,stage),origin,scale*PoseScale(stage),SpriteEffects.None,0);
     }
 
@@ -239,7 +239,7 @@ public sealed class FlyingBladeVisuals
         if(echoCount<EchoMax)echoCount++;
     }
 
-    private void DrawTrail(Texture2D blade,Vector2 origin,float scale,FlyingBladeShot.Stage stage,Color now)
+    private void DrawTrail(Texture2D blade,Vector2 origin,float scale,FlyingBladeShot.Stage stage,Color now,float opacity)
     {
         int segments=stage==FlyingBladeShot.Stage.Return?TrailMax:TrailFlightSegments;
         int count=Math.Min(trailCount,segments);
@@ -248,14 +248,14 @@ public sealed class FlyingBladeVisuals
         {
             // 越靠后越淡，长度按整条拖尾归一，收尾不会突然截断。
             float falloff=1f-i/(float)TrailMax;
-            Color color=Glow(now*(baseAlpha*falloff*falloff));
+            Color color=Glow(now*(baseAlpha*falloff*falloff*opacity));
             Main.spriteBatch.Draw(blade,trailAt[i]-Main.screenPosition,null,color,
                 trailRot[i],origin,scale*(1f-.05f*i),SpriteEffects.None,0);
         }
     }
 
     // 调用前由 Draw 判过 stage==Rotate 与 echoCount>0，这里只负责按寿命画。
-    private void DrawEchoes(Texture2D blade,Vector2 pos,Vector2 origin,float scale,Color now)
+    private void DrawEchoes(Texture2D blade,Vector2 pos,Vector2 origin,float scale,Color now,float opacity)
     {
         for(int i=0;i<echoCount;i++)
         {
@@ -263,12 +263,12 @@ public sealed class FlyingBladeVisuals
             if(age<=0)continue;
             float life=age/(float)EchoLife;
             // 每段环影按各自寿命淡出，最老的先消失，转出来的是一圈渐隐的扇形。
-            Color color=Glow(now*(EchoAlpha*life*life));
+            Color color=Glow(now*(EchoAlpha*life*life*opacity));
             Main.spriteBatch.Draw(blade,pos,null,color,echoRot[i],origin,scale*.97f,SpriteEffects.None,0);
         }
     }
 
-    private void DrawCore(Vector2 pos,FlyingBladeShot.Stage stage,Color now)
+    private void DrawCore(Vector2 pos,FlyingBladeShot.Stage stage,Color now,float opacity)
     {
         if(stage!=FlyingBladeShot.Stage.Rotate)return;
         var glow=GlowTexture();
@@ -276,7 +276,7 @@ public sealed class FlyingBladeVisuals
         // 呼吸：旋转期亮度与尺寸各自缓慢起伏，避免中心是个死点。
         float pulse=.8f+.2f*MathF.Sin(spinAge*.28f);
         float scale=CoreRadius*2f/glow.Width*pulse;
-        Main.spriteBatch.Draw(glow,pos,null,Glow(now*(CoreAlpha*pulse)),0,glow.Size()*.5f,scale,
+        Main.spriteBatch.Draw(glow,pos,null,Glow(now*(CoreAlpha*pulse*opacity)),0,glow.Size()*.5f,scale,
             SpriteEffects.None,0);
     }
 
@@ -284,7 +284,9 @@ public sealed class FlyingBladeVisuals
     private void DrawImpulse(Projectile projectile,Texture2D blade,float scale,FlyingBladeShot.Stage stage,Color now)
     {
         Vector2 at=projectile.Center-Main.screenPosition;
-        Color white=Color.Lerp(now,Color.White,.72f);
+        // 白色混合完成后再统一乘透明度；否则Lerp会把已经淡出的底色重新提亮。
+        Color white=Color.Lerp(now,Color.White,.72f)*projectile.Opacity;
+        now*=projectile.Opacity;
         if(stage==FlyingBladeShot.Stage.Rotate)
         {
             float angle=PoseAngle(projectile,stage)+Forward(blade);
@@ -312,7 +314,7 @@ public sealed class FlyingBladeVisuals
                 at-direction*length*.2f+normal*side*3f,Glow(now*(.22f+kick*.35f)),1f);
     }
 
-    private void DrawHalo(Color now)
+    private void DrawHalo(Color now,float opacity)
     {
         if(haloAge>=HaloLife)return;
         var glow=GlowTexture();
@@ -326,12 +328,12 @@ public sealed class FlyingBladeVisuals
         Vector2 normal=new(-impactDirection.Y,impactDirection.X);
         float flash=MathF.Pow(MathF.Max(0f,1f-progress*3f),2f);
         DrawLine(at-impactDirection*12f,at+impactDirection*(28f+radius*.5f),
-            Glow(Color.White*flash),3f);
+            Glow(Color.White*(flash*opacity)),3f);
         DrawLine(at-normal*(8f+radius*.45f),at+normal*(8f+radius*.45f),
-            Glow(now*(flash*.8f)),2f);
-        Main.spriteBatch.Draw(glow,at,null,Glow(now*(HaloFillAlpha*fade)),0,glow.Size()*.5f,
+            Glow(now*(flash*.8f*opacity)),2f);
+        Main.spriteBatch.Draw(glow,at,null,Glow(now*(HaloFillAlpha*fade*opacity)),0,glow.Size()*.5f,
             radius*2f/glow.Width,SpriteEffects.None,0);
-        Color edge=Glow(Color.Lerp(now,Color.White,.75f)*(HaloRingAlpha*fade));
+        Color edge=Glow(Color.Lerp(now,Color.White,.75f)*(HaloRingAlpha*fade*opacity));
         for(int i=0;i<HaloSegments;i++)
         {
             float a0=MathHelper.TwoPi*i/HaloSegments;

@@ -1,6 +1,6 @@
 # 天顶复苏 · 诅咒残魂 — 代码地图
 
-> 基线版本：`ZenithReborn/build.txt` → `version = 0.3.141`（`displayName = 天顶复苏 · 诅咒残魂`）
+> 基线版本：`ZenithReborn/build.txt` → `version = 0.3.142`（`displayName = 天顶复苏 · 诅咒残魂`）
 > 本文所有 `文件:行号` 均已对照当前工作区源码抽查核验；与既有调查稿不一致处以源码为准（差异清单见文末）。
 > 描述的是 2026-11-04 清理提交 `e59f29bd` 之后的磁盘内容；此后每次提交都会由 pre-commit 钩子核对索引新鲜度、行号越界、版本号与源码计数，**但模块职责的描述准确度仍需改代码的人在同一提交里更新**。
 
@@ -14,11 +14,11 @@
 |---|---|---|
 | 目标框架 | `net8.0`，`LangVersion 12`，`BuildMod=false` | `ZenithReborn/ZenithReborn.csproj` |
 | tML 版本 | 1.4.4（`tMLMod.targets`），引用 `Luminance` 做 primitive 渲染 | 同上 |
-| 代码规模 | `ZenithReborn/*.cs` = **164** 个，平铺在根目录（无子命名空间分层） | `ls ZenithReborn/*.cs \| wc -l` |
+| 代码规模 | `ZenithReborn/*.cs` = **166** 个，平铺在根目录（无子命名空间分层） | `ls ZenithReborn/*.cs \| wc -l` |
 | 着色器 | 3 个 `.fx`（`ZRSwordFlow` / `ZRGlassScreen` / `ZRMaterialSurface`）+ 3 个同名 `.fxc` 对照产物 | `ZenithReborn/Assets/Effects/` |
 | 资产 | 52 张 PNG（矿石剑身图集 21 / 材质贴图 12 / Boss 立绘 19）+ `SwordSpark.png` + `ZoneMask.zrdata` | 见 §15 |
 | 本地化 | `zh-Hans.hjson` / `en-US.hjson`，各 136 行，仅覆盖 `Items/Buffs/NPCs/Projectiles/Keybinds` | `ZenithReborn/Localization/` |
-| 验证体系 | 独立附属模组 `checks/ZenithPrototypeCheck`（124 个 `.cs`）+ `checks/*.py` 62 个 + `checks/*.ps1` 41 个 | §17 |
+| 验证体系 | 独立附属模组 `checks/ZenithPrototypeCheck`（129 个 `.cs`）+ `checks/*.py` 63 个 + `checks/*.ps1` 42 个 | §17 |
 | 打包排除 | `docs` / `checks` / `VfxLibrary` / `tools` 四目录不进成品包 | `checks/package_install.py:70` |
 
 ### 验证等级约定（全文通用）
@@ -38,13 +38,13 @@
 
 | 路径 | 规模 | 职责 | 是否进成品包 |
 |---|---|---|---|
-| `ZenithReborn/` | 164 `.cs` + Assets + Localization | 主模组全部运行时代码；文件平铺，靠文件名前缀表达归属（`Soul*`=剑魂核心/UI，`Wood*`/`Ore*`/`FlyingBlade*`/`HolyHeaven*`/`Living*`/`Environment*`=各族，`Vfx*`/`Sword*`=渲染） | 是 |
+| `ZenithReborn/` | 166 `.cs` + Assets + Localization | 主模组全部运行时代码；文件平铺，靠文件名前缀表达归属（`Soul*`=剑魂核心/UI，`Wood*`/`Ore*`/`FlyingBlade*`/`HolyHeaven*`/`Living*`/`Environment*`=各族，`Vfx*`/`Sword*`=渲染） | 是 |
 | `ZenithReborn/Assets/Effects/` | 3 `.fx` + 3 `.fxc` + 4 `.fxh` + `build-manifest.json` | 着色器与编译对照。4 个 `.fxh` 是**双重孤儿**（无 `#include`，且被 `buildIgnore` 排除） | 是（`.fxh` 被排除） |
 | `ZenithReborn/Assets/Vfx/` | `SwordBody/*.png` 21 张、`Materials/SwordFlow/*` 13 个 | 运行时贴图源（`ModContent.Request` 直接读） | 是 |
 | `ZenithReborn/Assets/UI/BossPortraits/` | 19 张 PNG + `sources.json` | Boss 动态头像图集 | 是 |
-| `checks/ZenithPrototypeCheck/` | 124 `.cs` + `Assets/` + `Localization/` | 独立验收模组，`modReferences = ZenithReborn`，用 **HintPath 引 Release DLL** | 否 |
-| `checks/*.py` / `checks/*.ps1` | 62 / 41 | 构建期代码生成（`emit_*`）、资产校验、GPU 采集启动、打包安装 | 否 |
-| `docs/` | 87 顶层 `.md` + `docs/archive/` 126 `.md` | 版本记录 / 设计定稿 / 参考表 / 索引 | 否 |
+| `checks/ZenithPrototypeCheck/` | 129 `.cs` + `Assets/` + `Localization/` | 独立验收模组，`modReferences = ZenithReborn`，用 **HintPath 引 Release DLL** | 否 |
+| `checks/*.py` / `checks/*.ps1` | 63 / 42 | 构建期代码生成（`emit_*`）、资产校验、GPU 采集启动、打包安装 | 否 |
+| `docs/` | 88 顶层 `.md` + `docs/archive/` 126 `.md` | 版本记录 / 设计定稿 / 参考表 / 索引 | 否 |
 | `tools/` | 222 文件 | 制作端：`ZenithMaterialLab`（独立模组）、`ilspy`、`decomp`、`xnbcli` 源码与二进制 | 部分（`tools` 目录被排除，但 `ZenithMaterialLab` 源码入库） |
 | `VfxLibrary/` | 11756 文件 | 制作端素材库 + 原版特效浏览器。`library.json` 自报 `runtimeIntegrated: false` | 否 |
 | `artifacts/` | 约 16 GB | 构建产物、备份、安装记录、调查产物。**整目录被 `.gitignore` 忽略** | 否 |
@@ -172,9 +172,9 @@
 | `DrawRibbonShader` | `SoulBlade.cs:290` | 带面顶点入口 |
 | `PreDraw` | `SoulBlade.cs:317` | 三残影 → 剑体 → 剑尖星芒 |
 | `SoulSwingPlayer.Begin` | `SoulSwingPlayer.cs:16` | 选主攻、`budget=min(hosts, Blades(soul))`、归鞘打断、飞刃互斥 |
-| `budget` 计算 | `SoulSwingPlayer.cs:27` | 飞刃 `Launch` 成功则置 0 |
-| `Valid` | `SoulSwingPlayer.cs:35` | 每帧校验武器未换/魂域未开 |
-| `FireHost` / `PostItemCheck` | `SoulSwingPlayer.cs:39` / `:57` | ≤3 把每节点一把；>3 把均匀分布 |
+| `budget` 计算 | `SoulSwingPlayer.cs:35` | 飞刃 `Launch` 成功则置 0 |
+| `Valid` | `SoulSwingPlayer.cs:39` | 每帧校验武器未换/魂域未开 |
+| `FireHost` / `PostItemCheck` | `SoulSwingPlayer.cs:43` / `:57` | ≤3 把每节点一把；>3 把均匀分布 |
 | `WeaponFamilies.Of` | `WeaponFamilies.cs:18` | 木质/矿石**优先短路**返回 `Plain` |
 
 **关键数据流**
@@ -189,7 +189,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 
 **常见问题定位入口**
 - "挥了不出剑"：`CanUseItem`（`SoulItem.cs:371` 区块，`!Attached` 或 `Active` 为空）→ `Valid`（`:35`）。
-- "出剑把数不对"：`budget`（`SoulSwingPlayer.cs:27`）→ `SoulCurses.Blades`；>3 把的节奏在 `PostItemCheck`。
+- "出剑把数不对"：`budget`（`SoulSwingPlayer.cs:35`）→ `SoulCurses.Blades`；>3 把的节奏在 `PostItemCheck`。
 - "看得见打不到"：`CanDamage`（`:141`）与 `ResolveHitUnit`（`:268`）—— 服务端必须走同一 `trailCenters` 分支（注释在 `SoulBlade.cs:195` 附近）。
 - "族加成不生效"：`WeaponFamilies.Of` 的木质/矿石短路，属设计。
 
@@ -352,9 +352,9 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 
 ## 9. 族·飞刃
 
-**职责**：31 把"纯挥砍无弹幕"剑；装族内剑后按 0.3 秒/把在手蓄能，挥臂时一次性掷出全部（5° 扇面），并**取代**本次本体飞剑。三阶段：直飞 → 命中/满 600px 自旋 → 收回。
+**职责**：31 把"纯挥砍无弹幕"剑；装族内剑后按 0.3 秒/把在手蓄能，挥臂时一次性掷出全部（5° 扇面），并**取代**本次本体飞剑。三阶段：直飞 → 命中/达到出生行程后自旋（族基础600，受共享Reach与远点扩展） → 收回。
 
-**核心文件**：`FlyingBladeFamily.cs`、`FlyingBladeHand.cs`、`FlyingBladeShot.cs`、`FlyingBladeVisuals.cs`、`FlyingBladeImpactState.cs`、`FlyingBladeMarkLedger.cs`、`FlyingBladeMarks.cs`、`FlyingBladeMarkBurst.cs`
+**核心文件**：`FlyingBladeFamily.cs`、`FlyingBladeHand.cs`、`FlyingBladeShot.cs`、`FlyingBladeVisuals.cs`、`FlyingBladeImpactState.cs`、`FlyingBladeMarkLedger.cs`、`FlyingBladeMarks.cs`、`FlyingBladeMarkBurst.cs`、`FlyingBladeFlight.cs`、`FlyingBladeHitRelay.cs`
 
 **混编入口**：`FlyingBladeCombat` 以每根敌人首击进入 `SoulPrimaryCombat`；旋转与返回帧伤仍可积印，但不重复主攻收益。矿石资格整把一次，环境首击由共享来源控制。
 
@@ -371,15 +371,15 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | `DamageBonus` | `FlyingBladeFamily.cs:63` | |
 | `Enabled` | `FlyingBladeFamily.cs:70` | `Attached && TraitMains.Any() && Activated` |
 | `FlyingBladeHand.Launch` | `FlyingBladeHand.cs:35` | 本地生成、扇面、写 `ai[0]=host.type` |
-| `FlyingBladeShot.AI` | `FlyingBladeShot.cs:71` | 三阶段 |
+| `FlyingBladeShot.AI` | `FlyingBladeShot.cs:116` | 三阶段 |
 
-**关键数据流**：`SoulSwingPlayer.Begin` → `FlyingBladeHand.Launch` → 取宿主列表（`Pass ? Active : Active.Where(IsMember)`）→ 逐把 `BladeDamage × DamageBonus` → `NewProjectile(FlyingBladeShot)` → 清空 `Loaded`；成功后 `budget=0`（本体飞剑完全不发）。
+**关键数据流**：`SoulSwingPlayer.Begin` → `FlyingBladeHand.Launch` → 取宿主列表（`Pass ? Active : Active.Where(IsMember)`）→ 逐把 `BladeDamage × (1+森林伤害) × DamageBonus` → `NewProjectile(FlyingBladeShot)` → 清空 `Loaded`；成功后 `budget=0`（本体飞剑完全不发）。
 
 **常见问题定位入口**
 - "飞刃不出"：`Enabled` 三条件；`Loaded<=0`（刚换魂 0.3 秒窗口）；`PostUpdate` 在手持非剑魂时立刻清零。
 - "收回期打不动"：`Sigil` 未达 6 把，`Projectile.damage` 被置 0。
 
-**修改影响提醒**：飞刃由 `OnSpawn` 取得 `SoulId`，首包带阶位；命中印记交 `FlyingBladeMarks`，三秒续期/五层爆发/三十帧冷却在 `FlyingBladeMarkLedger`。服务端代玩家创建的无伤害爆发显式广播。祝福、环境及木矿完整命中合同仍待补，不能因有魂身份就宣称已接通。改 `Weapons` 会同时影响 `WeaponFamilyTags.Of`、阶位 tooltip、`EnvironmentTooltips` 的族阶位行。
+**修改影响提醒**：飞刃由 `OnSpawn` 取得 `SoulId`，首包带阶位；命中印记交 `FlyingBladeMarks`，三秒续期/五层爆发/三十帧冷却在 `FlyingBladeMarkLedger`。服务端代玩家创建的无伤害爆发显式广播。祝福、环境与木矿首击已于135起接入共享主攻来源；142补断锋/归鞘/射程与出生尺寸，验收范围按各版记录。改 `Weapons` 会同时影响 `WeaponFamilyTags.Of`、阶位 tooltip、`EnvironmentTooltips` 的族阶位行。
 
 ---
 
@@ -566,7 +566,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | `GlassScreenData` | `SoulSceneRefraction.cs:127` | 滤镜合成 |
 | `SwordFlowPalette` | `SwordFlowPalette.cs` | 剑色 → 暗/中/亮三阶 |
 | `SoulZenithEffects.DrawTip` / `EmitFlying` | `SoulZenithEffects.cs:44` / `:25` | 星芒 / 飞行 dust + 两处光照 |
-| `FlyingBladeVisuals.Draw` | `FlyingBladeVisuals.cs:170` | `PreDraw` 内部 End/Begin 切加法混合（已知技术债） |
+| `FlyingBladeVisuals.Draw` | `FlyingBladeVisuals.cs:176` | `PreDraw` 内部 End/Begin 切加法混合（已知技术债） |
 | `BlessingCamera` | `BlessingCamera.cs:33` 区块 | ILHook `Main.InitTargets` 扩离屏留白 |
 
 **渲染管线（一帧顺序）**：`PostUpdateEverything`（滤镜启停/队列推进）→ `OnPreDraw`（`BlessingCamera`、`VfxSwordMask.PrepareFrame`）→ 世界绘制 → `SoulVisuals.PostDrawTiles`（主拖尾 + 消散片）→ 实体 `PreDraw`（残影/剑体/星芒）→ 弹幕 `PreDraw`（飞刃）→ Dust → `On_Main.DrawDust`（`ViscousSlash`）→ `On_FilterManager.BeginCapture`（`PrepareNormals`）→ 滤镜合成。
@@ -636,10 +636,10 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | 硬编码路径 | `<Import Project="E:/SteamLibrary/.../tMLMod.targets" />` → **不可移植** |
 | 调度入口 | `Check.cs:11` `class Check : ModSystem`；`PostAddRecipes`（服务端）/ `PostUpdateEverything`（客户端） |
 | 路由机制 | **环境变量**：`Check.cs:34` 读 `ZENITH_CHECK_REPORT`，为空则整体退出；`:38-170` 14 个 `ZENITH_*` 分支各自硬编码套件清单并 `Environment.Exit(0)` |
-| 总回归入口 | `ZENITH_WOOD`（`Check.cs:145` 区块）串联各模块套件 |
+| 总回归入口 | `ZENITH_WOOD`（`Check.cs:150` 区块）串联各模块套件 |
 | 断言原语 | `Check.cs:15` `Assert(bool,string)` —— 失败即抛异常，**快速失败**；`PASS: N` 是成功数不是总数 |
 | 第二调度体系 | 49 个文件不经过 `Check.cs`，各自在 `ModSystem` 钩子里读 `ZENITH_*_RENDER/GPU/GUI`，由 `checks/run_*.ps1` 启动 |
-| 脚本 | `checks/*.py` 62 个（生成/校验/采集）、`checks/*.ps1` 41 个（构建/启动/上手配置） |
+| 脚本 | `checks/*.py` 63 个（生成/校验/采集）、`checks/*.ps1` 42 个（构建/启动/上手配置） |
 | 打包安装 | `checks/package_install.py:70` 排除 `docs/checks/VfxLibrary/tools`；`:73` `tools` 下额外排除 dll/exe/pdb/zip/tmod |
 
 **⚠ 夹具体系的 6 个陷阱（写新夹具或排查假阴性必读）**
@@ -700,3 +700,5 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 140肉前四剑归属：EarlySwordRules唯一参数/说明；SoulWeaponSpecial→EarlySwordSpecial（冰箭/草叶），SoulPrimaryCombat.Hit→EarlySwordCombat（棘刺/火山）；SoulWeaponProcState同魂冷却不因换持物重置，SoulPrimaryHitBudget每主攻实例首次命中。EarlySwordSpawn在首包前携提供者/排除主体，EarlySwordPayload继承真实主槽并限制不同主体/免疫，衍生不回流主攻。EarlyCactusNeedle仅运动与硬像素绘制；声音在EarlySwordEffects，提示与图鉴读取同份规则。
 
 141洞穴双剑：公共SoulPrimaryCombat.TryOwner与SoulPrimaryHitBudget统一合法主攻/实例首击；SoulWeaponProcState管理同魂/提供者冷却，四剑沿用。CavernSwordRules给条件与参数，CavernSwordCombat协调BoneSwordRelay和CavernBloodCut。CavernSwordTarget服务器出生Token同步，控制与抗控权威更新，action14不信客户端伤害/时长。追斩只锁原根且检查Token/死亡/距离/持魂，CavernSwordEffects与SoulWeaponTooltips各自负责表现/提示。
+
+142飞刃合同：FlyingBladeCombat分别记录成功命中次数与首击收益；Shot在实际命中回调记录正伤害；服务器不代owner执行伤害，由FlyingBladeHitRelay对action13身份/接触重判，按段8帧拒重放、按根限次后派发印记。SoulSwingPlayer先退旧同魂再Launch；Retired停伤且8帧淡出，只有真正回到玩家才CompleteReturn。FlyingBladeFlight管理选点/600基础或远点扩展、尺寸和寿命，SoulPrimarySpawn在首包前携快照；Hitbox通过Colliding消费Scale，逻辑宽16不因网络top-left发生偏移。Hand只把森林乘到主攻D，SpecialDamage仍原始值。IsRetired在本机合法上下文与五类服务端上报拒绝取消来源。

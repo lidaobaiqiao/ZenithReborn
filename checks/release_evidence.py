@@ -1,6 +1,7 @@
 """读取当前包的内容验收证据；不沿用旧包哈希，不把局部联机扩大为全模组结论。"""
 import json
 import math
+from flying_contract_evidence import contract_multiplayer, contract_multiplayer_files, contract_render, contract_render_files
 from cavern_sword_evidence import cavern_catalogue_ui, cavern_catalogue_files, cavern_multiplayer, cavern_multiplayer_files, cavern_effects_snapshot, cavern_effects_files
 from early_sword_evidence import early_catalogue_ui, early_catalogue_files, early_multiplayer, early_multiplayer_files
 
@@ -52,13 +53,19 @@ def content_evidence(output, package_hash):
         return all(type(player) is int and 0 <= player < 255 for player in players) and players[0] != players[1]
 
     mp = latest("flying-mp-*/multiplayer.json", lambda d: multiplayer(d) and
-                all(r.get("earlySwordSetup") is not True and r.get("cavernSwordSetup") is not True for r in d["records"].values()))
+                all(r.get("earlySwordSetup") is not True and r.get("cavernSwordSetup") is not True and r.get("flyingContractSetup") is not True for r in d["records"].values()))
     early_mp = latest("flying-mp-*/multiplayer.json", lambda d: early_multiplayer(d, package_hash, multiplayer))
     if early_mp and not early_multiplayer_files(output / early_mp):
         early_mp = None
     cavern_mp = latest("flying-mp-*/multiplayer.json", lambda d: cavern_multiplayer(d, package_hash, multiplayer))
     if cavern_mp and not cavern_multiplayer_files(output / cavern_mp):
         cavern_mp = None
+    contract_mp = latest("flying-mp-*/multiplayer.json", lambda d: contract_multiplayer(d, package_hash))
+    if contract_mp and not contract_multiplayer_files(output / contract_mp):
+        contract_mp = None
+    contract_gpu = latest("flying-contract-render-*/*/gpu.json", lambda d: contract_render(d, package_hash))
+    if contract_gpu and not contract_render_files(output / contract_gpu):
+        contract_gpu = None
     mixed = prehard = wood_special = birth_curse = False
     def positive(record, key):
         return type(record.get(key)) is int and record[key] > 0
@@ -126,11 +133,16 @@ def content_evidence(output, package_hash):
                 prehard_guard_dot_multiplayer_tested=prehard,
                 flying_special_wood_bond_multiplayer_tested=wood_special,
                 flying_birth_curse_multiplayer_tested=birth_curse,
-                live_multiplayer_scope="cavern_swords_authoritative_control_and_locked_cut" if cavern_mp else
+                live_multiplayer_scope="flying_contracts_blunt_retire_range_scale_return" if contract_mp else
+                    "cavern_swords_authoritative_control_and_locked_cut" if cavern_mp else
                     "early_four_swords_own_support_network" if early_mp else
                     "flying_blade_birth_curses_specials_and_wood_bond_network" if birth_curse else
                     "flying_blade_cross_family_specials_and_wood_bond_network" if wood_special else
                     "flying_blade_cross_family_and_prehard_guard_dot_network" if prehard else
                     "flying_blade_cross_family_first_hit_and_mark" if mixed else
                     "flying_blade_mark_and_impact" if mp else None,
+                flying_contract_multiplayer_tested=contract_mp is not None,
+                flying_contract_multiplayer_report=contract_mp,
+                flying_contract_production_gpu_tested=contract_gpu is not None,
+                flying_contract_production_gpu_report=contract_gpu,
                 full_mod_multiplayer_tested=False, natural_gameplay_tested=False)

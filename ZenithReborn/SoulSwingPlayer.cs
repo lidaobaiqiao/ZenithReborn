@@ -23,12 +23,16 @@ public class SoulSwingPlayer : ModPlayer
         // 本体飞剑（含齐射节拍、拖尾与相关统计的所有分支）完全不发射——单次挥臂上两者互斥。
         // 族未激活或手中没有蓄能飞刃时不取代，预算照常计算，本体飞剑行为与取代前完全一致
         // （docs/飞刃族F1-掷刃与印记.md；蓄能每帧恢复，该窗口实际只出现在装备剑魂后的首 0.3 秒）。
-        bool volley=Player.GetModPlayer<FlyingBladeHand>().Launch(soul);
-        budget=volley?0:Math.Min(hosts.Length,SoulCurses.Blades(soul));
+        // 必须先处理旧轮；若在Launch后遍历，会把本次刚出生的飞刃也当旧轮退掉。
         if(soul.Curse(SoulCurse.Sheathing)<CurseStage.Released)
             foreach(var p in Main.ActiveProjectiles)
-                if(p.owner==Player.whoAmI && p.ModProjectile is SoulBlade blade &&
-                    p.GetGlobalProjectile<SoulSource>().SoulId==soul.SoulId)blade.Retire();
+                if(p.owner==Player.whoAmI&&p.GetGlobalProjectile<SoulSource>().SoulId==soul.SoulId)
+                {
+                    if(p.ModProjectile is SoulBlade blade)blade.Retire();
+                    else if(p.ModProjectile is FlyingBladeShot flying)flying.Retire();
+                }
+        bool volley=Player.GetModPlayer<FlyingBladeHand>().Launch(soul);
+        budget=volley?0:Math.Min(hosts.Length,SoulCurses.Blades(soul));
         Player.GetModPlayer<SoulPlayer>().Cycle(hosts.Length);
     }
 

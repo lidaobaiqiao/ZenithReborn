@@ -8,6 +8,7 @@ public sealed class SoulPrimarySpawn : EntitySource_ItemUse
 {
     public Item Host {get;}
     public FlyingBladeBirth? FlyingBirth {get;}
-    public SoulPrimarySpawn(Player player,SoulItem soul,Item host,FlyingBladeBirth? flyingBirth=null):base(player,soul.Item)
-    {Host=host;FlyingBirth=flyingBirth;}
+    public FlyingBladeFlight? FlyingFlight {get;}
+    public SoulPrimarySpawn(Player player,SoulItem soul,Item host,FlyingBladeBirth? flyingBirth=null,FlyingBladeFlight? flyingFlight=null):base(player,soul.Item)
+    {Host=host;FlyingBirth=flyingBirth;FlyingFlight=flyingFlight;}
 }

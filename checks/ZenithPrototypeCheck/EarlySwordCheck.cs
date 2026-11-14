@@ -154,7 +154,7 @@ internal static class EarlySwordCheck
             if(p.ModProjectile is SoulBlade native)native.ThinbladeDisabled=true;
             else
             {
-                var shot=(FlyingBladeShot)p.ModProjectile;using var data=new MemoryStream();shot.SendExtraAI(new BinaryWriter(data));var bytes=data.ToArray();bytes[^1]=1;
+                var shot=(FlyingBladeShot)p.ModProjectile;using var data=new MemoryStream();shot.SendExtraAI(new BinaryWriter(data));var bytes=FlyingBirthCheck.ReplaceBirth(data.ToArray(),new(shot.Birth.Offset,true));
                 using var incoming=new MemoryStream(bytes);shot.ReceiveExtraAI(new BinaryReader(incoming));
             }
             Trigger(p,rule,player);check(Children(rule.Kind).Length==0,"实际AI/碰撞路径中的残缺父体不触发四剑："+rule.Kind+(flying?"飞刃":"实体剑"));

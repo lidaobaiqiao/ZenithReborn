@@ -55,7 +55,7 @@ internal static class WoodBondRelay
         // 按 identity + owner + active 定位真实主剑影（照 WoodCombat.ReceiveHit 的 action 3 写法）。
         // 伪造包没有对应弹幕，或 identity/owner/类型不匹配，FirstOrDefault 返回 null 即 early return 丢弃。
         Projectile blade = Main.projectile.FirstOrDefault(p => p.active && p.owner == who && p.identity == identity && SoulPrimaryCombat.IsPrimary(p));
-        if (blade == null || SoulPrimaryCombat.IsThinbladeDisabled(blade)) return;
+        if (blade == null || (SoulPrimaryCombat.IsThinbladeDisabled(blade)||SoulPrimaryCombat.IsRetired(blade))) return;
         // 中继帧不能把另一把主剑或另一枚剑魂的真实弹幕借来触发羁绊。
         var source=blade.GetGlobalProjectile<SoulSource>();
         if(source.SoulId!=soulId||source.SourceWeapon!=weapon||source.HostSlot!=hostSlot||

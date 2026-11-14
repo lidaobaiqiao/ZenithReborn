@@ -1,6 +1,6 @@
 # 天顶复苏 · 诅咒残魂 — 架构总览
 
-> 基线 `ZenithReborn/build.txt` = `0.3.141`。本文的 `文件:行号` 均对照当前工作区源码核验；未核验处只写文件名。
+> 基线 `ZenithReborn/build.txt` = `0.3.142`。本文的 `文件:行号` 均对照当前工作区源码核验；未核验处只写文件名。
 > 事实来源：`docs/CODEBASE_MAP.md`（19 模块总图）+ `artifacts/codebase-map/{A,B,D,E}-*.md`。
 > 阅读顺序建议：先看 §1 边界表定"该改谁"，再看 §2 数据流定"改在哪一行"，§5/§6 用于评估爆炸半径。
 
@@ -180,7 +180,7 @@ flowchart TD
 | 2 | `SoulSupport.FamilyItems` — 族计数**唯一入口** | `SoulSupport.cs:43` | 木质 `WoodTypes.Mask`、矿石 `OreItems`、`CombatWood`、`BondSnapshot.Wood`、`EnvironmentRules` 收集位 |
 | 3 | `VfxIsolation` — 唯一特效总闸 | `VfxIsolation.cs:8` | 所有 `Vfx*`/`Soul*` 绘制入口。`Branches` 10 项（`:63`）真生效；`Parts` P01–P26（`:107`）+ `GlassParts` 7 项（`:226`）共 **33 项是空开关**：`PartValue`（`:141`）全库零调用、shader 无 `uPart`/`uGlassPart` uniform |
 | 4 | `SoulSource` — 跨模块身份总线 | `SoulSource.cs:11`，字段 `:17-21` | `BlessingPlayer.ValidSource`、`WoodBondHit`、`SoulBossCredit`、`FlyingBladeFamily`、`EnvironmentPlayer` |
-| 5 | `ZenithReborn.HandlePacket` — 唯一网络入口 | `ZenithReborn.cs:18` | **action 1–12 已全部占用**：1/7 附着、2 推进、3 木质特性、4 森林成长、5 魂芯、6 史莱姆王对白、8 Boss 授勋、9 月总修复、10 祝福、11 环境命中、12 木质 A/B/C 中继。新增同步必须开 13+ |
+| 5 | `ZenithReborn.HandlePacket` — 唯一网络入口 | `ZenithReborn.cs:18` | **action 1–15 已全部占用**：1/7 附着、2 推进、3 木质特性、4 森林成长、5 魂芯、6 史莱姆王对白、8 Boss 授勋、9 月总修复、10 祝福、11 环境命中、12 木质 A/B/C 中继、13 旧飞刃报告、14 骨剑短控、15 带序号飞刃报告。新增同步必须开16+ |
 | 6 | `Check.cs` — 夹具唯一总调度 | `checks/ZenithPrototypeCheck/Check.cs:11` | 环境变量路由：`:34` 读 `ZENITH_CHECK_REPORT`（空则整体退出）、`:38-170` 十几个 `ZENITH_*` 分支、`:125` `ZENITH_WOOD` 串各模块套件、`:15` `Assert` 快速失败 |
 | 7 | `SoulItem.TrySwapHost` — 唯一寄宿写入口 | `SoulItem.cs:95` | UI 点击 / `SoulArmoryPreview`（克隆后试算，不写回）/ 网络接收 |
 | 8 | `SoulArmoryLayout.Slot` — UI 与点击判定的唯一共享几何源 | `SoulArmoryLayout.cs:31` | `SoulUI.SlotBounds`（`SoulUI.cs:211`）、`SoulItem.SupportOrdinal`（`:28`）必须同口径 |
@@ -258,3 +258,7 @@ flowchart TD
 140肉前四剑归属：EarlySwordRules唯一参数/说明；SoulWeaponSpecial→EarlySwordSpecial（冰箭/草叶），SoulPrimaryCombat.Hit→EarlySwordCombat（棘刺/火山）；SoulWeaponProcState同魂冷却不因换持物重置，SoulPrimaryHitBudget每主攻实例首次命中。EarlySwordSpawn在首包前携提供者/排除主体，EarlySwordPayload继承真实主槽并限制不同主体/免疫，衍生不回流主攻。EarlyCactusNeedle仅运动与硬像素绘制；声音在EarlySwordEffects，提示与图鉴读取同份规则。
 
 141洞穴双剑：公共SoulPrimaryCombat.TryOwner与SoulPrimaryHitBudget统一合法主攻/实例首击；SoulWeaponProcState管理同魂/提供者冷却，四剑沿用。CavernSwordRules给条件与参数，CavernSwordCombat协调BoneSwordRelay和CavernBloodCut。CavernSwordTarget服务器出生Token同步，控制与抗控权威更新，action14不信客户端伤害/时长。追斩只锁原根且检查Token/死亡/距离/持魂，CavernSwordEffects与SoulWeaponTooltips各自负责表现/提示。
+
+142飞刃合同：FlyingBladeCombat分别记录成功命中次数与首击收益；Shot在所有端记录正伤害并按个人断锋阶段限次。SoulSwingPlayer先退旧同魂再Launch；Retired停伤且8帧淡出，只有真正回到玩家才CompleteReturn。FlyingBladeFlight管理选点/600基础或远点扩展、尺寸和寿命，SoulPrimarySpawn在首包前携快照；Hitbox通过Colliding消费Scale，逻辑宽16不因网络top-left发生偏移。Hand只把森林乘到主攻D，SpecialDamage仍原始值。IsRetired在本机合法上下文与五类服务端上报拒绝取消来源。
+
+142命中上报的时钟边界：FlyingBladeHitRelay承接旧action13固定帧与新action15固定帧，旧帧使用旧到包门；新帧标记/序号/ownerTick由FlyingBladeCombat单刃固定协议、全刃单调与累计寿命差、逐段8帧计数门、逐根8帧印记资格处理。FlyingBladeMarkLedger只对已核对的新序号略过重复到包节流，30帧爆发冷却/续期仍按服务端时钟。该协议是来源/预算核对，不接管原版玩家伤害网络。Retire跨玩家更新到弹幕更新的同步请求由Shot.pendingRetireSync在AI内提交一次。

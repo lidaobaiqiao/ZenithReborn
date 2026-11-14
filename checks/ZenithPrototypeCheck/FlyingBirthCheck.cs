@@ -72,11 +72,14 @@ internal static class FlyingBirthCheck
         for(int i=0;i<source.ai.Length;i++)remote.ai[i]=source.ai[i];
         unread=Apply((FlyingBladeShot)remote.ModProjectile,packet);return remote;
     }
-    private static byte[] ReplaceBirth(byte[] packet,FlyingBladeBirth birth)
+    internal static byte[] ReplaceBirth(byte[] packet,FlyingBladeBirth birth)
     {
-        using var tail=new MemoryStream();birth.Write(new BinaryWriter(tail));byte[] value=tail.ToArray();
-        if(packet.Length<value.Length)throw new Exception("飞刃ExtraAI没有完整Birth尾段");
-        var changed=(byte[])packet.Clone();Array.Copy(value,0,changed,changed.Length-value.Length,value.Length);return changed;
+        using var stream=new MemoryStream(packet);using var reader=new BinaryReader(stream);
+        reader.ReadByte();reader.ReadInt32();reader.ReadSingle();reader.ReadInt32();reader.ReadSingle();
+        new FlyingBladeImpactState().Read(reader);reader.ReadString();
+        int offset=checked((int)stream.Position);
+        using var value=new MemoryStream();birth.Write(new BinaryWriter(value));
+        var changed=(byte[])packet.Clone();Array.Copy(value.ToArray(),0,changed,offset,checked((int)value.Length));return changed;
     }
     private static NPC Target(Player player)
     {

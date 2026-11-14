@@ -27,7 +27,7 @@ public static class BoneSwordRelay
     {
         player = null; soul = null; support = false;
         return projectile != null && projectile.active && projectile.damage > 0 &&
-            SoulPrimaryCombat.IsPrimary(projectile) && !SoulPrimaryCombat.IsThinbladeDisabled(projectile) &&
+            SoulPrimaryCombat.IsPrimary(projectile) && !(SoulPrimaryCombat.IsThinbladeDisabled(projectile)||SoulPrimaryCombat.IsRetired(projectile)) &&
             projectile.GetGlobalProjectile<SoulSource>().TryResolve(projectile, out player, out soul) &&
             CavernSwordRules.Provides(soul, projectile.GetGlobalProjectile<SoulSource>().SourceWeapon, ItemID.BoneSword, out support);
     }

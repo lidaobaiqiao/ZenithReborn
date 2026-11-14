@@ -44,7 +44,7 @@ public class FlyingBladeHand : ModPlayer
             :soul.Active.Where(i=>FlyingBladeFamily.IsMember(i.type)).ToArray();
         if(members.Length==0)return false;
         Vector2 aim=(AimOverride==Vector2.Zero?Main.MouseWorld:AimOverride)-Player.Center;
-        if(aim.LengthSquared()<2500)aim=Vector2.UnitX*Player.direction*50;
+        aim=FlyingBladeFlight.SelectAim(soul,Player,aim);
         int count=Loaded;
         // 第2阶（2 把）起按族内数量放大飞刃伤害；第4阶（6 把）决定收回期是否留伤。
         float bonus=FlyingBladeFamily.DamageBonus(soul);
@@ -54,13 +54,15 @@ public class FlyingBladeHand : ModPlayer
         {
             var host=members[i%members.Length];
             var birth=FlyingBladeBirth.Capture(soul);
+            var flight=FlyingBladeFlight.Capture(soul,Player,host,aim);
             Vector2 target=Player.Center+aim+birth.Offset;
             Vector2 shiftedAim=target-Player.Center;
             float baseAngle=(float)Math.Atan2(shiftedAim.Y,shiftedAim.X);
             // 每把先取固定二维偏移后的方向，再叠加原来的5度扇面节点。
             float angle=baseAngle+(i-(count-1)*.5f)*MathHelper.ToRadians(SpreadDegrees);
-            int damage=(int)(soul.BladeDamage(Player,host)*bonus);
-            int index=Projectile.NewProjectile(new SoulPrimarySpawn(Player,soul,host,birth),Player.Center,
+            int hostDamage=Math.Max(1,(int)(soul.BladeDamage(Player,host)*(1+ForestPower.DamageBonus(Player))));
+            int damage=Math.Max(1,(int)(hostDamage*bonus));
+            int index=Projectile.NewProjectile(new SoulPrimarySpawn(Player,soul,host,birth,flight),Player.Center,
                 new Vector2((float)Math.Cos(angle),(float)Math.Sin(angle))*FlyingBladeShot.LaunchSpeed,
                 ModContent.ProjectileType<FlyingBladeShot>(),damage,
                 Player.GetWeaponKnockback(host),Player.whoAmI,host.type,sigil?1f:0f,sigil?(FlyingBladeFamily.Crescendo(soul)?2:1):0);
