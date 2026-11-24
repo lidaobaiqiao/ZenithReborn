@@ -4,7 +4,7 @@ using Terraria.ID;
 
 namespace ZenithReborn;
 
-// 冰箭与草叶沿用已有实体/飞刃释放节点；发射参数集中在四剑规则，实际主槽身份由父来源继承。
+// 冰箭与草叶沿用已有实体/飞刃释放节点；参数集中在肉前武器规则，实际主槽身份由父来源继承。
 public static class EarlySwordSpecial
 {
     public static void Release(Projectile projectile,Vector2 target)
@@ -24,10 +24,10 @@ public static class EarlySwordSpecial
             }
         }
     }
-    internal static int Spawn(Projectile parent,EarlySwordProvider provider,Vector2 origin,Vector2 velocity,int type,int excluded=-1,float ai0=0,float ai1=0)
+    internal static int Spawn(Projectile parent,EarlySwordProvider provider,Vector2 origin,Vector2 velocity,int type,int excluded=-1,float ai0=0,float ai1=0,float ai2=0,long lockedToken=0)
     {
         int snapshot=SoulPrimaryCombat.SpecialDamage(parent);
         int damage=Math.Max(1,(int)(Math.Max(1,snapshot>0?snapshot:parent.damage)*provider.Power));
-        return Projectile.NewProjectile(new EarlySwordSpawn(parent,provider.Rule,excluded),origin,velocity,type,damage,parent.knockBack*.5f,parent.owner,ai0,ai1);
+        return Projectile.NewProjectile(new EarlySwordSpawn(parent,provider.Rule,excluded,lockedToken),origin,velocity,type,damage,parent.knockBack*.5f,parent.owner,ai0,ai1,ai2);
     }
 }

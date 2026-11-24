@@ -1,5 +1,6 @@
-param([switch]$EchoOre,[switch]$InformationUi,[switch]$Glass,[switch]$PrehardOre,[switch]$Journey,[switch]$WeaponSpecial,[switch]$FlyingBirth,[switch]$EarlySwordNative,[switch]$EarlySword,[switch]$CavernSword,[switch]$FlyingContracts)
+param([switch]$EchoOre,[switch]$InformationUi,[switch]$Glass,[switch]$PrehardOre,[switch]$Journey,[switch]$WeaponSpecial,[switch]$FlyingBirth,[switch]$EarlySwordNative,[switch]$EarlySword,[switch]$CavernSword,[switch]$FlyingContracts,[switch]$MainlineSword,[switch]$UseExistingPackages,[switch]$ReproducibleBuild)
 $ErrorActionPreference = 'Stop'
+if($UseExistingPackages -and $ReproducibleBuild){throw '请选择复用现有包或重新执行可复现构建'}
 $taskRoot = Split-Path $PSScriptRoot -Parent
 # tModLoader 安装路径可按机器覆盖，优先级：环境变量 ZENITH_TML_ROOT > 仓库根 local.props 的 TmlRoot > 默认值。
 # local.props 是本机配置文件（不入库），这样第二个开发者换机器时不用改被 git 跟踪的脚本。
@@ -44,12 +45,23 @@ if($LASTEXITCODE -ne 0){Get-Content "$taskRoot/artifacts/glass-preset-build.log"
 if($LASTEXITCODE -ne 0){Get-Content "$taskRoot/artifacts/own-effect-build.log";throw '自有着色器编译失败'}
 foreach ($name in @('ZenithReborn', 'ZenithPrototypeCheck')) {
     $source = if ($name -eq 'ZenithReborn') { "$taskRoot/ZenithReborn" } else { "$taskRoot/checks/ZenithPrototypeCheck" }
-    Push-Location $loaderRoot
-    try {
-        # 直接使用游戏自带编译器，避开本机已损坏的独立NuGet还原；不复用旧DLL。
-        & $dotnet ./tModLoader.dll -server -build $source -tmlsavedirectory "$taskRoot/build-profile" *> "$taskRoot/artifacts/$name-wood-pack.log"
-        if ($LASTEXITCODE -ne 0) { Get-Content "$taskRoot/artifacts/$name-wood-pack.log"; throw "Packaging failed: $name" }
-    } finally { Pop-Location }
+    if ($name -eq 'ZenithReborn' -and $ReproducibleBuild) {
+        $work=Join-Path $taskRoot ('artifacts/reproducible-build-'+[Guid]::NewGuid().ToString('N'))
+        & $python "$taskRoot/checks/reproducible_build.py" --source-root $taskRoot --work-dir $work --tml-root $loaderRoot *> "$taskRoot/artifacts/ZenithReborn-wood-pack.log"
+        if($LASTEXITCODE -ne 0){Get-Content "$taskRoot/artifacts/ZenithReborn-wood-pack.log";throw '可复现生产包构建失败'}
+        New-Item -ItemType Directory -Force -Path "$taskRoot/build-profile/Mods"|Out-Null
+        Copy-Item -LiteralPath "$work/ZenithReborn.tmod" -Destination "$taskRoot/build-profile/Mods/ZenithReborn.tmod"
+        $reproducibleReceipt=Join-Path $work 'reproducible-build.json'
+    } elseif (-not $UseExistingPackages) {
+        Push-Location $loaderRoot
+        try {
+            # 直接使用游戏自带编译器，避开本机已损坏的独立NuGet还原；不复用旧DLL。
+            & $dotnet ./tModLoader.dll -server -build $source -tmlsavedirectory "$taskRoot/build-profile" *> "$taskRoot/artifacts/$name-wood-pack.log"
+            if ($LASTEXITCODE -ne 0) { Get-Content "$taskRoot/artifacts/$name-wood-pack.log"; throw "Packaging failed: $name" }
+        } finally { Pop-Location }
+    } elseif (-not (Test-Path -LiteralPath "$taskRoot/build-profile/Mods/$name.tmod")) {
+        throw "缺少待复验的原生包：$name"
+    }
     Copy-Item -LiteralPath "$taskRoot/build-profile/Mods/$name.tmod" -Destination "$testProfile/Mods/$name.tmod"
     $nativePackages[$name]=@{sha256=(Get-FileHash "$testProfile/Mods/$name.tmod" -Algorithm SHA256).Hash.ToLowerInvariant()}
 }
@@ -61,6 +73,7 @@ $env:ZENITH_EARLY_SWORD_NATIVE = if($EarlySwordNative){'1'}else{'0'}
 $env:ZENITH_EARLY_SWORD = if($EarlySword){'1'}else{'0'}
 $env:ZENITH_CAVERN_SWORD = if($CavernSword){'1'}else{'0'}
 $env:ZENITH_FLYING_CONTRACTS = if($FlyingContracts){'1'}else{'0'}
+$env:ZENITH_MAINLINE_SWORD = if($MainlineSword){'1'}else{'0'}
 $env:ZENITH_JOURNEY = if($Journey){'1'}else{'0'}
 $env:ZENITH_PREHARD_ORE = if($PrehardOre){'1'}else{'0'}
 $env:ZENITH_ECHO_ORE = if($EchoOre){'1'}else{'0'}
@@ -76,7 +89,7 @@ try {
 # 输出同样是 "PASS: N focused checks"，package_install.py 只看前缀分不出来。
 # 所以只在真正没带小套件开关时，往报告里补人读标注和机器标记；两处都必须配套修改。
 $reportPath = "$taskRoot/artifacts/wood-check.txt"
-$fullSuite = -not ($EchoOre -or $InformationUi -or $Glass -or $PrehardOre -or $Journey -or $WeaponSpecial -or $FlyingBirth -or $EarlySwordNative -or $EarlySword -or $CavernSword -or $FlyingContracts)
+$fullSuite = -not ($EchoOre -or $InformationUi -or $Glass -or $PrehardOre -or $Journey -or $WeaponSpecial -or $FlyingBirth -or $EarlySwordNative -or $EarlySword -or $CavernSword -or $FlyingContracts -or $MainlineSword)
 if ($result -eq 0 -and $fullSuite) {
     if (-not (Test-Path -LiteralPath $reportPath)) { throw '全量回归已成功但未产出报告 artifacts/wood-check.txt' }
     $reportText = (Get-Content -LiteralPath $reportPath -Raw).TrimEnd()
@@ -89,6 +102,8 @@ if ($result -eq 0 -and $fullSuite) {
 # 打印最终报告：全量跑法这里能看到 [suite=full ZENITH_WOOD] 与 SUITE=ZENITH_WOOD 两处标记。
 if (Test-Path -LiteralPath $reportPath) { Get-Content -LiteralPath $reportPath } else { Write-Output "本轮未产出报告：$reportPath" }
 # 回归结果绑定实际加载的包；失败时也要落盘 passed=false，不能让上一轮的成功记录冒充本次通过。
-@{compiler='tModLoader native';packages=$nativePackages;passed=($result -eq 0)} | ConvertTo-Json -Depth 5 |
+$buildReport=@{compiler='tModLoader native';buildPerformed=(-not $UseExistingPackages);packages=$nativePackages;passed=($result -eq 0)}
+if($ReproducibleBuild){$buildReport.compiler='.NET SDK deterministic plus tModLoader packaging';$buildReport.reproducibleReceipt=$reproducibleReceipt}
+$buildReport | ConvertTo-Json -Depth 5 |
     Set-Content -Encoding utf8 "$taskRoot/artifacts/native-build-check.json"
 if ($result -ne 0) { throw 'Isolated wood checks failed; see artifacts/wood-load.log' }

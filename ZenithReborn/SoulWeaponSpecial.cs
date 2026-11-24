@@ -15,6 +15,7 @@ public static class SoulWeaponSpecial
         if(projectile.owner<0||projectile.owner>=Main.player.Length)return;
         Player player=Main.player[projectile.owner];
         EarlySwordSpecial.Release(projectile,targetWorld);
+        MainlineSwordSpecial.Release(projectile,targetWorld);
         ReleaseWeaponSpecial(projectile,player,(int)projectile.ai[0],targetWorld,specialDamage);
         var soul=WoodCombat.FindSoul(player,projectile.GetGlobalProjectile<SoulSource>().SoulId);
         if(soul==null)return;
@@ -28,6 +29,8 @@ public static class SoulWeaponSpecial
     private static void ReleaseWeaponSpecial(Projectile projectile,Player player,int type,Vector2 targetWorld,int specialDamage)
     {
         var soul=SoulPrimaryCombat.SourceSoul(projectile);
+        // 有真实剑魂来源的泰拉改由主线模块唯一派发；包含旧支援循环，避免新旧两份核心剑气。
+        if(type==ItemID.TerraBlade&&soul!=null)return;
         if(soul!=null&&!soul.TraitEnabled(type))return;
         bool arcane=WeaponFamilies.Of(type)==BladeFamily.Arcane;
         if(arcane)

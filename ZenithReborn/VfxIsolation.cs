@@ -45,8 +45,8 @@ public static class VfxIsolation
     // 飞刃弹幕（FlyingBladeShot）的三项视觉分支，默认全开；都不依赖外部输入，纯代码模式下同样允许。
     // 生产环境必须为 true，否则飞刃退回"只有一张贴图在飞"。
     public static bool FlyingBladeTrail = true;   // 飞行/收回拖尾、旋转环影、尾部火花
-    public static bool FlyingBladeGlow = true;    // 中心光点、命中扩散光环、刃身光照
-    public static bool FlyingBladeImpact = true;  // 命中 dust 爆发
+    public static bool FlyingBladeGlow = true;    // 中心光点、命中短闪、刃身光照
+    public static bool FlyingBladeImpact = true;  // 命中像素碎片
 
     // 一键全开或全关，避免逐个漏改
     public static void SetAll(bool value)
@@ -78,7 +78,7 @@ public static class VfxIsolation
         new("B7 玻璃屏幕折射滤镜", () => GlassFilter,     value => GlassFilter = value, true),
         // 飞刃三项单独成组，一键全开/全关同样覆盖；不标记外部输入，纯代码模式下也允许。
         new("B8 飞刃拖尾与环影",  () => FlyingBladeTrail, value => FlyingBladeTrail = value),
-        new("B9 飞刃光点与光环",  () => FlyingBladeGlow,  value => FlyingBladeGlow = value),
+        new("B9 飞刃光点与短闪",  () => FlyingBladeGlow,  value => FlyingBladeGlow = value),
         new("B10 飞刃命中爆发",   () => FlyingBladeImpact,value => FlyingBladeImpact = value),
     };
 

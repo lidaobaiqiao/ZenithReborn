@@ -71,7 +71,7 @@ internal static class LivingChildSightCheck
             var origin=typeof(LivingChannelProjectile).GetField("Origin",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(binding);
             var ghost=(Player)origin.GetType().GetProperty("Player").GetValue(origin);
             LivingChildSightSpawn.Parent=shot;LivingChildSightSpawn.Owner=owner;LivingChildSightSpawn.Child=null;
-            shot.Center=target.Center;target.immune[0]=0;shot.Damage();
+            shot.Center=target.Center;target.immune[0]=0;int parentLife=target.life;shot.Damage();int parentBaseDamage=parentLife-target.life;
             var child=LivingChildSightSpawn.Child;
             check(child!=null,"父弹幕命中后以玩家来源创建子弹幕");
             check(LivingChildSightSpawn.RealOwnerDuringHit && owner.statLife==51,"命中回调读取并修改真实玩家状态");
@@ -79,8 +79,17 @@ internal static class LivingChildSightCheck
             check(!Collision.CanHit(owner.position,owner.width,owner.height,target.position,target.width,target.height) &&
                 Collision.CanHit(ghost.position,ghost.width,ghost.height,target.position,target.width,target.height),"真人隔墙且代理视线通畅");
             check(child.CanHitWithMeleeWeapon(target),"玩家来源子弹幕使用代理视线");
-            target.immune[0]=0;int life=target.life;child.Damage();
+            target.immune[0]=0;int life=target.life;child.Damage();int childBaseDamage=life-target.life;
             check(target.life<life,"代理视线通畅时子弹幕实际造成伤害");
+            // 父弹幕和命中回调创建的子弹幕连续结算时，招架只能由第一次有效伤害消费一次。
+            owner.GetCritChance(DamageClass.Melee)=-100;owner.buffType[0]=BuffID.ParryDamageBuff;owner.buffTime[0]=600;owner.parryDamageBuff=true;
+            shot.active=true;shot.timeLeft=60;shot.Center=target.Center;target.immune[0]=0;life=target.life;shot.Damage();
+            int boostedParentDamage=life-target.life;var nestedChild=LivingChildSightSpawn.Child;
+            check(parentBaseDamage>0&&boostedParentDamage>=parentBaseDamage*2&&!owner.parryDamageBuff&&!owner.HasBuff(BuffID.ParryDamageBuff),
+                "嵌套链父弹幕实际获得招架增伤并只消费一次真实状态");
+            target.immune[0]=0;life=target.life;nestedChild.Damage();int nestedDamage=life-target.life;
+            check(childBaseDamage>0&&nestedDamage>0&&nestedDamage<childBaseDamage*2&&!owner.parryDamageBuff&&!owner.HasBuff(BuffID.ParryDamageBuff),
+                "后续子弹幕保持正常伤害且不重复消费招架");
             owner.Center=target.Center+new Vector2(32,0);
             for(int y=35;y<70;y++){var t=Main.tile[78,y];t.HasTile=true;t.TileType=TileID.Stone;}
             check(Collision.CanHit(owner.position,owner.width,owner.height,target.position,target.width,target.height) &&

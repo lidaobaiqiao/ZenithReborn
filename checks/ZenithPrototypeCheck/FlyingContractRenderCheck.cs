@@ -109,10 +109,12 @@ public class FlyingContractRenderCheck : ModSystem
                     finalActive=p.active,finalCanDamage=shot.CanDamage(),finalRetireAge=(int)AgeField.GetValue(shot)});
             }
             passed&=frames.Count==96&&groups.Count==8;
+            Version version=ModLoader.GetMod("ZenithReborn").Version;
             File.WriteAllText(Path.Combine(root,"gpu.json"),JsonSerializer.Serialize(new{passed,actualGpu=true,
                 actualProductionShot=true,productionPreDraw=true,fixedGpuInput=true,physicalPrefixTested=false,
-                baselineRendererUnchanged=true,baselineReplayedInThisRun=false,expectedBaselineImages=45,
+                baselineRendererUnchanged=version==new Version(0,3,142),baselineReplayedInThisRun=false,expectedBaselineImages=45,
                 images=frames.Count,frames,groups,worldCombatTested=false,multiplayerTested=false,
+                testedPackageVersion=version.ToString(),
                 testedPackageSha256=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
                     File.ReadAllBytes(Path.Combine(Main.SavePath,"Mods/ZenithReborn.tmod")))).ToLowerInvariant()
             },new JsonSerializerOptions{WriteIndented=true}));

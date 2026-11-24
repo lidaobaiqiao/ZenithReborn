@@ -9,7 +9,7 @@ using Terraria.ModLoader.IO;
 
 namespace ZenithReborn;
 
-// 洞穴剑的目标侧身份与短控；出生令牌由服务器生成，骨剑抗控在目标上跨玩家共享。
+// 具名单剑共用服务器生成的目标出生令牌；洞穴剑短控和抗控在目标上跨玩家共享。
 public class CavernSwordTarget : GlobalNPC
 {
     private static long tokenSequence;

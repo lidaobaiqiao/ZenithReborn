@@ -22,6 +22,13 @@ public partial class SoulUI
         InfoClip(area,()=>
         {
             int y=area.Y-armoryDetailScroll;int x=area.X,w=area.Width;
+            bool fromGuide=buildGuideReturnPage==SoulUIPages.Weapons;
+            if(InfoAction(new(x,y,w,32),fromGuide?"返回构筑推荐":"查看配阵笔记",Accent,glyph:SoulGlyph.Book))
+            {
+                if(fromGuide)ClearArmoryCandidate();
+                SelectPage(fromGuide?SoulUIPages.BuildGuide:SoulUIPages.BuildNotes);
+            }
+            y+=42;
             InfoBadge($"{(candidate!=null?"换入预览":"当前剑位")}  /  {ArmorySlotCode(selected)}",new(x,y),hue);
             y+=30;
             Item shown=candidate??current;

@@ -8,7 +8,8 @@ public sealed class EarlySwordSpawn : EntitySource_Parent
 {
     public EarlySwordRule Rule {get;}
     public int ExcludedRoot {get;}
+    public long LockedToken {get;}
     public Projectile Parent {get;}
-    public EarlySwordSpawn(Projectile parent,EarlySwordRule rule,int excludedRoot=-1):base(parent)
-    {Parent=parent;Rule=rule;ExcludedRoot=excludedRoot;}
+    public EarlySwordSpawn(Projectile parent,EarlySwordRule rule,int excludedRoot=-1,long lockedToken=0):base(parent)
+    {Parent=parent;Rule=rule;ExcludedRoot=excludedRoot;LockedToken=lockedToken;}
 }

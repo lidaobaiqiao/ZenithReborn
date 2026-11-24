@@ -37,7 +37,7 @@ internal static class FlyingBladeCheck
         foreach(int type in FlyingBladeFamily.Weapons)
         {
             survey.SetDefaults(type);
-            if(survey.shoot!=0){clean=false;bad=$"{type} shoot={survey.shoot}";break;}
+            if(survey.shoot!=ProjectileID.None){clean=false;bad=$"{type} shoot={survey.shoot}";break;}
         }
         check(clean,$"名册全部无引擎弹幕{bad}");
 

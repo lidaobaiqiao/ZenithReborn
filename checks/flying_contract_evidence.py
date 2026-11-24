@@ -283,7 +283,14 @@ def contract_render(data, package_hash):
         _fields(data, ("expectedBaselineImages", "images"), bools=("passed", "actualGpu", "actualProductionShot", "productionPreDraw", "fixedGpuInput",
                 "physicalPrefixTested", "baselineRendererUnchanged", "baselineReplayedInThisRun", "worldCombatTested", "multiplayerTested"), lists=("frames", "groups"))
         _need(_hex(package_hash, 64) and data.get("testedPackageSha256") == package_hash)
-        _need(all(data[k] for k in ("passed", "actualGpu", "actualProductionShot", "productionPreDraw", "fixedGpuInput", "baselineRendererUnchanged")))
+        _need(all(data[k] for k in ("passed", "actualGpu", "actualProductionShot", "productionPreDraw", "fixedGpuInput")))
+        # 142 回执没有版本字段。后续版本保留同一绘制合同，但允许生产表现改变。
+        if "testedPackageVersion" in data:
+            version = data["testedPackageVersion"]
+            _need(isinstance(version, str) and re.fullmatch(r"[0-9]+(?:\.[0-9]+){2,3}", version))
+            _need(data["baselineRendererUnchanged"] == (version == "0.3.142"))
+        else:
+            _need(data["baselineRendererUnchanged"])
         _need(not any(data[k] for k in ("physicalPrefixTested", "baselineReplayedInThisRun", "worldCombatTested", "multiplayerTested")))
         _need(data["images"] == 96 and data["expectedBaselineImages"] == 45 and len(data["frames"]) == 96 and len(data["groups"]) == 8)
         expected = {f"{host}-{background}-{mode}": (host, background == "bright", scale) for host in (795, 198)

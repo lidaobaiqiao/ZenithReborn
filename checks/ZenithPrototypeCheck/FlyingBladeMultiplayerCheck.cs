@@ -18,7 +18,7 @@ public class FlyingBladeMultiplayerCheck : ModSystem
     private bool Prehard=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_PREHARD")=="1";
     private bool WoodSpecial=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_WOOD_SPECIAL")=="1";
     private bool BirthCurse=>Environment.GetEnvironmentVariable("ZENITH_FLYING_MP_BIRTH_CURSE")=="1";
-    private bool Enabled=>Environment.GetEnvironmentVariable("ZENITH_EARLY_SWORD_MP")!="1"&&Environment.GetEnvironmentVariable("ZENITH_CAVERN_SWORD_MP")!="1"&&Environment.GetEnvironmentVariable("ZENITH_FLYING_CONTRACTS_MP")!="1"&&session.Enabled;
+    private bool Enabled=>Environment.GetEnvironmentVariable("ZENITH_ENVIRONMENT_DISCOVERY_MP")!="1"&&Environment.GetEnvironmentVariable("ZENITH_PRECISION_TRIAL_MP")!="1"&&Environment.GetEnvironmentVariable("ZENITH_GAUNTLET_TRIAL_MP")!="1"&&Environment.GetEnvironmentVariable("ZENITH_SURVIVAL_TRIAL_MP")!="1"&&Environment.GetEnvironmentVariable("ZENITH_EARLY_SWORD_MP")!="1"&&Environment.GetEnvironmentVariable("ZENITH_CAVERN_SWORD_MP")!="1"&&Environment.GetEnvironmentVariable("ZENITH_FLYING_CONTRACTS_MP")!="1"&&Environment.GetEnvironmentVariable("ZENITH_FLYING_LIFECYCLE_MP")!="1"&&Environment.GetEnvironmentVariable("ZENITH_LIVING_LIFECYCLE_MP")!="1"&&Environment.GetEnvironmentVariable("ZENITH_MAINLINE_SWORD_MP")!="1"&&session.Enabled;
     private bool entering,prepared,finished,serverWorld,serverDamaged;
     private int tick,waitingTicks,target=-1,hits,bursts,remoteImpacts,captured,lastCapture,holyFrames,oreFrames,environmentLayers;
     private SoulItem soul;
@@ -28,6 +28,10 @@ public class FlyingBladeMultiplayerCheck : ModSystem
     private int beamFrames,beeFrames,rotSettlements,rotDirectHits,rotDirectDamage,remoteBondHits,pendingRot=-1;
     private float rotBudgetConsumed;
     private readonly Dictionary<int,int> rotDamages=[],otherServerDamages=[],remoteDamages=[];
+    private readonly record struct BurstSample(int Owner,int Source,int Identity,int Tier,float X,float Y);
+    private readonly HashSet<FlyingBladeMarkBurst> observedBursts=[];
+    private readonly List<BurstSample> burstSnapshots=[];
+    private readonly List<int> burstCaptureAges=[];
     private readonly record struct BirthSample(int owner,int identity,int host,float x,float y,bool disabled);
     // identity仅在同一拥有者的活动弹幕中唯一，回收槽后会复用；生命周期监测必须以实际弹体实例为键。
     private readonly Dictionary<FlyingBladeShot,BirthSample> birthSnapshots=[];
@@ -84,8 +88,10 @@ public class FlyingBladeMultiplayerCheck : ModSystem
     }
     private void Capture(GameTime time)
     {
-        if(!Enabled||Role=="server"||Main.gameMenu||captured>=3||tick-lastCapture<90||
-            !Main.projectile.Any(p=>p.active&&p.ModProjectile is FlyingBladeMarkBurst))return;
+        if(!Enabled||Role=="server"||Main.gameMenu||captured>=3||tick-lastCapture<90)return;
+        var burst=Array.Find(Main.projectile,p=>p.active&&p.ModProjectile is FlyingBladeMarkBurst {Age:>=5 and <=9});
+        if(burst?.ModProjectile is not FlyingBladeMarkBurst visual)return;
+        burstCaptureAges.Add(visual.Age);
         session.Capture($"{Role}-combat-{captured++}.png");lastCapture=tick;
     }
     public override void OnWorldLoad(){serverWorld=true;if(Enabled&&Main.dedServ){Netplay.UseUPNP=false;Netplay.SaveOnServerExit=false;}}
@@ -118,6 +124,7 @@ public class FlyingBladeMultiplayerCheck : ModSystem
                         if(birthSnapshots.TryGetValue(blade,out var previous)){if(previous!=sample)birthChanges++;}
                         else birthSnapshots.Add(blade,sample);
                     }
+            ObserveBursts();
             if(Role=="server"){tick++;Server();return;}
             Player player=Main.LocalPlayer;
             // 隔离截图关闭小地图与界面遮挡，使目标、刀刃和爆发能在画面中直接核对。
@@ -175,7 +182,6 @@ public class FlyingBladeMultiplayerCheck : ModSystem
             }
             foreach(Projectile projectile in Main.ActiveProjectiles)
             {
-                if(projectile.ModProjectile is FlyingBladeMarkBurst)bursts++;
                 if(projectile.ModProjectile is HolyHeavenStar)holyFrames++;
                 if(projectile.ModProjectile is OreFlyingSword)oreFrames++;
                 if(projectile.type==ProjectileID.EnchantedBeam)beamFrames++;
@@ -207,7 +213,7 @@ public class FlyingBladeMultiplayerCheck : ModSystem
                 mixedPassed&=!Prehard||dotForgeBonus>0&&dotSnapshots>0&&(Role!="owner"||guardMaximum>0&&guardBlocked>0);
                 mixedPassed&=!WoodSpecial||beamFrames>0&&beeFrames>0&&remoteBondHits>0;
                 mixedPassed&=!BirthCurse||BirthPassed();
-                finished=true;Write(hits>0&&bursts>0&&captured>0&&(Role!="observer"||remoteImpacts>0)&&mixedPassed,"completed");
+                finished=true;Write(hits>0&&captured>0&&(Role!="observer"||remoteImpacts>0)&&mixedPassed,"completed");
                 Netplay.Disconnect=true;Main.autoSave=false;Main.instance.Exit();
             }
         }
@@ -215,6 +221,20 @@ public class FlyingBladeMultiplayerCheck : ModSystem
         {
             finished=true;Directory.CreateDirectory(Output);File.WriteAllText(Path.Combine(Output,Role+"-failure.txt"),ex.ToString());
             if(!Main.dedServ)Main.instance.Exit();
+        }
+    }
+    private void ObserveBursts()
+    {
+        foreach(Projectile projectile in Main.ActiveProjectiles)
+        {
+            if(projectile.ModProjectile is not FlyingBladeMarkBurst visual)continue;
+            if(projectile.owner!=Main.maxPlayers||visual.SourcePlayer<0||visual.SourcePlayer>=Main.maxPlayers||
+                projectile.damage!=0||visual.CanDamage()!=false)
+                throw new InvalidOperationException("印记表现弹幕编号归属、来源或伤害不符");
+            bursts++;
+            // 容器和网络编号可以复用，逐 ModProjectile 实例统计，保留同编号的后续真实出生。
+            if(observedBursts.Add(visual))
+                burstSnapshots.Add(new(projectile.owner,visual.SourcePlayer,projectile.identity,(int)projectile.ai[1],projectile.Center.X,projectile.Center.Y));
         }
     }
     private void Server()
@@ -248,9 +268,12 @@ public class FlyingBladeMultiplayerCheck : ModSystem
     {
         if(Role=="server"&&WoodSpecial)passed&=rotSettlements>0&&rotBudgetConsumed>0&&rotDirectHits>0&&rotDirectDamage>0;
         if(BirthCurse)passed&=BirthPassed();
+        int expectedBurstTier=Mixed?1:2;
+        passed&=burstSnapshots.Count>0&&burstSnapshots.All(burst=>burst.Tier==expectedBurstTier);
         Directory.CreateDirectory(Output);
         string report=JsonSerializer.Serialize(new {
             role=Role,passed,state,tick,netMode=Main.netMode,player=Main.myPlayer,hits,bursts,remoteImpacts,captured,
+            burstSnapshots=burstSnapshots.ToArray(),burstCaptureAges,expectedBurstTier,
             mixedFamilySetup=Mixed,holyFrames,oreFrames,environmentLayers,charge=soul?.YujianCharge??0,
             prehardOreSetup=Prehard,guardMaximum,guardBlocked,dotSnapshots,dotForgeBonus,spamMaximum,acceptedSpawns,
             woodSpecialSetup=WoodSpecial,beamFrames,beeFrames,rotSettlements,rotBudgetConsumed,rotDirectHits,rotDirectDamage,remoteBondHits,

@@ -109,7 +109,11 @@ Mods: {
 			}
 		}
 
-		NPCs.GuardianSlimeKing.DisplayName: 史莱姆王·守望者
+		NPCs: {
+			GuardianSlimeKing.DisplayName: 史莱姆王·守望者
+			SoulGauntletFoe.DisplayName: 试炼魂影
+			SoulPrecisionTarget.DisplayName: 试炼剑靶
+		}
 
 		Projectiles: {
 			BlessingStrike.DisplayName: 祝福斩痕
@@ -126,6 +130,20 @@ Mods: {
 			LivingArmament.DisplayName: 剑灵化身
 			CavernBloodCut.DisplayName: 血嗅回切
 			EarlyCactusNeedle.DisplayName: 贯后棘刺
+			AntlionSandTooth.DisplayName: 砂牙
+			EarlyVolcanoFlash.DisplayName: 火山短闪
+			EarlyGladiusThrust.DisplayName: 短锋突刺
+			EarlyKatanaSweep.DisplayName: 掠阵横斩
+			EarlyMuramasaCross.DisplayName: 交锋留痕
+			EarlyLightsBaneAmbush.DisplayName: 幽影合刃
+			PhaseSwordCut.DisplayName: 相位剑光
+			FalconWingCut.DisplayName: 回翼追斩
+			BreakerFall.DisplayName: 镇锋重斩
+			CutlassCrosscut.DisplayName: 跳舷连斩
+			KeybrandSeal.DisplayName: 破锁回击
+			FrostbrandFork.DisplayName: 双棱裂锋
+			IceSickleField.DisplayName: 驻霜回旋
+			EarlyScimitarReturn.DisplayName: 牵线回刃
 		}
 
 		Keybinds: {

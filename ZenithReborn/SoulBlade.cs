@@ -55,6 +55,20 @@ public class SoulBlade : ModProjectile
         WoodCombat.FindSoul(Main.player[Projectile.owner],Projectile.GetGlobalProjectile<SoulSource>().SoulId):null;
     public bool Retired=>retired;
     public void Retire(){if(retired)return;retired=true;retireAge=0;Projectile.netUpdate=true;}
+
+    public override void OnSpawn(IEntitySource source)
+    {
+        if (source is not SoulPrimarySpawn { NativeLaunch: { } launch } spawn || spawn.Item.ModItem is not SoulItem soul || spawn.Entity is not Player player) return;
+        // 原版在生成函数返回前立即发弹体首包，轨迹与诅咒必须在此完整落地。
+        ConfigureReborn(soul.Awakened);
+        TargetOffset = launch.TargetOffset;
+        CurseOffset = SoulDeviation.NextOffset(soul);
+        ThinbladeDisabled = !SoulThinblade.Roll(soul);
+        SwordScale = spawn.Host.scale * (1 + player.GetModPlayer<EnvironmentPlayer>().Stat("Size"));
+        SpecialDamage = launch.BaseDamage;
+        Vertical = Main.rand.Next(-100, 101);
+        Projectile.CritChance = player.GetWeaponCrit(spawn.Host) + PrehardOreTypes.CritBonus(soul);
+    }
     // 本体和三个实体剑影各有一次资格；是否允许剑影参与由矿石特性统一判定。
     public bool TryConsumeOreHit(int unit=0)
     {

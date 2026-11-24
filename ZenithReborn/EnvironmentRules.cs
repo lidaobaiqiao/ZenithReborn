@@ -5,6 +5,14 @@ using E = ZenithReborn.SwordEnvironment;
 
 namespace ZenithReborn;
 
+public enum EnvironmentMechanismSource { Inactive, Natural, Domain, Resident }
+
+public readonly record struct EnvironmentStrength(float Shared, float Forest, float Domain, int WeakeningTerrain)
+{
+    public float Adaptation => WeakeningTerrain == 0 ? 1f : .5f;
+    public float Total => Shared * Forest * Domain * Adaptation;
+}
+
 public static class EnvironmentRules
 {
     public const int All=(1<<21)-1;
@@ -12,7 +20,7 @@ public static class EnvironmentRules
     public static int Bit(E e)=>(byte)e is >=1 and <=21?1<<((int)e-1):0;
     public static bool Has(int mask,E e)=>(mask&Bit(e))!=0;
     public static int Count(int mask)=>System.Numerics.BitOperations.PopCount((uint)(mask&All));
-    public static int BlessingSlots(int mask)=>Count(mask)/4; // 4/8/12/16/20: five optional persistent mechanisms.
+    public static int BlessingSlots(int mask)=>Count(mask)/4; // 收集4/8/12/16/20种环境时各开放一个常驻名额。
     public static float Shared(int mask)=>1+.2f*Count(mask);
     public static float Forest(int mask)=>Has(mask,E.Forest)?1.15f:1;
     public static readonly string[] MechanismNames={"","林荫庇护","岩层回声","地脉裂隙","狱火汲魂","星轨引力","风雪覆身","冰晶甲壳","海市蜃楼","流沙陷阵","潮汐回响","蜜露滋养","毒芽繁生","日轮机关","荧光孢群","腐蚀蔓延","噬魂回响","鲜血烙痕","血肉再生","极光棱镜","水晶共鸣","幽蓝封印"};
@@ -77,19 +85,38 @@ public static class EnvironmentRules
         Add(E.Hallow,p.ZoneHallow && !deep);Add(E.UndergroundHallow,p.ZoneHallow && deep);Add(E.Dungeon,p.ZoneDungeon);
         return mask;
     }
-    public static float Adaptation(E e,int terrain)
+    public static int EffectiveTerrain(E domain, int natural) => domain == E.None ? natural : Bit(domain);
+
+    public static EnvironmentStrength Strength(SoulItem soul, E environment, int natural)
     {
-        bool Any(params E[] es)=>es.Any(x=>Has(terrain,x));
-        bool weak=e switch {
-            E.Forest=>false,
-            E.Underground or E.Caverns=>Any(E.Space),E.Space=>Any(E.Underground,E.Caverns),
-            E.Underworld=>Any(E.Ice,E.Snow,E.Ocean),E.Snow or E.Ice=>Any(E.Desert,E.UndergroundDesert,E.Underworld),
-            E.Desert or E.UndergroundDesert=>Any(E.Ice,E.Snow,E.Ocean),E.Ocean=>Any(E.Desert,E.Underworld),
-            E.Jungle or E.UndergroundJungle or E.GlowingMushroom=>Any(E.Desert,E.Underworld),
-            E.Corruption or E.UndergroundCorruption or E.Crimson or E.UndergroundCrimson=>Any(E.Hallow,E.UndergroundHallow),
-            E.Hallow or E.UndergroundHallow=>Any(E.Corruption,E.UndergroundCorruption,E.Crimson,E.UndergroundCrimson),_=>false};
-        return weak?.5f:1;
+        if (soul == null || !Has(soul.EnvironmentCollection, environment)) return default;
+        int terrain = EffectiveTerrain(soul.DomainEnvironment, natural);
+        return new(Shared(soul.EnvironmentCollection), Forest(soul.EnvironmentCollection),
+            soul.DomainEnvironment == environment ? 1.5f : 1f, WeakeningTerrain(environment, terrain));
     }
+
+    public static EnvironmentMechanismSource MechanismSource(SoulItem soul, E environment, int natural, bool insideDomain = true)
+    {
+        if (soul == null || !Has(soul.EnvironmentCollection, environment)) return EnvironmentMechanismSource.Inactive;
+        if (Has(soul.EnvironmentBlessings, environment)) return EnvironmentMechanismSource.Resident;
+        if (soul.DomainEnvironment != E.None && insideDomain)
+            return soul.DomainEnvironment == environment ? EnvironmentMechanismSource.Domain : EnvironmentMechanismSource.Inactive;
+        return Has(natural, environment) ? EnvironmentMechanismSource.Natural : EnvironmentMechanismSource.Inactive;
+    }
+
+    private static int WeakeningTerrain(E environment, int terrain) => terrain & (environment switch
+    {
+        E.Underground or E.Caverns => Bit(E.Space),
+        E.Space => Bit(E.Underground) | Bit(E.Caverns),
+        E.Underworld or E.Desert or E.UndergroundDesert => Bit(E.Ice) | Bit(E.Snow) | Bit(E.Ocean),
+        E.Snow or E.Ice => Bit(E.Desert) | Bit(E.UndergroundDesert) | Bit(E.Underworld),
+        E.Ocean or E.Jungle or E.UndergroundJungle or E.GlowingMushroom => Bit(E.Desert) | Bit(E.Underworld),
+        E.Corruption or E.UndergroundCorruption or E.Crimson or E.UndergroundCrimson => Bit(E.Hallow) | Bit(E.UndergroundHallow),
+        E.Hallow or E.UndergroundHallow => Bit(E.Corruption) | Bit(E.UndergroundCorruption) | Bit(E.Crimson) | Bit(E.UndergroundCrimson),
+        _ => 0
+    });
+
+    public static float Adaptation(E e,int terrain) => WeakeningTerrain(e, terrain) == 0 ? 1f : .5f;
 }
 
 public partial class SoulItem

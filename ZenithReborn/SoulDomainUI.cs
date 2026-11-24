@@ -38,8 +38,7 @@ public partial class SoulUI
         if(selected!=slot||leavingPreview){armoryFocusAt=UiTime;armoryDetailScroll=0;armoryPreview=null;}
         selected=slot;
     }
-    public static IEnumerable<int> LibraryItems(Player player)=>Enumerable.Range(0,50)
-        .Where(i=>SoulItem.CanHost(player.inventory[i]));
+    public static IEnumerable<int> LibraryItems(Player player)=>SoulArmoryPreview.BackpackItems(player);
     // 直接交换复用原有剑位校验，卸下的剑进入腾出的背包格，不复制或增加容量。
     public static bool EquipFromInventory(Player player,int inventorySlot,out string error)
     {

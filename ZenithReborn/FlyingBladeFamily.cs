@@ -61,6 +61,7 @@ public static class FlyingBladeFamily
     public static bool Rapid(SoulItem soul)=>Stage(soul)>=5;
     public static bool Crescendo(SoulItem soul)=>Stage(soul)>=6;
     public static int StackFrames(SoulItem soul)=>Rapid(soul)?12:18;
+    public static float MarkBurstRadius(int tier)=>tier>=2?120f:96f;
 
     // 第2把提供的伤害倍率；未寄宿时为 1，不改变原有数值。
     public static float DamageBonus(SoulItem soul)

@@ -72,6 +72,7 @@ EXCLUDE_ROOT_DIRS = {
     ".git": "版本库元数据",
     ".workbuddy": "编辑器与代理工具配置",
     ".codebuddy": "编辑器与代理工具配置",
+    "workbuddy-proxy": "本机代理配置、日志与凭据，不是项目资产",
     ".smoke-user-data": "冒烟测试生成的 Chromium 用户数据（运行时残留）",
     "VfxLibrary": "原版素材库，改由 vfx-library-manifest.txt 单独核对",
 }

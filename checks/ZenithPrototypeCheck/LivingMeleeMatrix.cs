@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.GameContent.Achievements;
+using Terraria.GameContent.Drawing;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Utilities;
@@ -69,13 +71,20 @@ internal static class LivingMeleeMatrix
     {
         // 专用服务器默认没有活动光照引擎；仅在隔离矩阵中初始化，保留原版发光路径。
         Lighting.Initialize();
+        // 无图形服务端没有客户端成就和粒子资源；只在本矩阵期间屏蔽与战斗无关的成就及视觉回送。
+        var achievement=typeof(AchievementsHelper).GetMethod(nameof(AchievementsHelper.HandleSpecialEvent),System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.Static)
+            ??throw new MissingMethodException("找不到原版特殊成就入口");
+        using var achievements=new MonoMod.RuntimeDetour.Hook(achievement,new Action<Player,int>((_,_)=>{}));
+        var request=typeof(ParticleOrchestrator).GetMethod(nameof(ParticleOrchestrator.RequestParticleSpawn),System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.Static)
+            ??throw new MissingMethodException("找不到原版粒子请求入口");
+        using var particles=new MonoMod.RuntimeDetour.Hook(request,new Action<bool,ParticleOrchestraType,ParticleOrchestraSettings,int?>((_,_,_,_)=>{}));
         var rows=new List<object>();
         // 默认沿用原版范围；显式开启后还会统计当前隔离档实际加载的模组武器。
         bool includeMods=Environment.GetEnvironmentVariable("ZENITH_MELEE_INCLUDE_MODS")=="1";
-        foreach(var item in ContentSamples.ItemsByType.Values.Where(i=>i.type>0&&(includeMods||i.type<ItemID.Count)&&SoulItem.CanHost(i)).OrderBy(i=>i.type))
+        foreach(var item in ContentSamples.ItemsByType.Values.Where(i=>i.type>ItemID.None&&(includeMods||i.type<ItemID.Count)&&SoulItem.CanHost(i)).OrderBy(i=>i.type))
         {
             string identity=ItemLoader.GetItem(item.type)?.FullName??ItemID.Search.GetName(item.type)??item.type.ToString();
-            rows.Add(new{id=item.type,name=identity,modded=item.type>=ItemID.Count,channel=item.channel,shoot=item.shoot,style=item.shoot>0&&ContentSamples.ProjectilesByType.TryGetValue(item.shoot,out var sample)?sample.aiStyle:-1,normal=Trial(item.type,false),proxy=Trial(item.type,true)});
+            rows.Add(new{id=item.type,name=identity,modded=item.type>=ItemID.Count,channel=item.channel,shoot=item.shoot,style=item.shoot!=ProjectileID.None&&ContentSamples.ProjectilesByType.TryGetValue(item.shoot,out var sample)?sample.aiStyle:-1,normal=Trial(item.type,false),proxy=Trial(item.type,true)});
         }
         string path=Environment.GetEnvironmentVariable("ZENITH_MELEE_MATRIX_OUTPUT");
         System.IO.File.WriteAllText(path,JsonSerializer.Serialize(rows,new JsonSerializerOptions{WriteIndented=true}));

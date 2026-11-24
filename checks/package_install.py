@@ -3,13 +3,13 @@ import hashlib
 import json
 import os
 import shutil
-import zipfile
 from datetime import datetime
 from pathlib import Path
 from tmod_archive import read_archive, contents
 from prepare_luminance import prepare as prepare_luminance
 from check_vfx_ownership import verify as verify_vfx_ownership
 from release_evidence import content_evidence
+from source_archive import production_files, write_source_archive
 
 root = Path(__file__).resolve().parent.parent
 source = root / 'ZenithReborn'
@@ -69,7 +69,7 @@ for entry in own_effects:
         relative='Assets/Effects/'+dependency['source']
         assert packed[relative]==(source/relative).read_bytes()
         assert hashlib.sha256(packed[relative]).hexdigest()==dependency['sourceSha256']
-sourcefiles = [p for p in source.rglob('*') if p.is_file() and not any(s in ('bin', 'obj') for s in p.relative_to(source).parts)]
+sourcefiles = production_files(root)
 for manifest_path in (source / 'Assets/ThirdParty').glob('*/provenance.json'):
     manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
     for filename in ['LICENSE.txt', 'provenance.json'] + [r['file'] for r in manifest['resources']]:
@@ -85,29 +85,16 @@ for path in sourcefiles:
 package_only=os.environ.get('ZENITH_PACKAGE_ONLY')=='1'
 package_artifact=out/(f'ZenithReborn-{version}.tmod' if package_only else 'ZenithReborn.tmod')
 shutil.copy2(built, package_artifact)
-with zipfile.ZipFile(out / f'ZenithReborn-{version}-source.zip', 'w', zipfile.ZIP_DEFLATED) as z:
-    for path in sourcefiles:
-        z.write(path, 'ZenithReborn/' + path.relative_to(source).as_posix())
-    z.write(root / 'README.md', 'README.md')
-    z.write(root / 'AGENTS.md', 'AGENTS.md')
-    for folder in ('docs', 'checks', 'VfxLibrary','tools'):
-        for path in (root/folder).rglob('*'):
-            relative=path.relative_to(root)
-            if folder=='tools' and (relative.parts[1] in ('decomp','ilspy') or path.suffix.lower() in ('.dll','.exe','.pdb','.zip','.tmod')):
-                continue
-            if path.is_file() and not any(s in ('bin', 'obj', '__pycache__') for s in relative.parts):
-                z.write(path, path.relative_to(root).as_posix())
-with zipfile.ZipFile(out / f'ZenithReborn-{version}-source.zip') as z:
-    assert z.testzip() is None
-    assert not any(path.endswith(('OniCrimsonSlash.fx','OniCrimsonSlash.fxc','NoiseSoft01.rawimg','SlashBrush01.rawimg'))
-        for path in z.namelist()), '新源码包不能夹带已撤下的第三方材质'
+source_archive = out / f'ZenithReborn-{version}-source.zip'
+write_source_archive(root, source_archive)
+source_archive_sha256 = hashlib.sha256(source_archive.read_bytes()).hexdigest()
 
 if package_only:
     result = dict(name=name, version=version, installed=False, enabled=False, package_only=True,
         target=str(package_artifact),
         sha256=hashlib.sha256(package_artifact.read_bytes()).hexdigest(),
         loader=loader, focused_checks=checks,
-        source_archive=f'ZenithReborn-{version}-source.zip', dependencies=dependencies)
+        source_archive=source_archive.name, source_archive_sha256=source_archive_sha256, dependencies=dependencies)
     # 待测候选不能覆盖正式安装记录或正式包的稳定别名。
     (out / f'package-result-{version}.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -242,7 +229,7 @@ result = dict(name=name, version=version, installed=True, enabled=True,
     martial_world_fixture_tested=martial_world_verified,
     martial_world_fixture_report=str(martial_world_path.relative_to(out)) if martial_world_verified else None,
     target=str(target), sha256=hashlib.sha256(target.read_bytes()).hexdigest(),
-    loader=loader, focused_checks=checks, source_archive=f'ZenithReborn-{version}-source.zip',
+    loader=loader, focused_checks=checks, source_archive=source_archive.name, source_archive_sha256=source_archive_sha256,
     existing_addon_preserved=True, config_preserved=True,
     previous_enabled_entries_preserved=True, backup=str(backup),
     dependencies=dependencies,

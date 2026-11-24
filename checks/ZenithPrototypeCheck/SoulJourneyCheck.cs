@@ -38,6 +38,7 @@ internal static class SoulJourneyCheck
         soul.Hosts[0]=new Item(ItemID.WoodenSword);
         check(soul.Awakened&&SoulJourney.Read(soul).Key!="awakening","永久复生不要求一直保留材料阵容");
         soul.Seals=SoulCurses.All;check(SoulJourney.Read(soul).Action==JourneyAction.Environments,"六封印完成后给出可执行的环境探索目标");
+        current=SoulJourney.Read(soul);check(current.Description.Contains("手持这枚剑魂")&&current.Description.Contains("用剑魂攻击击败有效敌人"),"环境探索提示与实际手持及击败条件一致");
         soul.EnvironmentCollection=EnvironmentRules.All;check(SoulJourney.Read(soul).Key=="free-build","当前成长齐全后回到真实武器构筑，不显示未实现试炼入口");
         foreach(SoulCurse curse in Enum.GetValues<SoulCurse>())
         {

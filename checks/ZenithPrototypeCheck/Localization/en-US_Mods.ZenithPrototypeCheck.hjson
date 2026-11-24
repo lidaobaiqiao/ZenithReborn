@@ -4,4 +4,7 @@ NPCs: {
 	FlyingBladeTestTarget.DisplayName: Flying Blade Test Target
 	CavernSwordMultiplayerTarget.DisplayName: Cavern Sword Multiplayer Target
 	FlyingContractTestTarget.DisplayName: Flying Contract Test Target
+	FlyingLifecycleTestTarget.DisplayName: Flying Lifecycle Test Target
+	LivingLifecycleTestTarget.DisplayName: Living Lifecycle Test Target
+	SurvivalTrialFixtureTarget.DisplayName: Survival Trial Fixture Target
 }

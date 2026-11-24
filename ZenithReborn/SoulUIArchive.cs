@@ -28,8 +28,10 @@ public partial class SoulUI
         if(trait.Key.StartsWith("wood-")&&int.TryParse(trait.Key[5..],out int wood)&&wood>=0&&wood<WoodTypes.Types.Length)return WoodTypes.Types[wood];
         if(trait.Key.StartsWith("ore-trait-")&&int.TryParse(trait.Key[10..],out int ore)&&ore>=0&&ore<HardOreTypes.Types.Length)return HardOreTypes.Types[ore];
         if(trait.Key.StartsWith("special-")&&int.TryParse(trait.Key[8..],out int special))return special;
+        if(trait.Key.StartsWith("mainline-sword-")&&int.TryParse(trait.Key[15..],out int mainline))return mainline;
         return trait.Key switch {
-            "heaven-star"=>ItemID.FallenStar,"living-armament"=>ItemID.EnchantedSword,
+            "heaven-star"=>ItemID.FallenStar,"living-armament"=>ItemID.EnchantedSword,"living-range"=>ItemID.FlyingKnife,
+            "living-haste"=>ItemID.BeeKeeper,"living-spread"=>ItemID.InfluxWaver,"living-formation"=>ItemID.Meowmere,
             "ore-copper-echo" or "copper-close"=>ItemID.CopperShortsword,"ore-tin-growth"=>ItemID.TinBroadsword,
             "wood-set" or "forest"=>ItemID.WoodenSword,"ore-wave" or "ore-mastery"=>ItemID.TitaniumSword,
             "family-Swift"=>ItemID.CopperShortsword,"family-Solid"=>ItemID.BoneSword,
@@ -121,6 +123,8 @@ public partial class SoulUI
                 if(render)Text("激活条件",new(viewport.X+3,bottom),color,.82f);
                 bottom=InfoLines(selectedTrait.Requirement,viewport.X+3,bottom+34,viewport.Width-6,InfoQuiet*DetailReveal,.75f,draw:render)+22;
             }
+            if(selectedTrait.Category==TraitCategory.Living)
+                bottom+=DrawLivingPanel(soul,viewport.X+3,bottom,viewport.Width-6,render)+12;
             content=bottom-top;
         }
         Detail(false);traitDetailScroll=InfoScroll(viewport,traitDetailScroll,content);

@@ -55,7 +55,7 @@ public partial class SoulUI
         // 剑库确认的剑在0.55秒后到达剑位，随后流光从剑位流入中央。
         TriggerCoreFlow(selected,attunedAt+.55);
         ClearArmoryCandidate();armoryFocusAt=UiTime;
-        if(ArmoryLayout.Compact)armoryPane=0;
+        if(ArmoryLayout.Compact && buildGuideReturnPage!=SoulUIPages.Weapons)armoryPane=0;
         return true;
     }
     public static bool SelectNextEmptyArmorySlot()

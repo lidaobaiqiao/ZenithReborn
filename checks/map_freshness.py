@@ -281,5 +281,20 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def _force_utf8_output() -> None:
+    """把标准输出改成 UTF-8。
+
+    钩子里的 python 默认跟随系统代码页（本机是 GBK），打印中文会抛
+    UnicodeEncodeError 并让钩子误报“地图与源码不同步”。脚本内容没问题，
+    只是输出编码不匹配，这里统一改成 UTF-8 并在不支持时退化为替换字符。
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 if __name__ == "__main__":
+    _force_utf8_output()
     sys.exit(main())

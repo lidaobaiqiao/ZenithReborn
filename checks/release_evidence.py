@@ -1,12 +1,51 @@
 """读取当前包的内容验收证据；不沿用旧包哈希，不把局部联机扩大为全模组结论。"""
 import json
 import math
+import contextlib
+import io
+from antlion_evidence import verify as verify_antlion
+from volcano_flash_evidence import verify as verify_volcano_flash
+from lifecycle_evidence import verify as verify_lifecycle
 from flying_contract_evidence import contract_multiplayer, contract_multiplayer_files, contract_render, contract_render_files
 from cavern_sword_evidence import cavern_catalogue_ui, cavern_catalogue_files, cavern_multiplayer, cavern_multiplayer_files, cavern_effects_snapshot, cavern_effects_files
 from early_sword_evidence import early_catalogue_ui, early_catalogue_files, early_multiplayer, early_multiplayer_files
 
 
 def content_evidence(output, package_hash):
+    antlion_mp = None
+    volcano_flash_mp = None
+    lifecycle_mp = {"flying-lifecycle": None, "living-lifecycle": None}
+    for path in sorted(output.glob("flying-mp-*/multiplayer.json"), key=lambda p: p.stat().st_mtime, reverse=True):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
+            kind = data.get("scenario")
+            if kind not in lifecycle_mp or lifecycle_mp[kind] is not None:
+                continue
+            with contextlib.redirect_stdout(io.StringIO()):
+                verify_lifecycle(path.parent, package_hash, kind)
+            lifecycle_mp[kind] = str(path.relative_to(output))
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    for path in sorted(output.glob("flying-mp-*/multiplayer.json"), key=lambda p: p.stat().st_mtime, reverse=True):
+        try:
+            server = json.loads((path.parent / "server.json").read_text(encoding="utf-8-sig"))
+            if server.get("productionPackageSha256") != package_hash:
+                continue
+            with contextlib.redirect_stdout(io.StringIO()):
+                verify_antlion(path.parent)
+            if antlion_mp is None:
+                antlion_mp = str(path.relative_to(output))
+            if volcano_flash_mp is None:
+                try:
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        verify_volcano_flash(path.parent)
+                    volcano_flash_mp = str(path.relative_to(output))
+                except (OSError, ValueError, KeyError, TypeError, IndexError):
+                    pass
+            if volcano_flash_mp is not None:
+                break
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
     def latest(pattern, accepts):
         for path in sorted(output.glob(pattern), key=lambda p: p.stat().st_mtime, reverse=True):
             try:
@@ -120,7 +159,13 @@ def content_evidence(output, package_hash):
         # 本次拥有端的实际出生指纹必须全部唯一；若碰巧重复则证据不具备区分力，不能直接盖章。
         birth_curse = (wood_special and snapshots[0] is not None and snapshots[0] == snapshots[1] == snapshots[2] and
                        len(snapshots[1]) == len(owner["birthSnapshots"]))
-    return dict(cavern_sword_catalogue_ui_tested=cavern_ui is not None, cavern_sword_catalogue_ui_report=cavern_ui,
+    return dict(antlion_multiplayer_tested=antlion_mp is not None, antlion_multiplayer_report=antlion_mp,
+                volcano_flash_multiplayer_tested=volcano_flash_mp is not None, volcano_flash_multiplayer_report=volcano_flash_mp,
+                flying_lifecycle_multiplayer_tested=lifecycle_mp["flying-lifecycle"] is not None,
+                flying_lifecycle_multiplayer_report=lifecycle_mp["flying-lifecycle"],
+                living_lifecycle_multiplayer_tested=lifecycle_mp["living-lifecycle"] is not None,
+                living_lifecycle_multiplayer_report=lifecycle_mp["living-lifecycle"],
+                cavern_sword_catalogue_ui_tested=cavern_ui is not None, cavern_sword_catalogue_ui_report=cavern_ui,
                 graphics_cavern_sword_effects_tested=cavern_ui is not None,
                 cavern_sword_multiplayer_tested=cavern_mp is not None, cavern_sword_multiplayer_report=cavern_mp,
                 graphics_information_ui_tested=ui is not None, graphics_information_ui_report=ui,

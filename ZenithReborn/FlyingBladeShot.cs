@@ -128,7 +128,7 @@ public class FlyingBladeShot : ModProjectile
             visuals.Update(Projectile,HostType,stage);return;
         }
         if(pendingImpact)
-        {pendingImpact=false;visuals.HitAt(impact.Position,impact.Direction,HostType);}
+        {pendingImpact=false;visuals.HitAt(impact.Position,impact.Direction,impact.Age);}
         impact.Advance();
         Combat.Tick(Projectile);
         switch(stage)
@@ -196,7 +196,7 @@ public class FlyingBladeShot : ModProjectile
         if(Main.netMode!=NetmodeID.SinglePlayer&&Projectile.owner!=Main.myPlayer)return;
         Combat.Hit(Projectile,target,damageDone);
         // 视觉反馈先按命中时的阶段结算（旋转期的持续伤害不重复爆），再决定是否转入旋转。
-        visuals.Hit(Projectile,HostType,stage);
+        visuals.Hit(Projectile,stage);
         bool changed=stage!=Stage.Rotate;
         if(changed)
         {impact.Publish(Projectile.Center,Projectile.velocity);SyncState();}

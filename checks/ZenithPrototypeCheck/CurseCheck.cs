@@ -118,7 +118,7 @@ internal static class CurseCheck
         AttackSpeed(check);NativeBlessing(check);Terrain(check);Persistence(check);Credit(check);
         foreach(var proj in Main.projectile)proj.active=false;foreach(var n in Main.npc)n.active=false;
     }
-    // 攻速成长曲线：Flow=1 且三组机械未记录时出手变慢，三组齐后转为加速，Flow=0 恒为原速。
+    // 起步压速与单调成长：三组个人机械铭刻依次恢复攻速，三组齐后Flow才提供连击加速。
     private static void AttackSpeed(Action<bool,string> check)
     {
         var(p,s)=Setup();
@@ -129,12 +129,24 @@ internal static class CurseCheck
         typeof(WoodPlayer).GetProperty("CurrentSoul",flags).SetMethod.Invoke(wood,[""]);
         var flowField=typeof(SoulPlayer).GetField("Flow",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
         var soulPlayer=p.GetModPlayer<SoulPlayer>();
-        flowField.SetValue(soulPlayer,1f);s.Kills=0;
-        check(Math.Abs(s.UseSpeedMultiplier(p)-.65f)<.001f,"Full flow with no mechanical group slows the swing to 65%");
-        s.Kills=SoulProgress.Destroyer|SoulProgress.Retinazer|SoulProgress.Spazmatism|SoulProgress.Prime;
-        check(Math.Abs(s.UseSpeedMultiplier(p)-1.2f)<.001f,"All three mechanical groups turn full flow into a 20% blessing");
-        flowField.SetValue(soulPlayer,0f);
-        check(Math.Abs(s.UseSpeedMultiplier(p)-1f)<.001f,"Zero flow stays exactly neutral at zero forest layers");
+        int[] groups=[SoulProgress.Destroyer,SoulProgress.Retinazer|SoulProgress.Spazmatism,SoulProgress.Prime];
+        float previous=0;
+        for(int completed=0;completed<=3;completed++)
+        {
+            s.Kills=groups.Take(completed).Aggregate(0,(mask,bit)=>mask|bit);
+            flowField.SetValue(soulPlayer,0f);
+            float baseline=s.UseSpeedMultiplier(p),expected=.65f+.35f*completed/3f;
+            check(Math.Abs(baseline-expected)<.001f,"Mechanical records monotonically restore the exact baseline speed: "+completed);
+            check(completed==0||baseline>previous,"Each completed mechanical group strictly increases attack speed: "+completed);
+            flowField.SetValue(soulPlayer,1f);
+            float flowing=s.UseSpeedMultiplier(p);
+            check(Math.Abs(flowing-(completed==3?1.2f:expected))<.001f,
+                completed==3?"All mechanical groups unlock twenty percent full-flow acceleration":"Incomplete mechanical progress never turns flow into a slowdown: "+completed);
+            previous=baseline;
+        }
+        string text=SoulCurses.Description(s,SoulCurse.Solitude);
+        check(text.Contains("个人机械铭刻3/3")&&text.Contains("基础攻速×1.00")&&text.Contains("不倒扣"),
+            "Solitude UI reads the same mechanical growth rule and no longer describes a hidden slowdown");
     }
     private static void NativeBlessing(Action<bool,string> check)
     {

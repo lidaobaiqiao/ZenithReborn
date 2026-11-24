@@ -408,19 +408,8 @@ public partial class SoulItem : ModItem
     {
         if (Active.Any()) crit += (float)Active.Average(i => i.crit);
     }
-    public override float UseSpeedMultiplier(Player player)
-    {
-        // 机械组「迟滞械缓」：Flow 是连续出手积攒的流转值（0~1，闲置衰减）。
-        // 三个机械组没解除前，Flow 越高出手越慢（最多 -35%）；全部解除后转为加速（最多 +20%）。
-        // 0.3.123 删「旧机械迟滞与流转祝福」时把这个消费端一起删了，Flow 只剩写入、攻速只剩森林成长，
-        // 于是开局就是原版天顶剑的 10 帧满速、全程没有成长——这里按 0.3.2 起的既有曲线恢复。
-        float flow = player.GetModPlayer<SoulPlayer>().Flow;
-        int remaining = 3 - SoulProgress.Mechs(Kills);
-        float baseSpeed = remaining == 0 ? 1 + .2f * flow : 1 - .35f * remaining / 3 * flow;
-        // 森林之力出剑速度成长（基础每层+1%、圣林之冠每层+2%），不乘环境倍率S；其余各族加成不变。
-        return baseSpeed * (1 + ForestPower.SpeedBonus(player)) /
-            (TraitSupports.Any(i => WeaponFamilies.Of(i.type) == BladeFamily.Swift) ? .85f : 1);
-    }
+    public override float UseSpeedMultiplier(Player player) =>
+        SoulCadence.Multiplier(this,player,player.GetModPlayer<SoulPlayer>().Flow);
     public float Reach(Player player)
     {
         if(!Attached) return 0;
@@ -457,23 +446,14 @@ public partial class SoulItem : ModItem
         // 森林之力主剑影伤害成长（基础每层+2%、圣林之冠每层+3%），不乘环境倍率S。
         int hostDamage = Math.Max(1, (int)(baseHostDamage * (1 + ForestPower.DamageBonus(player))));
         float hostKnockback = player.GetWeaponKnockback(host);
-        int index = Projectile.NewProjectile(new SoulPrimarySpawn(player,this,host), player.Center, Vector2.Zero, ModContent.ProjectileType<SoulBlade>(),
+        var launch = new NativeBladeLaunch(delta.RotatedBy((ordinal - (hostCount - 1) * .5f) * .06f), baseHostDamage);
+        int index = Projectile.NewProjectile(new SoulPrimarySpawn(player,this,host,nativeLaunch: launch), player.Center, Vector2.Zero, ModContent.ProjectileType<SoulBlade>(),
             hostDamage, hostKnockback*(TraitEnabled(host.type)&&WeaponFamilies.Of(host.type)==BladeFamily.Solid ||
                 TraitSupports.Any(h=>WeaponFamilies.Of(h.type)==BladeFamily.Solid)?1.2f:1), player.whoAmI, host.type, 0, 0);
         if (index >= Main.maxProjectiles) return index;
         var blade = (SoulBlade)Main.projectile[index].ModProjectile;
-        blade.ConfigureReborn(Awakened);
-        blade.TargetOffset = delta.RotatedBy((ordinal - (hostCount - 1) * .5f) * .06f);
-        blade.CurseOffset = SoulDeviation.NextOffset(this);
-        blade.ThinbladeDisabled = !SoulThinblade.Roll(this);
-        blade.SwordScale = host.scale*(1+player.GetModPlayer<EnvironmentPlayer>().Stat("Size"));
-        blade.SpecialDamage = baseHostDamage;
-        // 原版天顶弹幕使用一条椭圆轨迹，纵向参数取随机整数。
-        blade.Vertical = Main.rand.Next(-100, 101);
-        Main.projectile[index].CritChance = player.GetWeaponCrit(host)+PrehardOreTypes.CritBonus(this);
-        // 身份与真实主攻位置已在 OnSpawn 由 SoulPrimarySpawn 绑定，不在首包之后重复覆盖。
+        // 返回祝福需要实体已完成主槽来源绑定，且仅本拥有端消费。
         blade.Blessings.ReturnArmed=player.GetModPlayer<BlessingPlayer>().ConsumeReturn(Main.projectile[index]);
-        Main.projectile[index].netUpdate = true;
         return index;
     }
     public override void ModifyTooltips(List<TooltipLine> tooltips)

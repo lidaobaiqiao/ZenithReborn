@@ -19,6 +19,8 @@ internal sealed class LivingWeaponProxy
     private readonly Item source;
     public Player Player=>player;
     internal Player Owner=>owner;
+    internal Item SourceItem=>source;
+    internal Projectile Summon=>summon;
     public LivingWeaponProxy(Player owner,Item weapon,Projectile summon)
     {
         this.owner=owner;this.summon=summon;summonIdentity=summon.identity;source=weapon;type=weapon.type;prefix=weapon.prefix;
@@ -27,9 +29,10 @@ internal sealed class LivingWeaponProxy
         player.lastVisualizedSelectedItem=player.inventory[0].Clone();
     }
     public bool Matches(Item item)=>ReferenceEquals(source,item) && item.type==type && item.prefix==prefix;
-    public void Tick(Vector2 position,Vector2 target)
+    public void Tick(Vector2 position,Vector2 target,float attackSpeedMultiplier=1f)
     {
         LivingProxyOwnerState.Copy(owner,player);
+        player.GetAttackSpeed(DamageClass.Melee)*=Math.Max(1f,attackSpeedMultiplier);
         bool hadParry=player.parryDamageBuff;
 
         Target=target;player.Center=position;player.direction=target.X>=position.X?1:-1;

@@ -81,7 +81,7 @@ public readonly record struct WoodBondHit(
     // 三羁绊共用的权威直伤与广播；不会生成主攻或再次施加状态。
     public void Strike(NPC victim,int damage)
     {
-        if(damage<=0)return;
+        if(damage<=0 || !SoulTrialCombat.AllowsDerivedStrike(victim,Player.whoAmI))return;
         var info=new NPC.HitInfo{Damage=damage};
         victim.PlayerInteraction(Player.whoAmI);victim.StrikeNPC(info);
         if(Main.netMode==NetmodeID.Server)NetMessage.SendStrikeNPC(victim,info);

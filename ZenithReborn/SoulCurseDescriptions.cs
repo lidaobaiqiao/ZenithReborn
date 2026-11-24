@@ -25,6 +25,7 @@ public static partial class SoulCurses
             _=>stage==CurseStage.Blessed?"本体和三个剑影每次均造成100%伤害，按正常8帧间隔重复命中。":free?
                 "本体100%；三个剑影逐次乘0.8，分别为80%、64%、51.2%伤害，按正常8帧间隔重复命中。":
                 $"本体100%；后续三个剑影各造成20%伤害。同剑本趟对同目标最多{HitLimitAtStage(stage)}次直接命中，不限制沿途其他敌人。"};
+        if(curse==SoulCurse.Solitude)effect+=" "+SoulCadence.ProgressDescription(soul);
         if(stage==CurseStage.Blessed)effect+=" "+(curse switch{
             SoulCurse.Binding=>"战斗约15秒蓄满御剑条，满条保留；按独立御剑键（默认O）手动开启10秒，视野翻倍，按命中距离最高独立增伤50%。",
             SoulCurse.Switching=>"百刃接力：不同寄宿主剑首击同一敌人接力，每层强化后续首击特性10%，最多5层；3秒断连清空，同剑帧伤不叠层。",

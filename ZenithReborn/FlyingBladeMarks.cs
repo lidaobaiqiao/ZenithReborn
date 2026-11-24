@@ -17,6 +17,12 @@ public class FlyingBladeMarks : GlobalNPC
     public readonly FlyingBladeMarkLedger Ledger=new();
     private int displayLayers,displayFrames;
     public override void OnSpawn(NPC npc,IEntitySource source){Ledger.Clear();displayLayers=displayFrames=0;}
+    public bool RemovePlayer(int player,ulong now)
+    {
+        if(!Ledger.RemovePlayer(player))return false;
+        var display=Ledger.Display(now);displayLayers=display.Layers;displayFrames=display.Frames;
+        return true;
+    }
     public override void PostAI(NPC npc){if(displayFrames>0)displayFrames--;}
     public override void SendExtraAI(NPC npc,BitWriter bits,BinaryWriter writer)
     {
@@ -56,12 +62,12 @@ public class FlyingBladeMarks : GlobalNPC
         if(!burst)return true;
         int bound=Math.Max(1,(int)(soul.BladeDamage(player,host)*FlyingBladeFamily.DamageBonus(soul)));
         int damage=Math.Max(1,(int)(Math.Min(projectile.damage,bound)*(tier==2?2.5f:2f)));
-        float radius=tier==2?120f:96f;
+        float radius=FlyingBladeFamily.MarkBurstRadius(tier);
         var struck=new HashSet<int>();
         // 触发目标优先，再处理邻近敌人；多节段最多按一个根实体命中一次。
         void Strike(NPC victim)
         {
-            if(!HardOrePlayer.ValidTarget(victim)||!struck.Add(WoodCombat.Root(victim).whoAmI))return;
+            if(!HardOrePlayer.ValidTarget(victim)||!SoulTrialCombat.AllowsDerivedStrike(victim,player.whoAmI)||!struck.Add(WoodCombat.Root(victim).whoAmI))return;
             var hit=victim.CalculateHitInfo(damage,0,false,0,DamageClass.Melee,false);
             victim.PlayerInteraction(player.whoAmI);
             victim.StrikeNPC(hit);
@@ -75,11 +81,7 @@ public class FlyingBladeMarks : GlobalNPC
             if(Vector2.DistanceSquared(nearest,center)<=radius*radius)Strike(victim);
         }
         // 表现弹幕无伤害；爆发直伤不进入任何飞刃命中链，不能递归叠印。
-        int effect=Projectile.NewProjectile(projectile.GetSource_FromThis(),center,Vector2.Zero,
-            ModContent.ProjectileType<FlyingBladeMarkBurst>(),0,0,projectile.owner,shot.HostType,tier);
-        // 此弹幕由服务器代玩家创建，不能依赖拥有端的自动广播分支。
-        if(Main.netMode==NetmodeID.Server&&effect>=0&&effect<Main.maxProjectiles)
-            NetMessage.SendData(MessageID.SyncProjectile,number:effect);
+        FlyingBladeMarkBurst.Spawn(projectile,center,shot.HostType,tier);
         return true;
     }
 }

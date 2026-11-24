@@ -1,6 +1,6 @@
 # 天顶复苏 · 诅咒残魂 — 架构总览
 
-> 基线 `ZenithReborn/build.txt` = `0.3.142`。本文的 `文件:行号` 均对照当前工作区源码核验；未核验处只写文件名。
+> 基线 `ZenithReborn/build.txt` = `0.3.144`，正式安装仍为 `0.3.142`。本文的 `文件:行号` 均对照当前工作区源码核验；未核验处只写文件名。
 > 事实来源：`docs/CODEBASE_MAP.md`（19 模块总图）+ `artifacts/codebase-map/{A,B,D,E}-*.md`。
 > 阅读顺序建议：先看 §1 边界表定"该改谁"，再看 §2 数据流定"改在哪一行"，§5/§6 用于评估爆炸半径。
 
@@ -15,7 +15,7 @@ M01 是 CODEBASE_MAP §0/§1 之外补入的"入口层"（`ZenithReborn.cs`）�
 | M01 | 模组入口 / 网络 / 存档 | `Mod.Load` 注册键位、`HandlePacket` 唯一分派、`SoulItem.SaveData/LoadData` | 不解释包体语义（全部下沉到各 `Receive*`）；不做校验以外的业务 | `ZenithReborn.cs`、`SoulItem.cs:307` 区块 |
 | M02 | 剑魂数据 / 槽位引擎 | 5 组槽位数组、槽号映射、`Active`/`Supports`/容量/效力/射程、`TrySwapHost`、`RefreshStats` | 不决定"打多少伤害"（在 `SoulCombat.BladeDamage`）；不画 UI | `SoulItem.cs`、`SoulCombat.cs` |
 | M03 | 支援格引擎 | 族门槛 → 支援格数的**不动点求解**、`SetItems`/`FamilyItems`/`GrantedBy` | 不判定某个 Item 属于哪族（只调 `WoodTypes`/`OreFamily` 的 Mask） | `SoulSupport.cs` |
-| M04 | 诅咒 / 祝福 / 难度 | 18 位铭刻 → 四档等级 → 出剑数/命中期/穿地深度；御剑爆发；`SoulDifficulty.Toggle` | 不写 `Seals`（唯一写入方是 `SoulBossCredit.OnKill`）；不改槽位容量 | `SoulCurses.cs`、`SoulBlessings.cs`、`SoulEchoDamage.cs`、`SoulDifficulty.cs` |
+| M04 | 诅咒 / 祝福 / 难度 / 攻速成长 | 18 位铭刻 → 四档等级 → 出剑数/命中期/穿地深度；个人机械铭刻单调攻速与Flow连击加速；御剑爆发；`SoulDifficulty.Toggle` | 不写 `Seals`（唯一写入方是 `SoulBossCredit.OnKill`）；不改槽位容量或逐剑伤害 | `SoulCurses.cs`、`SoulBlessings.cs`、`SoulEchoDamage.cs`、`SoulDifficulty.cs`、`SoulCadence.cs` |
 | M05 | 出剑与战斗 | 挥臂→发射预算→实体剑运动学/剑影/命中单元，公共主攻协调、来源与特技 | 不持有族数据（只调各族 `OnMainHit`）；不画最终像素（交给 M16） | `SoulSwingPlayer.cs`、`SoulBlade.cs`、`SoulSource.cs`、`SoulPrimarySpawn.cs`、`SoulPrimaryCombat.cs`、`SoulWeaponSpecial.cs`、`SoulProjectileTraffic.cs`、`WeaponFamilies.cs` |
 | M06 | 进度 / 魂芯 / 解锁 | 12 位击杀掩码 + 6 枚魂芯 → 10 槽；参与记录、补办、附着叙事、月总修复 | 不负责 18 位诅咒位（那是 `Seals`，两套映射） | `Progression.cs`、`SlotProgression.cs`、`SoulBossUnlocks.cs`、`AttachmentStory.cs`、`SoulJourney.cs`、`SoulMemoryStories.cs`、`LunarSummonRecovery.cs` |
 | M07 | 羁绊快照 | 数量→阶段→进度→颜色的**只读**展示模型，供核心环/木质面板/详情页共用 | 不参与战斗数值；不写任何状态 | `BondSnapshot.cs` |
@@ -23,7 +23,7 @@ M01 是 CODEBASE_MAP §0/§1 之外补入的"入口层"（`ZenithReborn.cs`）�
 | M09 | 族·矿石 | 14 材质 22 把，按材质去重；首击集结环阵齐射；16条肉前单剑及跨族连接，6 条肉后连击；14 材质奖励位 + 天空落剑 | 不把 `HardOreTypes`（6 把）当族名册 | `OreFamily.cs`、`OreFlyingSword.cs`、`OreSkyfall.cs`、`HardOrePlayer.cs`、`PrehardOre*.cs` |
 | M10 | 族·飞刃 | 31 把剑按 0.3s/把蓄能，挥臂一次性掷出并**取代**本体飞剑 | `FlyingBladeCombat`按根敌人首击调用公共主攻协调；旋转帧伤仍叠印但不重复主攻收益，整把一次矿石资格 | `FlyingBladeFamily.cs`、`FlyingBladeHand.cs`、`FlyingBladeShot.cs` |
 | M11 | 族·神圣天堂 | 8 把剑中任一把在 `TraitItems` → 主击 300 帧冷却落星（`StarDamage=1000` 常量） | 不吃任何伤害倍率 | `HolyHeavenFamily.cs`、`HolyHeavenProc.cs`、`HolyHeavenStar.cs` |
-| M12 | 族·剑灵 | 为每个出战主攻槽生成隐形召唤体，伪造 `Player.ItemCheck()` 代打 | 召唤体本身 `CanDamage()=>false` | `LivingArmamentFamily.cs`、`LivingArmamentPlayer.cs`、`LivingWeaponProxy.cs`、`LivingProxyOwnerState.cs`、`LivingChannelProjectile.cs` |
+| M12 | 族·剑灵 | 八把正式成员；1/2/4/6/8 种驱动五档成长，为每个有效出战主槽生成召唤体并以真实原物品 `Player.ItemCheck()` 代打；首包来源、服务端配额、旁观端只读同步 | 召唤体本身 `CanDamage()=>false`；成长不加伤害倍率，不改逐剑伤害 | `LivingArmamentFamily.cs`、`LivingArmamentProgression.cs`、`LivingArmamentTargeting.cs`、`LivingArmamentTraffic.cs`、`LivingArmamentPlayer.cs`、`LivingWeaponProxy.cs`、`LivingProxyOwnerState.cs`、`LivingChannelProjectile.cs` |
 | M13 | 族标签 / 特性图鉴 | `WeaponFamilyTags.Of` 是"武器属哪些族"的**唯一展示出口**；`SoulTraits.All` 生成图鉴条目 | 不参与战斗判定；`Active` 多为手写复算，与战斗侧是两份代码 | `WeaponFamilyTags.cs`、`SoulTraits.cs` |
 | M14 | 环境属性 | 21 环境（与族**正交**）、武器静态绑定、收集位图、常驻名额、21 条机制 | 只"收集"不给机制；机制要求祝福/领域/自然三级判定通过 | `EnvironmentAttributes.cs`、`EnvironmentRules.cs`、`EnvironmentPlayer.cs` |
 | M15 | UI 层 | 全屏魂域：配阵/图鉴/成长/环境/旧物；点击隔离；预览克隆 | 不写战斗数值；`DomainMode` 恒 true，浮窗路径为休眠代码 | `SoulUI.cs` + 17 个 `SoulUI*.cs`、`SoulArmoryLayout.cs`、`SoulInput.cs` |
@@ -243,7 +243,7 @@ flowchart TD
 
 ## 多剑创建流量
 
-`SoulSource.ReceiveExtraAI`在服务器首次收到网络新实体来源后调用`SoulProjectileTraffic`。只识别实体主剑、手掷飞刃和百炼，核对当前手持魂、真实有效主槽与主攻序号、类型、阶位和伤害上界，按(魂,槽,来源武器,主攻/百炼)独立配额计量。每类每源突发6、每秒24；核验及配额通过才退回该实体一次原版创建计数。本地创建不退、更新不重退、非法来源与其他弹幕不退；不更改服务器阈值。
+`SoulSource.ReceiveExtraAI`在服务器首次收到网络新实体来源后调用`SoulProjectileTraffic`。主剑、飞刃、矿石弹体和剑灵共用统一入口。`LivingArmamentSpawn`与`SoulSource.OnSpawn`在首包写入魂、真实槽、武器类型和主攻序号，代理执行期间生成的原版子弹也绑定相同来源。服务端核对当前手持魂、真实有效主槽与主攻序号、武器类型和伤害上界，主剑/飞刃/矿石沿用原配额，剑灵按(魂,槽,武器,主攻)使用每源突发24、每秒48的有界配额。核验及配额通过才退回该实体一次原版创建计数。本地创建不退、更新不重退、伪造/错槽/错武器/异常伤害/未登记弹体和超额流量不退；不更改服务器阈值。
 
 ## 旅程展示的单一来源
 
@@ -262,3 +262,5 @@ flowchart TD
 142飞刃合同：FlyingBladeCombat分别记录成功命中次数与首击收益；Shot在所有端记录正伤害并按个人断锋阶段限次。SoulSwingPlayer先退旧同魂再Launch；Retired停伤且8帧淡出，只有真正回到玩家才CompleteReturn。FlyingBladeFlight管理选点/600基础或远点扩展、尺寸和寿命，SoulPrimarySpawn在首包前携快照；Hitbox通过Colliding消费Scale，逻辑宽16不因网络top-left发生偏移。Hand只把森林乘到主攻D，SpecialDamage仍原始值。IsRetired在本机合法上下文与五类服务端上报拒绝取消来源。
 
 142命中上报的时钟边界：FlyingBladeHitRelay承接旧action13固定帧与新action15固定帧，旧帧使用旧到包门；新帧标记/序号/ownerTick由FlyingBladeCombat单刃固定协议、全刃单调与累计寿命差、逐段8帧计数门、逐根8帧印记资格处理。FlyingBladeMarkLedger只对已核对的新序号略过重复到包节流，30帧爆发冷却/续期仍按服务端时钟。该协议是来源/预算核对，不接管原版玩家伤害网络。Retire跨玩家更新到弹幕更新的同步请求由Shot.pendingRetireSync在AI内提交一次。
+
+143连接生命周期：FlyingBladeHand.OnEnterWorld和PlayerDisconnect只调用FlyingBladeLifecycle，不进世界自动发射，不复制退休或印记规则。断线对自有FlyingBladeShot沿用Retire停伤并请求同步；FlyingBladeMarkLedger.RemovePlayer按玩家键删除，FlyingBladeMarks.RemovePlayer重算显示，其他玩家账本与SoulItem持久数据不变。FlyingLifecycleMultiplayerCheck负责真实三进程阶段编排和报告，不用隔离断言冒充连接证据。

@@ -11,7 +11,7 @@ public readonly record struct SoulTrait(string Key,string Title,string Descripti
 public static class SoulTraits
 {
     public static string CategoryName(TraitCategory category) => category switch {
-        TraitCategory.Wood=>"木质族",TraitCategory.Ore=>"矿石族",TraitCategory.Sword=>"剑术",TraitCategory.Heaven=>"神圣天堂",TraitCategory.Living=>"剑灵（暂名）",TraitCategory.Flying=>"飞刃族",_=>"成长" };
+        TraitCategory.Wood=>"木质族",TraitCategory.Ore=>"矿石族",TraitCategory.Sword=>"剑术",TraitCategory.Heaven=>"神圣天堂",TraitCategory.Living=>"剑灵",TraitCategory.Flying=>"飞刃族",_=>"成长" };
     public static IEnumerable<SoulTrait> Active(SoulItem soul) => All(soul).Where(t=>t.Active);
     public static IReadOnlyList<SoulTrait> All(SoulItem soul)
     {
@@ -86,8 +86,13 @@ public static class SoulTraits
         int heavenCount=HolyHeavenFamily.Count(soul);
         Add("heaven-star","神圣天堂 · 落星",$"有效寄宿 {heavenCount} 种神圣或星辰武器。主剑命中后召唤落星，基础伤害1000；撞击时对120像素内其他敌人造成同等基础伤害，同一剑魂间隔5秒。落星受方块阻挡。",
             "成员：珍珠木剑、星怒、神圣剑、真神圣剑、星光、狂星之怒、日耀喷发剑、破晓之光。至少一把处于有效普通或支援槽，且有有效主攻剑；珍珠木剑同时保留木质族身份。",TraitCategory.Heaven,HolyHeavenFamily.Enabled(soul));
-        Add("living-armament","剑灵 · 唤兵（暂名）",$"有效族成员 {LivingArmamentFamily.Count(soul)} 种。持有剑魂时召唤有效出战武器，自动追击敌人并使用对应武器攻击；保留现有飞剑及其他种族效果。",
-            "暂定成员：附魔剑、飞刀、波涌之刃、无头骑士剑。至少一把在有效主槽或支援槽，且有有效出战主剑。",TraitCategory.Living,LivingArmamentFamily.Enabled(soul));
+        var living=LivingArmamentProgression.For(soul);
+        Add("living-armament","剑灵 · 唤兵",$"有效族成员 {living.Count}/8 种。每个有效主攻槽召唤对应剑灵，自动索敌并使用原物品和前缀攻击；保留现有飞剑、逐剑伤害及其他种族效果。",
+            "正式成员：附魔剑、养蜂人、飞刀、种子弯刀、无头骑士剑、波涌之刃、泰拉刃、彩虹猫之刃。至少一把在有效主槽或支援槽，且有有效出战主剑。",TraitCategory.Living,living.Tier>=1&&LivingArmamentFamily.Enabled(soul));
+        Add("living-range","剑灵 · 远猎",LivingArmamentProgression.StageDescription(2),"有效剑灵成员达到 2 种。",TraitCategory.Living,living.Count>=2);
+        Add("living-haste","剑灵 · 迅击",LivingArmamentProgression.StageDescription(4),"有效剑灵成员达到 4 种。",TraitCategory.Living,living.Count>=4);
+        Add("living-spread","剑灵 · 分灵",LivingArmamentProgression.StageDescription(6),"有效剑灵成员达到 6 种。",TraitCategory.Living,living.Count>=6);
+        Add("living-formation","剑灵 · 灵阵",LivingArmamentProgression.StageDescription(8),"有效剑灵成员达到 8 种。",TraitCategory.Living,living.Count>=8);
         // 飞刃族按族内有效武器数量分阶（1/2/4/6/8/10），激活只看数量，不绑定特定武器。
         Add("flying-seed","飞刃族 · 启程","族内有效武器达到 1 把即激活掷刃攻击。",
             "寄宿任意一把飞刃族武器（主槽；支援槽需木质或矿石族已开启才可用）。",TraitCategory.Flying,FlyingBladeFamily.Activated(soul));
@@ -117,7 +122,6 @@ public static class SoulTraits
             (ItemID.Seedler,"种子弹","飞行途中释放种子弹，取来源主剑D的50%。"),
             (ItemID.TheHorsemansBlade,"南瓜追击","飞行途中释放追踪南瓜，取来源主剑D的50%。"),
             (ItemID.InfluxWaver,"波涌剑气","飞行途中释放来源武器剑气，取来源主剑D的50%。"),
-            (ItemID.TerraBlade,"泰拉剑气","飞行途中释放泰拉剑气，取来源主剑D的50%。"),
             (ItemID.StarWrath,"狂星坠落","飞行途中释放3颗落星，每颗取来源主剑D的40%。"),
             (ItemID.Meowmere,"彩虹猫","飞行途中释放彩虹猫弹幕，取来源主剑D的50%。")};
         foreach(var(type,name,description) in specials)
@@ -128,11 +132,17 @@ public static class SoulTraits
                 "对应天顶材料剑处于有效主槽或支援槽；支援触发独立45帧冷却，使用实际主攻来源伤害。",TraitCategory.Sword,
                 hasMain&&equipped.Any(i=>i.type==type));
         }
-        foreach(var rule in EarlySwordRules.All)
+        foreach(var rule in EarlySwordRules.WeaponRules)
             Add("early-sword-"+rule.Type,rule.Name,rule.Description,"有效寄宿且有出战主剑；残缺刃不触发本能力。",TraitCategory.Sword,
                 hasMain&&equipped.Any(i=>i.type==rule.Type));
+        foreach(var rule in PhaseSwordRules.All)
+            Add("phase-sword-"+rule.Type,rule.Name,rule.Description,"同档七色共享冷却；需有效主槽或支援与真实主攻首击。",TraitCategory.Sword,
+                hasMain&&equipped.Any(i=>PhaseSwordRules.TryGet(i.type,out var phase)&&phase.Rule.Kind==rule.Kind));
         foreach(var rule in CavernSwordRules.All)
             Add("cavern-sword-"+rule.Type,rule.Name,rule.Description,"有效主槽或支援；由真实首击触发。",TraitCategory.Sword,
+                hasMain&&equipped.Any(i=>i.type==rule.Type));
+        foreach(var rule in MainlineSwordRules.All)
+            Add("mainline-sword-"+rule.Type,rule.Name,rule.FullDescription,"有效主槽或支援且有出战主剑；残缺刃不触发。",TraitCategory.Sword,
                 hasMain&&equipped.Any(i=>i.type==rule.Type));
         Add("attachment","祝福 · 附着","残魂可以稳定依附武器；第一普通剑位永久可用。",
             "白天地表使用凝胶信物，与友善史莱姆王对话接受祝福。",TraitCategory.Growth,soul.Attached);

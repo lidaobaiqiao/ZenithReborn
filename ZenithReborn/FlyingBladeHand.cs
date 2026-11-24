@@ -18,6 +18,13 @@ public class FlyingBladeHand : ModPlayer
     public Vector2 AimOverride=Vector2.Zero; // 夹具注入的瞄准点；生产路径为零向量，读真实鼠标世界坐标
     private string chargedSoulId;
 
+    public void ResetConnectionState()
+    {
+        Loaded=0;NextStack=0;chargedSoulId=null;AimOverride=Vector2.Zero;
+    }
+    public override void OnEnterWorld()=>FlyingBladeLifecycle.EnterWorld(Player);
+    public override void PlayerDisconnect()=>FlyingBladeLifecycle.Disconnect(Player);
+
     public override void PostUpdate()
     {
         if(!Player.active||Player.dead||Player.HeldItem.ModItem is not SoulItem soul || !soul.Attached || !FlyingBladeFamily.Enabled(soul))

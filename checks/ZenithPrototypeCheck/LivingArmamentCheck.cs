@@ -58,7 +58,7 @@ internal static class LivingArmamentCheck
         check(knife.active&&knife.ai[0]<=0&&ReferenceEquals(Main.player[0],owner),"飞刀继续由代理持有并恢复真实玩家");
         check(Main.mouseX==beforeX&&Main.mouseY==beforeY&&ReferenceEquals(owner.HeldItem,original)&&owner.position==originalPos,
             "代理结束后保留真实玩家物品、位置与鼠标");
-        soul.Hosts[0].TurnToAir();soul.Hosts[5].TurnToAir();
+        soul.Hosts[0].TurnToAir();soul.Hosts[1].TurnToAir();soul.Hosts[5].TurnToAir();
         foreach(var p in summons)if(p.active)p.ModProjectile.AI();
         check(!LivingArmamentFamily.Enabled(soul)&&summons.All(p=>!p.active),"失去激活成员时召唤体退出");
         knife.AI();check(knife.ai[0]>0&&ReferenceEquals(Main.player[0],owner),"召唤体消失后飞刀退出代理操控并恢复真实玩家");

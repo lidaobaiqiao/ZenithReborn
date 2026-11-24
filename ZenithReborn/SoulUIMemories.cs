@@ -49,6 +49,13 @@ public partial class SoulUI
     {
         int unlocked=soul.Attached?soul.Capacity:0;
         if(soul.Attached)y=DrawJourneyObjective(soul,x,y,w);
+        if(soul.Attached&&soul.Awakened)
+        {
+            if(InfoAction(new(x,y,w,36),"进入魂域试炼 · 生存",Champagne,glyph:SoulGlyph.Blade))SelectPage(SoulUIPages.SurvivalTrial);
+            if(InfoAction(new(x,y+44,w,36),"进入魂域试炼 · 连战",Champagne,glyph:SoulGlyph.Blade))SelectPage(SoulUIPages.GauntletTrial);
+            if(InfoAction(new(x,y+88,w,36),"进入魂域试炼 · 精确御剑",Champagne,glyph:SoulGlyph.Blade))SelectPage(SoulUIPages.PrecisionTrial);
+            y+=140;
+        }
         var king=AttachmentStory.FindKing(Main.LocalPlayer,soul.SoulId);
         if(king!=null)
         {

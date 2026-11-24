@@ -254,7 +254,9 @@ public class WoodCombat : GlobalNPC
             if (state.Player < 0 || state.Player >= Main.maxPlayers || !Main.player[state.Player].active) { Contributions.Remove(pair.Key); continue; }
             if (npc.buffImmune[BuffID.Poisoned]) { state.Time[3] = 0; state.Transfers.RemoveAll(t => t.Family == BuffID.Poisoned); }
             if (npc.buffImmune[BuffID.OnFire]) { state.Time[6] = 0; state.Transfers.RemoveAll(t => t.Family == BuffID.OnFire); }
-            dps += state.Rate;
+            float rate = state.Rate;
+            dps += rate;
+            if (rate > 0 && Eligible(npc)) EnvironmentDotDiscovery.Capture(npc, state.Player, state.Soul);
             int boss = SoulCurses.BossSeal(npc.type);
             if (state.Rate > 0 && boss != 0 && Eligible(npc) && Main.netMode != NetmodeID.MultiplayerClient)
             {

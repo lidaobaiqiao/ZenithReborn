@@ -14,8 +14,6 @@ public static class CavernSwordRules
         (ItemID.BloodButcherer,"血嗅回切","首次主命中半血以下敌人，10帧后向原主体补一次短距追斩；自身45%D、间隔1秒，支援25%D、间隔2秒。D取发射主剑快照；原目标死亡、换魂或离开落点160像素即取消，不转火，不新增直接治疗。")];
     public static bool Provides(SoulItem soul,int hostType,int providerType,out bool support)
     {
-        support=false;if(soul==null)return false;
-        if(hostType==providerType&&soul.TraitEnabled(hostType))return true;
-        support=soul.TraitSupports.Any(i=>i.type==providerType);return support;
+        return SoulWeaponProvider.Provides(soul,hostType,providerType,out support);
     }
 }

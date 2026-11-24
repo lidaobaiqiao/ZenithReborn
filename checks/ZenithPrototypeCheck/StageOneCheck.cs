@@ -59,7 +59,7 @@ internal static class StageOneCheck
     }
 }
 
-// Explicitly opt-in fixture commands, never installed into the user's mod list.
+// 仅显式启用的隔离夹具命令，绝不安装进玩家正式模组列表。
 public class StageFixture : ModCommand
 {
     public override string Command=>"zstage";
@@ -73,7 +73,8 @@ public class StageFixture : ModCommand
         if(args.FirstOrDefault()=="init")
         {
             int[] items=[ModContent.ItemType<SoulItem>(),ItemID.CopperShortsword,ItemID.IronBroadsword,
-                ItemID.IceBlade,ItemID.EnchantedSword,ItemID.Terragrim,ItemID.BladeofGrass,ItemID.BoneSword];
+                ItemID.IceBlade,ItemID.EnchantedSword,ItemID.Terragrim,ItemID.BladeofGrass,ItemID.BoneSword,
+                ModContent.ItemType<GuardianGel>()];
             for(int i=0;i<items.Length;i++) p.inventory[i]=new Item(items[i]);
             Main.dayTime=true;Main.time=12000;
             NPC.NewNPC(p.GetSource_Misc("StageFixture"),(int)p.Center.X+200,(int)p.Bottom.Y,NPCID.BlueSlime);
@@ -131,7 +132,8 @@ public class StageFixtureWorld : ModSystem
         if(!File.Exists(marker))
         {
             int[] items=[ModContent.ItemType<SoulItem>(),ItemID.CopperShortsword,ItemID.IronBroadsword,
-                ItemID.IceBlade,ItemID.EnchantedSword,ItemID.Terragrim,ItemID.BladeofGrass,ItemID.BoneSword];
+                ItemID.IceBlade,ItemID.EnchantedSword,ItemID.Terragrim,ItemID.BladeofGrass,ItemID.BoneSword,
+                ModContent.ItemType<GuardianGel>()];
             for(int i=0;i<items.Length;i++)p.inventory[i]=new Item(items[i]);
             p.selectedItem=0;
             File.WriteAllText(marker,"Isolated fixture initialized once; do not reset inventory on re-entry.");

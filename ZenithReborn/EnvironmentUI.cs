@@ -44,11 +44,24 @@ public partial class SoulUI
         InfoScrollMark(panes.List,environmentGridScroll,atlasHeight,accent);
         var chosen=EnvironmentAttributes.Get((E)Math.Clamp(environmentFocus,1,21));
         bool collected=EnvironmentRules.Has(soul.EnvironmentCollection,chosen.Id),blessed=EnvironmentRules.Has(soul.EnvironmentBlessings,chosen.Id),active=soul.DomainEnvironment==chosen.Id;
-        var ep=Main.LocalPlayer.GetModPlayer<EnvironmentPlayer>();Color color=EnvironmentRules.Color(chosen.Id);
-        float strength=collected?EnvironmentRules.Shared(soul.EnvironmentCollection)*EnvironmentRules.Forest(soul.EnvironmentCollection)*
-            (active?1.5f:1)*EnvironmentRules.Adaptation(chosen.Id,soul.DomainEnvironment==E.None?ep.NaturalMask:EnvironmentRules.Bit(soul.DomainEnvironment)):0;
-        string state=!collected?"尚未收集 · 基础值预览":active?"主动领域 · 对应效果强化50%":blessed?"祝福常驻":
-            EnvironmentRules.Has(ep.NaturalMask,chosen.Id)&&soul.DomainEnvironment==E.None?"自然机制运行中":"属性生效 · 机制休眠";
+        int natural=Main.LocalPlayer.GetModPlayer<EnvironmentPlayer>().NaturalMask;
+        Color color=EnvironmentRules.Color(chosen.Id);
+        var strength=EnvironmentRules.Strength(soul,chosen.Id,natural);
+        var source=EnvironmentRules.MechanismSource(soul,chosen.Id,natural);
+        string state = source switch
+        {
+            EnvironmentMechanismSource.Natural => "自然环境 · 机制生效",
+            EnvironmentMechanismSource.Domain => "主动领域 · 机制生效",
+            EnvironmentMechanismSource.Resident => "祝福常驻 · 机制生效",
+            _ => collected ? "属性生效 · 机制休眠" : "尚未收集 · 基础值预览"
+        };
+        string place = EnvironmentDiscovery.NewNames(0,natural);
+        string terrain = "所在环境　" + (place.Length == 0 ? "无对应环境" : place);
+        if (soul.DomainEnvironment != E.None)
+            terrain += "　·　主动领域　" + EnvironmentAttributes.Get(soul.DomainEnvironment).Name;
+        string factors = $"共同 ×{strength.Shared:0.##}　森林 ×{strength.Forest:0.##}　领域 ×{strength.Domain:0.##}";
+        string weakening = strength.WeakeningTerrain == 0 ? "" :
+            $"适应性 ×{strength.Adaptation:0.##}（{EnvironmentDiscovery.NewNames(0,strength.WeakeningTerrain)}削弱）";
         InfoSurface(panes.Detail,color);
         bool paired=panes.Detail.Width>=420;int actionRows=paired?2:4;
         int actionHeight=Math.Min(34,Math.Max(22,(panes.Detail.Height-36)/Math.Max(3,actionRows+1)));
@@ -64,9 +77,16 @@ public partial class SoulUI
                 Text(chosen.Name,new(viewport.X+45,top+2),InfoWhite*DetailReveal,1.1f);
                 InfoBadge(state,new(viewport.X+3,top+47),color);
             }
-            int bottom=InfoLines(EnvironmentRules.StatsText(chosen.Id,collected?strength:1)+(collected?$" 〔{strength:0.##}倍〕":""),viewport.X+3,top+83,viewport.Width-6,Ink*DetailReveal,.8f,draw:render)+26;
+            int bottom=InfoLines(terrain,viewport.X+3,top+74,viewport.Width-6,InfoQuiet*DetailReveal,.76f,draw:render)+4;
+            bottom=InfoLines(EnvironmentRules.StatsText(chosen.Id,collected?strength.Total:1)+(collected?$" 〔{strength.Total:0.##}倍〕":""),viewport.X+3,bottom,viewport.Width-6,Ink*DetailReveal,.8f,draw:render)+4;
+            if(weakening.Length>0)
+                bottom=InfoLines(weakening,viewport.X+3,bottom,viewport.Width-6,new Color(234,174,121)*DetailReveal,.76f,draw:render);
+            if(collected)
+                bottom=InfoLines(factors,viewport.X+3,bottom,viewport.Width-6,InfoQuiet*DetailReveal,.72f,draw:render);
+            bottom+=18;
             if(render)Text(EnvironmentRules.MechanismNames[(int)chosen.Id],new(viewport.X+3,bottom),color,.9f);
             bottom=InfoLines(EnvironmentRules.Descriptions[(int)chosen.Id],viewport.X+3,bottom+35,viewport.Width-6,InfoQuiet*DetailReveal,.78f,draw:render)+22;
+            bottom=InfoLines("自然发现："+EnvironmentDiscovery.Hint(chosen.Id),viewport.X+3,bottom+8,viewport.Width-6,InfoQuiet*DetailReveal,.76f,draw:render)+14;
             if(environmentHelp)bottom=InfoLines(EnvironmentGuide(soul),viewport.X+3,bottom+14,viewport.Width-6,InfoQuiet,.74f,draw:render)+20;
             contentHeight=bottom-top;
         }
@@ -88,7 +108,7 @@ public partial class SoulUI
         return b.Bottom;
     }
     private static string EnvironmentGuide(SoulItem soul)=>
-        "有效寄宿登记武器环境，或用剑魂在自然环境中击败敌人，收集当地力量；取下武器不会丢失收藏。\n手持已附着剑魂时生效。收集4/8/12/16/20种环境，各增加一个常驻名额。\n"+
+        "有效寄宿登记武器环境，或手持剑魂在自然环境用剑魂攻击击败有效敌人；死亡时仍有效的本魂持续伤害也算参与，可收集当地力量；取下武器不会丢失收藏。\n手持已附着剑魂时生效。收集4/8/12/16/20种环境，各增加一个常驻名额。\n"+
         (EnvironmentRules.Has(soul.EnvironmentCollection,E.Forest)?"森林已收集：全环境+15%，没有虚弱环境。":"收集森林后，全环境+15%，没有虚弱环境。")+
-        "\n领域半径60格，随玩家移动，没有使用冷却或限时。";
+        "\n领域随玩家移动，半径60格。范围内按领域判断机制，范围外按自然环境判断；属性强度按当前领域计算，常驻机制可在任处触发。";
 }

@@ -1,6 +1,6 @@
 # 天顶复苏 · 诅咒残魂 — 代码地图
 
-> 基线版本：`ZenithReborn/build.txt` → `version = 0.3.142`（`displayName = 天顶复苏 · 诅咒残魂`）
+> 基线版本：`ZenithReborn/build.txt` → `version = 0.3.177`（`displayName = 天顶复苏 · 诅咒残魂`）；正式安装为 0.3.145，完整发布验收继续。
 > 本文所有 `文件:行号` 均已对照当前工作区源码抽查核验；与既有调查稿不一致处以源码为准（差异清单见文末）。
 > 描述的是 2026-11-04 清理提交 `e59f29bd` 之后的磁盘内容；此后每次提交都会由 pre-commit 钩子核对索引新鲜度、行号越界、版本号与源码计数，**但模块职责的描述准确度仍需改代码的人在同一提交里更新**。
 
@@ -13,12 +13,12 @@
 | 项 | 内容 | 证据 |
 |---|---|---|
 | 目标框架 | `net8.0`，`LangVersion 12`，`BuildMod=false` | `ZenithReborn/ZenithReborn.csproj` |
-| tML 版本 | 1.4.4（`tMLMod.targets`），引用 `Luminance` 做 primitive 渲染 | 同上 |
-| 代码规模 | `ZenithReborn/*.cs` = **166** 个，平铺在根目录（无子命名空间分层） | `ls ZenithReborn/*.cs \| wc -l` |
+| tML 版本 | Terraria 1.4.4，现验证 tModLoader 2026.9.3.1，生产无额外模组依赖 | `tMLMod.targets`、`ZenithReborn/build.txt` |
+| 代码规模 | `ZenithReborn/*.cs` = **239** 个，平铺在根目录（无子命名空间分层） | `ls ZenithReborn/*.cs \| wc -l` |
 | 着色器 | 3 个 `.fx`（`ZRSwordFlow` / `ZRGlassScreen` / `ZRMaterialSurface`）+ 3 个同名 `.fxc` 对照产物 | `ZenithReborn/Assets/Effects/` |
 | 资产 | 52 张 PNG（矿石剑身图集 21 / 材质贴图 12 / Boss 立绘 19）+ `SwordSpark.png` + `ZoneMask.zrdata` | 见 §15 |
-| 本地化 | `zh-Hans.hjson` / `en-US.hjson`，各 136 行，仅覆盖 `Items/Buffs/NPCs/Projectiles/Keybinds` | `ZenithReborn/Localization/` |
-| 验证体系 | 独立附属模组 `checks/ZenithPrototypeCheck`（129 个 `.cs`）+ `checks/*.py` 63 个 + `checks/*.ps1` 42 个 | §17 |
+| 本地化 | `zh-Hans.hjson` / `en-US.hjson`，各 141 行，仅覆盖 `Items/Buffs/NPCs/Projectiles/Keybinds` | `ZenithReborn/Localization/` |
+| 验证体系 | 隔离夹具 `checks/ZenithPrototypeCheck`（162 个 `.cs`）、旧档探针 `checks/ZenithSaveRoundTrip`、`checks/*.py` 69 个、`checks/*.ps1` 45 个 | §17 |
 | 打包排除 | `docs` / `checks` / `VfxLibrary` / `tools` 四目录不进成品包 | `checks/package_install.py:70` |
 
 ### 验证等级约定（全文通用）
@@ -30,7 +30,7 @@
 | **夹具** | 服务端夹具断言覆盖（`-server` 无窗口，**不含 GPU/实机画面**） |
 | **实机** | 图形客户端人工确认；`install-result.json` 中 `graphics_*_tested` 目前仍为 `false` |
 
-**结论**：各版证据按包哈希独立绑定：135已通过混编飞刃真实双客户端，136当前候选验证见版本记录。固定输入GPU、隔离世界真实多人、自然游玩与全模组多人是不同范围。
+**结论**：各版证据按包哈希独立绑定：142正式版已有五场景真实三端合同，143源码的F02飞刃与L01/L02剑灵均已完成各自真实迟加入、活动中断线和同角色重连验收，144源码的O02/G01完成735用例构筑矩阵、真实ItemCheck单调攻速与10757项全量回归，但143/144均未正式发布。固定输入GPU、固定90帧矩阵、特殊槽出生、隔离世界真实多人、自然游玩与全模组多人是不同范围。
 
 ---
 
@@ -38,13 +38,14 @@
 
 | 路径 | 规模 | 职责 | 是否进成品包 |
 |---|---|---|---|
-| `ZenithReborn/` | 166 `.cs` + Assets + Localization | 主模组全部运行时代码；文件平铺，靠文件名前缀表达归属（`Soul*`=剑魂核心/UI，`Wood*`/`Ore*`/`FlyingBlade*`/`HolyHeaven*`/`Living*`/`Environment*`=各族，`Vfx*`/`Sword*`=渲染） | 是 |
+| `ZenithReborn/` | 239 `.cs` + Assets + Localization | 主模组全部运行时代码；文件平铺，靠文件名前缀表达归属（`Soul*`=剑魂核心/UI，`Wood*`/`Ore*`/`FlyingBlade*`/`HolyHeaven*`/`Living*`/`Environment*`=各族，`Vfx*`/`Sword*`=渲染） | 是 |
 | `ZenithReborn/Assets/Effects/` | 3 `.fx` + 3 `.fxc` + 4 `.fxh` + `build-manifest.json` | 着色器与编译对照。4 个 `.fxh` 是**双重孤儿**（无 `#include`，且被 `buildIgnore` 排除） | 是（`.fxh` 被排除） |
 | `ZenithReborn/Assets/Vfx/` | `SwordBody/*.png` 21 张、`Materials/SwordFlow/*` 13 个 | 运行时贴图源（`ModContent.Request` 直接读） | 是 |
 | `ZenithReborn/Assets/UI/BossPortraits/` | 19 张 PNG + `sources.json` | Boss 动态头像图集 | 是 |
-| `checks/ZenithPrototypeCheck/` | 129 `.cs` + `Assets/` + `Localization/` | 独立验收模组，`modReferences = ZenithReborn`，用 **HintPath 引 Release DLL** | 否 |
-| `checks/*.py` / `checks/*.ps1` | 63 / 42 | 构建期代码生成（`emit_*`）、资产校验、GPU 采集启动、打包安装 | 否 |
-| `docs/` | 88 顶层 `.md` + `docs/archive/` 126 `.md` | 版本记录 / 设计定稿 / 参考表 / 索引 | 否 |
+| `checks/ZenithPrototypeCheck/` | 162 `.cs` + `Assets/` + `Localization/` | 独立验收模组，`modReferences = ZenithReborn`，用 **HintPath 引 Release DLL** | 否 |
+| `checks/ZenithSaveRoundTrip/` | 1 `.cs` + `build.txt` | 单独按正式归档编译的旧档探针，通过原生角色与世界读写核对升级、回退与备份恢复 | 否 |
+| `checks/*.py` / `checks/*.ps1` | 69 / 45 | 构建期代码生成（`emit_*`）、资产校验、GPU 采集启动、打包安装 | 否 |
+| `docs/` | 126 顶层 `.md` + `docs/archive/` 126 `.md` | 版本记录 / 设计定稿 / 参考表 / 索引 | 否 |
 | `tools/` | 222 文件 | 制作端：`ZenithMaterialLab`（独立模组）、`ilspy`、`decomp`、`xnbcli` 源码与二进制 | 部分（`tools` 目录被排除，但 `ZenithMaterialLab` 源码入库） |
 | `VfxLibrary/` | 11756 文件 | 制作端素材库 + 原版特效浏览器。`library.json` 自报 `runtimeIntegrated: false` | 否 |
 | `artifacts/` | 约 16 GB | 构建产物、备份、安装记录、调查产物。**整目录被 `.gitignore` 忽略** | 否 |
@@ -92,6 +93,8 @@
 1. 解锁链：`SoulCore.UseItem` → `SoulProgress.AcceptCore` → `Cores |= 1<<i` → `Capacity` → `Active` → 出剑把数。
 2. 支援链：`SupportCapacity` → `SoulSupport.Capacity` 循环 `SetItems` → `WoodTypes.Mask`/`OreFamily.Mask` → 命中门槛 → 回写格数（2–3 轮收敛）。
 3. 换装链：UI 点击 → `TrySwapHost` → 容量/封印/`CanHost` 校验 → 同种去重 → `RefreshStats`。
+
+**构筑矩阵归属**：`BuildCompositionCheck.cs` 用真实 `TrySwapHost` 与 `EmitBlade` 覆盖 105 种物品的六个主攻槽及共用支援，核对原物品引用、前缀、槽号、主攻序号和独立伤害；圣林同种拒绝与组合存取/网络/重铸/HERO 分开验证。
 
 **常见问题定位入口**
 - "槽位点不动/提示未解锁"：`TrySwapHost`（`:95`）的 `unlocked` 分支 + `SoulProgress.SlotHint`（`SlotProgression.cs:59`）。
@@ -152,7 +155,7 @@
 
 **职责**：把"挥一次剑魂"翻译成"按诅咒上限轮流发射若干把飞剑"，由 `SoulBlade` 负责弹幕运动学、剑影历史、命中单元判定、伤害乘区整合、特技释放与绘制数据源。
 
-**核心文件**：`SoulBlade.cs`、`SoulSource.cs`、`SoulPrimarySpawn.cs`、`SoulPrimaryCombat.cs`（521）、`SoulSwingPlayer.cs`（70）、`WeaponFamilies.cs`、`SoulCombat.cs`
+**核心文件**：`SoulBlade.cs`、`SoulSource.cs`、`SoulPrimarySpawn.cs`、`SoulPrimaryCombat.cs`（521）、`SoulSwingPlayer.cs`（70）、`WeaponFamilies.cs`、`SoulCombat.cs`、`SoulCadence.cs`
 
 | 入口 | 位置 | 说明 |
 |---|---|---|
@@ -171,6 +174,7 @@
 | `SoulWeaponSpecial.Release` | `SoulWeaponSpecial.cs:12` | 十材料与支援共用，原生阶段24、飞刃缓入结束单次调用 |
 | `DrawRibbonShader` | `SoulBlade.cs:290` | 带面顶点入口 |
 | `PreDraw` | `SoulBlade.cs:317` | 三残影 → 剑体 → 剑尖星芒 |
+| `SoulCadence.Multiplier` | `SoulCadence.cs` | 个人机械铭刻使基础攻速由0.65单调恢复至1.00；三组齐后Flow最高1.20，未齐不倒扣；森林与迅捷支援乘区保持独立。 |
 | `SoulSwingPlayer.Begin` | `SoulSwingPlayer.cs:16` | 选主攻、`budget=min(hosts, Blades(soul))`、归鞘打断、飞刃互斥 |
 | `budget` 计算 | `SoulSwingPlayer.cs:35` | 飞刃 `Launch` 成功则置 0 |
 | `Valid` | `SoulSwingPlayer.cs:39` | 每帧校验武器未换/魂域未开 |
@@ -227,7 +231,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | `CrossSummonDrops` | `CrossSummon.cs:56` | 只由本世界原生邪恶 Boss 掉对侧召唤物 |
 | `LunarSummonRecovery.TryRepair` | `LunarSummonRecovery.cs:72` | 四柱已尽但无倒计时则补 60 秒 |
 | `UpdateRecovery` | `LunarSummonRecovery.cs:81` | 三个早退分支 |
-| `RequestRepair` / `Status` | `LunarSummonRecovery.cs:135` / `:143` | `/zmoon repair` |
+| `RequestRepair` / `Status` | `LunarSummonRecovery.cs:136` / `:143` | `/zmoon repair` |
 
 **关键数据流**：命中 → `ModifyHitByProjectile` →（客户端）packet 8 → `HandlePacket` → `ReceiveCredit` → `Hits[seal].Add` → `OnKill` → 写掩码 → `SyncEquipment`。
 
@@ -354,13 +358,17 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 
 **职责**：31 把"纯挥砍无弹幕"剑；装族内剑后按 0.3 秒/把在手蓄能，挥臂时一次性掷出全部（5° 扇面），并**取代**本次本体飞剑。三阶段：直飞 → 命中/达到出生行程后自旋（族基础600，受共享Reach与远点扩展） → 收回。
 
-**核心文件**：`FlyingBladeFamily.cs`、`FlyingBladeHand.cs`、`FlyingBladeShot.cs`、`FlyingBladeVisuals.cs`、`FlyingBladeImpactState.cs`、`FlyingBladeMarkLedger.cs`、`FlyingBladeMarks.cs`、`FlyingBladeMarkBurst.cs`、`FlyingBladeFlight.cs`、`FlyingBladeHitRelay.cs`
+**核心文件**：`FlyingBladeFamily.cs`、`FlyingBladeHand.cs`、`FlyingBladeLifecycle.cs`、`FlyingBladeShot.cs`、`FlyingBladeVisuals.cs`、`FlyingBladeImpactState.cs`、`FlyingBladeImpactEffects.cs`、`FlyingBladeMarkLedger.cs`、`FlyingBladeMarks.cs`、`FlyingBladeMarkBurst.cs`、`FlyingBladeFlight.cs`、`FlyingBladeHitRelay.cs`
 
 **混编入口**：`FlyingBladeCombat` 以每根敌人首击进入 `SoulPrimaryCombat`；旋转与返回帧伤仍可积印，但不重复主攻收益。矿石资格整把一次，环境首击由共享来源控制。
 
-**可靠性入口**：0.3.133 飞刃阶段与计时由拥有者 extra AI 同步；死亡或离线结束弹幕；蓄刃绑定剑魂身份并随容量收敛。剩余机制和验证见《后续开发清单》。
+**可靠性入口**：0.3.133 飞刃阶段与计时由拥有者 extra AI 同步；蓄刃绑定剑魂身份并随容量收敛。0.3.143 `FlyingBladeLifecycle` 统一本机进世界和断线清理，自有飞刃走不可逆 `Retire()`，`FlyingBladeMarks.RemovePlayer` 只清离开玩家印记；真实迟加入、断线、重连证据见《0.3.143 飞刃连接生命周期开发验收》。
 
-**视觉入口**：`FlyingBladeVisuals` 的 `PoseAngle/PoseScale` 负责甩刃与周期形变，`DrawImpulse` 画方向尾流及刃尖短弧，`DrawHalo` 画命中冲击；全部属于客户端表现，不修改弹幕阶段、速度与伤害。`FlyingBladeRenderCheck` 用 `ZENITH_FLYING_BLADE_GPU` 输出固定输入 GPU 回放，不能代替自然游玩或真实多人。
+`run_flying_multiplayer.ps1 -FullModSet` 通过 `isolated_tml_mod_set.ps1` 只读采样正式配套模组的包和配置，再由 `MultiplayerModSetCheck` 核验服务器、客户端和重连进程确实加载对应模组。每端的实际包摘要和场景结果一起纳入通过条件。完整组合采用每场独立回环端口与专服无存档退出回执。单机隔离档读取同一份工坊包路径。
+
+**视觉入口**：`FlyingBladeVisuals` 的 `PoseAngle/PoseScale` 负责甩刃、周期形变和退场姿态，`DrawImpulse` 画方向尾流及刃尖短弧。`FlyingBladeImpactEffects` 在原弹幕批次绘制 2×2 命中短闪和碎片，远端按 `FlyingBladeImpactState.Age` 接续，收尾乘现有透明度。`FlyingBladeRenderCheck` 用 `ZENITH_FLYING_BLADE_GPU` 输出固定输入回放并比对命中方向、像素格、年龄与透明度。
+
+**印记表现**：服务端按 `FlyingBladeFamily.MarkBurstRadius` 清算，并同步无伤害的 `FlyingBladeMarkBurst`。`FlyingBladeMarkEffects` 以同一半径显示五向波前和外围刻度，和普通命中共同使用 `FlyingBladePixels`。`FlyingBladeMarkRenderCheck` 比较明暗、两档范围和寿命截止，三进程实战可对账爆发中心、弹幕身份与阶位。
 
 | 入口 | 位置 | 说明 |
 |---|---|---|
@@ -379,7 +387,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 - "飞刃不出"：`Enabled` 三条件；`Loaded<=0`（刚换魂 0.3 秒窗口）；`PostUpdate` 在手持非剑魂时立刻清零。
 - "收回期打不动"：`Sigil` 未达 6 把，`Projectile.damage` 被置 0。
 
-**修改影响提醒**：飞刃由 `OnSpawn` 取得 `SoulId`，首包带阶位；命中印记交 `FlyingBladeMarks`，三秒续期/五层爆发/三十帧冷却在 `FlyingBladeMarkLedger`。服务端代玩家创建的无伤害爆发显式广播。祝福、环境与木矿首击已于135起接入共享主攻来源；142补断锋/归鞘/射程与出生尺寸，验收范围按各版记录。改 `Weapons` 会同时影响 `WeaponFamilyTags.Of`、阶位 tooltip、`EnvironmentTooltips` 的族阶位行。
+**修改影响提醒**：飞刃由 `OnSpawn` 取得 `SoulId`，首包带阶位；命中印记交 `FlyingBladeMarks`，三秒续期/五层爆发/三十帧冷却在 `FlyingBladeMarkLedger`。服务端代玩家创建的无伤害爆发显式广播。祝福、环境与木矿首击已于136起接入共享主攻来源；142补断锋/归鞘/射程与出生尺寸，验收范围按各版记录。改 `Weapons` 会同时影响 `WeaponFamilyTags.Of`、阶位 tooltip、`EnvironmentTooltips` 的族阶位行。
 
 ---
 
@@ -403,25 +411,29 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 
 ## 11. 族·剑灵
 
-**职责**：族内至少 1 把（附魔剑/飞刀/波涌之刃/无头骑士剑）+ 有有效出战主剑时，为每个有效出战主攻槽生成召唤体，寻找玩家周围 900px 内目标，由独立玩家代理使用原寄宿武器。武器贴图可见，代理玩家身体不可见；召唤体本身不造成接触伤害。候选名册与具体数值仍非用户定案。
+**职责**：八把正式成员为附魔剑、养蜂人、飞刀、种子弯刀、无头骑士剑、波涌之刃、泰拉刃、彩虹猫之刃。至少一种激活后，为每个有效出战主攻槽生成可见召唤体，由独立玩家代理使用原寄宿武器。1/2/4/6/8 种不同成员对应五档成长，提供索敌、跟随、攻速、分灵目标和阵型残影；不增加伤害倍率，不修改原物品、SoulId、存档或逐剑伤害口径。召唤体本身 `CanDamage()=>false`。
 
-**核心文件**：`LivingArmamentFamily.cs`、`LivingArmamentPlayer.cs`、`LivingArmament.cs`、`LivingWeaponProxy.cs`、`LivingProxyOwnerState.cs`、`LivingChannelProjectile.cs`。
+**核心文件**：`LivingArmamentFamily.cs`、`LivingArmamentProgression.cs`、`LivingArmamentTargeting.cs`、`LivingArmamentTraffic.cs`、`LivingArmamentPlayer.cs`、`LivingArmament.cs`、`LivingWeaponProxy.cs`、`LivingProxyOwnerState.cs`、`LivingChannelProjectile.cs`、`SoulUILivingPanel.cs`。
 
 | 入口 | 位置 | 说明 |
 |---|---|---|
-| `Members` | `LivingArmamentFamily.cs:9` | 四把暂定候选；激活后作用于有效出战武器，不限族成员。 |
+| `Members` | `LivingArmamentFamily.cs:9` | 八把正式名册；激活后作用于全部有效出战武器，养蜂人同时保留飞刃身份。 |
+| `LivingArmamentProgression.For` | `LivingArmamentProgression.cs` | 五档成长的唯一参数来源；阈值、索敌、跟随、攻速、分灵与残影集中管理。 |
+| `LivingArmamentTargeting` | `LivingArmamentTargeting.cs` | 按真实距离、NPC 序号和弹体剑位确定性排序；单目标集火，多目标按有效剑位分配。 |
+| `LivingArmamentTraffic` | `LivingArmamentTraffic.cs` | `NewProjectile` 首包绑定魂、真实槽、武器和主攻序号；服务端重判并执行每槽独立有界配额，不退回非法创建。 |
 | `LivingArmamentPlayer` | `LivingArmamentPlayer.cs:9` | 本地持有剑魂时按有效主槽补齐召唤体。 |
-| `LivingArmament` | `LivingArmament.cs:11` | 索敌、移动与武器显示；`CanDamage()=>false`。 |
+| `LivingArmament` | `LivingArmament.cs` | 索敌、成长、移动、持续网络同步与武器显示；拥有端和服务器校验真实剑魂，旁观端只保留只读表现。 |
 | `LivingWeaponProxy.Tick` | `LivingWeaponProxy.cs:30` | 复制真实玩家状态后临时设置鼠标与线程内 `Current`，调用代理 `Player.ItemCheck()`，`finally` 恢复；原版直接近战实际消费招架时再同步清除真人增益。 |
 | `LivingProxyOwnerState.Copy` | `LivingProxyOwnerState.cs:10` | 按伤害类别复制伤害/暴击/攻速/破甲/击退，以及部分原版状态和数组值；不等于所有玩家/模组状态。 |
 | `LivingProxyHealing` | `LivingProxyOwnerState.cs:52` | 仅在代理用蝙蝠棍的 `ItemCheck` 内，将该代理的 `Player.Heal` 定向转发给真实玩家。 |
 | `LivingChannelProjectile.OnSpawn` | `LivingChannelProjectile.cs:17` | 依靠实际物品来源与归属，为持按或依附玩家的弹幕绑定槽位代理；符合条件的子弹幕可沿父源继承。 |
 | `LivingChannelSystem.RunWithProxy` | `LivingChannelProjectile.cs:49` | 仅在本地代理弹幕原版 AI 调用期间替换 `Main.player[owner]` 与鼠标，`finally` 恢复。 |
 | `LivingChannelSystem.CanHitWithProxy` | `LivingChannelProjectile.cs:67` | 原版近战弹幕检查方块视线时临时读取相同代理，结束后 `finally` 恢复真人。 |
+| `SoulUILivingPanel` | `SoulUILivingPanel.cs` | 只读展示八把成员、寄宿状态、五档轨道、实际参数和下一档说明；不写剑魂。 |
 
-**验证归属**：`LivingArmamentCheck.cs` 检查基础召唤；`LivingProjectileOwnershipCheck.cs` 检查典型武器的弹幕归属；`LivingBatHealCheck.cs` 检查蝙蝠棍回血；`LivingParryCheck.cs` 检查直接近战招架；`LivingWallCollisionCheck.cs` 检查代理视线。`LivingMeleeMatrix.cs` 是逐物品攻击冒烟对照，不证明每把武器所有后续机制。上述文件存在仅说明检查入口，具体通过状态以本次测试结果为准。
+**验证归属**：`LivingArmamentCheck.cs` 检查基础召唤；`LivingProgressionCheck.cs` 检查名册、档位、图鉴、存档快照和目标分配；`LivingEquipmentCheck.cs` 检查真实装备、前缀、减益和强蜂；`LivingChildSightCheck.cs` 检查嵌套招架消费与伤害对照；`LivingRemotePresentationCheck.cs` 检查首包来源和旁观端只读表现；`SoulProjectileTrafficCheck.cs` 检查合法创建、伪造来源和洪泛反例；`LivingLifecycleMultiplayerCheck.cs` 负责真实专服双客户端的迟加入、主动退出、旧实例清理和同魂重连。`LivingMeleeMatrix.cs` 是逐物品固定 90 帧首次攻击冒烟对照，不证明每把武器所有后续帧与衍生机制。
 
-**修改影响提醒**：`LivingWeaponProxy.Tick` 自身只临时覆盖鼠标和 `Current`；`Main.player[owner]` 的临时替换属于 `LivingChannelSystem` 的 AI 和视线回调，两个窗口内其他读取同一玩家数组的逻辑也会看到代理，必须保持 `finally` 恢复。招架当前仅处理代理直接 `ItemCheck` 消费；弹幕伤害内的嵌套消费、完整第三方 `ModPlayer` 状态、客户端画面及真实多人仍需分别验证，不把通用兼容当作已完成。
+**修改影响提醒**：`LivingWeaponProxy.Tick` 自身只临时覆盖鼠标和 `Current`；`Main.player[owner]` 的临时替换属于 `LivingChannelSystem` 的 AI 和视线回调，两个窗口内其他读取同一玩家数组的逻辑也会看到代理，必须保持 `finally` 恢复。玩家状态只复制已声明字段，不代表全部第三方 `ModPlayer` 状态。召唤体首包和代理原版子弹都必须绑定真实来源，不能通过关闭反作弊或提高阈值绕过流量保护。远端数字弹体编号可在重连后复用，生命周期验收必须先证明旧实例已清理，再核对新实例的当前魂、槽位和武器来源。
 
 ---
 ## 12. 族归属标签、特性与武器图鉴
@@ -454,7 +466,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | 矿石（圆满） | `OreCollectionMask == AllMaterials`，**只增不减** | `SoulItem.cs:40` | 是 |
 | 飞刃 | `Active ∪ Supports` 过 `IsMember` 计**把数** | `FlyingBladeFamily.cs:47` | 是 |
 | 神圣/剑灵 | `TraitItems` 按 `type` **去重** | `HolyHeavenFamily.cs:12` | 是 |
-| 环境（收集位） | `EnvironmentCollection` 位图 | `EnvironmentRules.cs:99` | 是 |
+| 环境（收集位） | `EnvironmentCollection` 位图 | `EnvironmentRules.cs:126` | 是 |
 | 环境（常驻名额） | `Count(collection) / 4` | `EnvironmentRules.cs:15` | 间接 |
 
 **唯一有环的判定**：`SoulItem.CrownCapacity` → `WoodCrown.Active` → `SoulSupport.FamilyItems` → `SoulItem.Active` → `CrownCapacity`，由 `WoodCrown.evaluating`（`WoodCrown.cs:18`/`:23`）打破，并顺带实现"圣林槽不得自举归冠"。
@@ -465,27 +477,28 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 
 **职责**：21 个生物群系/地层环境构成与 `BladeFamily`/`WoodKind` **完全正交**的第二维度。武器静态绑定 1~N 个环境；剑魂把已寄宿武器的环境登记成位图；每收集一种环境按 `Shared(1+0.2n) × Forest(1.15) × 领域(1.5) × Adaptation(0.5/1)` 提供属性；每 4 种得 1 个"常驻机制"名额。
 
-**核心文件**：`EnvironmentAttributes.cs`（147）、`EnvironmentRules.cs`（120）、`EnvironmentPlayer.cs`（252）、`EnvironmentEffects.cs`、`EnvironmentTooltips.cs`、`EnvironmentUI.cs`
+**核心文件**：`EnvironmentAttributes.cs`（147）、`EnvironmentRules.cs`（147）、`EnvironmentDiscovery.cs`（自然发现提示及新增名称）、`EnvironmentDotResolution.cs`（标识原生持续伤害致死的实际根节点）、`EnvironmentDotDiscovery.cs`（同帧参与者及指定剑魂的发现回执）、`EnvironmentPlayer.cs`（254）、`EnvironmentEffects.cs`、`EnvironmentTooltips.cs`、`EnvironmentUI.cs`
 
 | 入口 | 位置 | 说明 |
 |---|---|---|
 | `enum SwordEnvironment` | `EnvironmentAttributes.cs:10` | `None=0` + 1..21 |
-| `EnvironmentRules.All=(1<<21)-1` | `EnvironmentRules.cs:10` | |
-| `BlessingSlots` / `Shared` / `Forest` | `EnvironmentRules.cs:15` / `:16` / `:17` | 4/8/12/16/20 → 1..5 名额 |
-| `MechanismNames[22]` | `EnvironmentRules.cs:18` | 首位空串 |
-| `Values(E)` / `StatsText` / `Color` | `EnvironmentRules.cs:30` / `:39` / `:55` | |
-| `Natural(Player)` | `EnvironmentRules.cs:61` | 地形掩码，群系优先于深度 |
-| `Adaptation(E, terrain)` | `EnvironmentRules.cs:80` | 互斥群系 ×0.5 |
-| `EnvironmentCollection` 等字段 | `EnvironmentRules.cs:97` | `SoulItem` 分部存档字段 |
-| `RegisterEnvironments` | `EnvironmentRules.cs:99` | 唯一合法化入口之一 |
-| `SetEnvironmentDomain` | `EnvironmentRules.cs:105` | 拒绝未收集环境 |
-| `ToggleEnvironmentBlessing` | `EnvironmentRules.cs:108` | 名额不足返回 false |
+| `EnvironmentRules.All=(1<<21)-1` | `EnvironmentRules.cs:18` | |
+| `BlessingSlots` / `Shared` / `Forest` | `EnvironmentRules.cs:23` / `:24` / `:25` | 4/8/12/16/20 → 1..5 名额 |
+| `MechanismNames[22]` | `EnvironmentRules.cs:26` | 首位空串 |
+| `Values(E)` / `StatsText` / `Color` | `EnvironmentRules.cs:38` / `:47` / `:63` | |
+| `Natural(Player)` | `EnvironmentRules.cs:69` | 地形掩码，群系优先于深度 |
+| `Adaptation(E, terrain)` | `EnvironmentRules.cs:119` | 互斥群系 ×0.5 |
+| `EnvironmentCollection` 等字段 | `EnvironmentRules.cs:124` | `SoulItem` 分部存档字段 |
+| `RegisterEnvironments` | `EnvironmentRules.cs:126` | 唯一合法化入口之一 |
+| `SetEnvironmentDomain` | `EnvironmentRules.cs:131` | 拒绝未收集环境 |
+| `ToggleEnvironmentBlessing` | `EnvironmentRules.cs:133` | 名额不足返回 false |
 | `WeaponEnvironmentAttributes.RegisterBuiltins` | `EnvironmentAttributes.cs:87` | **武器→环境唯一手工绑定表** |
-| `EnvironmentPlayer.Mechanism` | `EnvironmentPlayer.cs:35` | 三级判定：祝福 → 领域 960 → 自然 |
+| `EnvironmentPlayer.Mechanism` | `EnvironmentPlayer.cs:30` | 三级判定：祝福 → 领域 960 → 自然 |
 | `EnvironmentPlayer.Hit` | `EnvironmentPlayer.cs:155` | 21 环境机制总表 |
 
 **常见问题定位入口**
-- "环境机制不跑"：`Mechanism`（`:35`）—— **仅"已收集"只给属性，不给机制**。
+- `EnvironmentRules.cs:90` 提供战斗与界面共用的倍率和适应削弱来源，`EnvironmentRules.cs:98` 判定自然、领域、常驻或休眠。
+- "环境机制不跑"：`Mechanism`（`:30`）—— **仅"已收集"只给属性，不给机制**。
 - "tooltip 显示未归类"：`SetForType` 未绑定 → `tags.Count==0`。
 - "点了不生效"：`ToggleEnvironmentBlessing` 名额不足，UI 走 `feedback` 不弹窗。
 
@@ -495,7 +508,9 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 
 ## 14. UI 层
 
-**职责**：`SoulUI` 一个 `ModSystem` 被拆成 18 个 partial 文件，提供全屏"魂域"界面：配阵（剑库/剑阵/详情/羁绊核心/木质面板）、特性图鉴、成长记忆（剑位路线/魂芯/封印铭刻）、环境之力、旧物取回。
+**职责**：`SoulUI` 一个 `ModSystem` 被拆成 18 个 partial 文件，提供全屏"魂域"界面：配阵（剑库/剑阵/详情/羁绊核心/木质面板）、特性图鉴、成长记忆（剑位路线/魂芯/封印铭刻）、环境之力、旧物取回。配阵笔记的操作固定在列表上方，`SoulUIBuildNotes` 管理独立滚动及切换剑魂后的确认重置。`SoulUIBuildGuide` 负责推荐方向及往返图鉴／预览上下文，实际确认仍走剑阵物品交换。`SoulCombatReview` 按合法弹体记录20个命中秒窗及主槽伤害，`SoulUICombatReview` 管理两场并排比较和独立详情滚动。
+
+`SoulCombatReviewHud` 从同一份记录状态显示等待、首击后倒计时及结束原因；`SoulTrialHud` 提供试炼状态，`SoulBattleHud` 统一排列两者并避开小地图。世界夹具从真实绘制入口观察战斗提示，不读取正式存档。
 
 **核心文件**：`SoulUI.cs`（主控）+ `SoulUIPages` / `SoulUIStyle` / `SoulUIEffects` / `SoulUIGlyphs` / `SoulUIInformation` / `SoulInfoLayout` / `SoulDomainUI` / `SoulUIArmory*` / `SoulArmoryLayout` / `SoulArmoryPreview` / `SoulUIArmoryBondCore` / `SoulUILibrary` / `SoulUIArchive` / `SoulUIMemories` / `SoulUICurseUnlocks` / `SoulUIBossUnlocks` / `EnvironmentUI` / `SoulUIWoodPanel`
 
@@ -566,7 +581,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | `GlassScreenData` | `SoulSceneRefraction.cs:127` | 滤镜合成 |
 | `SwordFlowPalette` | `SwordFlowPalette.cs` | 剑色 → 暗/中/亮三阶 |
 | `SoulZenithEffects.DrawTip` / `EmitFlying` | `SoulZenithEffects.cs:44` / `:25` | 星芒 / 飞行 dust + 两处光照 |
-| `FlyingBladeVisuals.Draw` | `FlyingBladeVisuals.cs:176` | `PreDraw` 内部 End/Begin 切加法混合（已知技术债） |
+| `FlyingBladeVisuals.Draw` | `FlyingBladeVisuals.cs:165` | 拖尾、环影仍在 `PreDraw` 切加法批次，武器与命中像素沿原 alpha 混合批次绘制 |
 | `BlessingCamera` | `BlessingCamera.cs:33` 区块 | ILHook `Main.InitTargets` 扩离屏留白 |
 
 **渲染管线（一帧顺序）**：`PostUpdateEverything`（滤镜启停/队列推进）→ `OnPreDraw`（`BlessingCamera`、`VfxSwordMask.PrepareFrame`）→ 世界绘制 → `SoulVisuals.PostDrawTiles`（主拖尾 + 消散片）→ 实体 `PreDraw`（残影/剑体/星芒）→ 弹幕 `PreDraw`（飞刃）→ Dust → `On_Main.DrawDust`（`ViscousSlash`）→ `On_FilterManager.BeginCapture`（`PrepareNormals`）→ 滤镜合成。
@@ -631,16 +646,17 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 
 | 项 | 内容 |
 |---|---|
-| 文件数 | **96** 个 `.cs`（不是 100） |
+| 文件数 | **162** 个 `.cs` |
 | 引用方式 | `HintPath = ../../ZenithReborn/bin/Release/net8.0/ZenithReborn.dll` —— **引的是上次构建产物**，不是源码 |
 | 硬编码路径 | `<Import Project="E:/SteamLibrary/.../tMLMod.targets" />` → **不可移植** |
 | 调度入口 | `Check.cs:11` `class Check : ModSystem`；`PostAddRecipes`（服务端）/ `PostUpdateEverything`（客户端） |
-| 路由机制 | **环境变量**：`Check.cs:34` 读 `ZENITH_CHECK_REPORT`，为空则整体退出；`:38-170` 14 个 `ZENITH_*` 分支各自硬编码套件清单并 `Environment.Exit(0)` |
-| 总回归入口 | `ZENITH_WOOD`（`Check.cs:150` 区块）串联各模块套件 |
+| 路由机制 | `Check.cs:34` 读 `ZENITH_CHECK_REPORT`，按 `ZENITH_*` 参数选择专项或全量套件 |
+| 总回归入口 | `ZENITH_WOOD`（`Check.cs:179`）串联各模块套件 |
 | 断言原语 | `Check.cs:15` `Assert(bool,string)` —— 失败即抛异常，**快速失败**；`PASS: N` 是成功数不是总数 |
-| 第二调度体系 | 49 个文件不经过 `Check.cs`，各自在 `ModSystem` 钩子里读 `ZENITH_*_RENDER/GPU/GUI`，由 `checks/run_*.ps1` 启动 |
-| 脚本 | `checks/*.py` 63 个（生成/校验/采集）、`checks/*.ps1` 42 个（构建/启动/上手配置） |
-| 打包安装 | `checks/package_install.py:70` 排除 `docs/checks/VfxLibrary/tools`；`:73` `tools` 下额外排除 dll/exe/pdb/zip/tmod |
+| 图形和联机入口 | 由各自 `ModSystem` 在客户端或专服钩子中读取专项参数，`checks/run_*.ps1` 准备隔离档并启动 |
+| 旧档实际读写 | `checks/run_save_roundtrip.ps1` 用候选与正式归档交替启动隔离专服。独立 `ZenithSaveRoundTrip` 探针绑定包摘要，核对物品、个人进度、世界状态与两组备份 |
+| 脚本 | `checks/*.py` 69 个（生成/校验/采集）、`checks/*.ps1` 45 个（构建/启动/上手配置） |
+| 可复现发布 | `checks/reproducible_build.py` 固定 SDK 和源码路径、调用原生封装；`checks/tmod_archive.py` 只整理自产未签名包及两项开发路径。`checks/source_archive.py` 固定源码归档顺序、时间和权限，`checks/package_install.py` 绑定实际回归包和归档摘要 |
 
 **⚠ 夹具体系的 6 个陷阱（写新夹具或排查假阴性必读）**
 
@@ -689,6 +705,8 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 
 `SoulJourney.Read`只读当前剑魂状态组织操作目标，`SoulUIJourney.DrawJourneyObjective`只导航或调用原有魂芯补办。`SoulUIMemories`将它置于剑位路线前，顶部使用同一目标标题；原三个成长分组不增加顶层页。`SoulMemoryStories.Read(SoulBossUnlockView)`按实际个人铭刻计算章节，旧档兼容能力另行说明，不将LegacyReleased当叙事阶段。共享`DrawBossUnlocks`末尾绘制章节，特性页与成长页复用。守望者再访读取同一旅程。
 
+复生后的成长记忆可进入生存、连战和精确御剑。`SoulTrialAccess` 检查持用剑魂、模式与互斥，`SoulTrialHud` 只读显示状态。`SoulTrialNetwork` 处理三类试炼的进退与个人快照。生存和精确御剑用 `SoulTrialStrikeLedger` 对照原版近期打击、出生和接触。`SoulGauntletTrial` 管理单机或服务器的波次、清场与成绩，`SoulGauntletFoe` 同步魂影身份与动作，`SoulTrialCombat` 隔离不同玩家的魂影和剑靶受击。连战与精确御剑共享 `SoulTrialArena` 的落点检查。`SoulPrecisionTrial` 管理目标和成绩，实体与手掷剑通过 `SoulPrecisionShot` 绑定首包出生步骤和准星选靶，`SoulPrecisionTarget` 负责试炼碰撞与显示。
+
 ## 138跨族专属与木质来源
 
 `SoulWeaponSpecial`只派发射弹，释放时机和一次性预算仍归`SoulBlade`/`FlyingBladeCombat`。木质action12在`WoodBondRelay`，统一使用`SoulSource.TryResolve`重判真实魂与有效主槽，创建流量同源；`WoodBondHit.Strike`统一三羁绊直伤与服务端广播。魔光/永夜、仙人掌Swift按用户既定规格纠正，旧村正夹具不作为规格真值。
@@ -698,6 +716,20 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 139飞刃出生：FlyingBladeBirth.Capture→SoulPrimarySpawn.FlyingBirth→FlyingBladeShot.OnSpawn首包；快照追加ExtraAI，远端不随机。FlyingBladeHand按每把修正目标展开原扇面；残缺CanHitNPC与四类服务端入口同取SoulPrimaryCombat.IsThinbladeDisabled。创建流量仍接纳残缺合法出生。穿界由FlyingBladeCombat在原缓入结束且离开出生实心位置后布防，下一移动段才扫描SoulTerrain。
 
 140肉前四剑归属：EarlySwordRules唯一参数/说明；SoulWeaponSpecial→EarlySwordSpecial（冰箭/草叶），SoulPrimaryCombat.Hit→EarlySwordCombat（棘刺/火山）；SoulWeaponProcState同魂冷却不因换持物重置，SoulPrimaryHitBudget每主攻实例首次命中。EarlySwordSpawn在首包前携提供者/排除主体，EarlySwordPayload继承真实主槽并限制不同主体/免疫，衍生不回流主攻。EarlyCactusNeedle仅运动与硬像素绘制；声音在EarlySwordEffects，提示与图鉴读取同份规则。
+
+170相位武器：`PhaseSwordRules` 从图鉴分组读取两档七色并定义能力，`PhaseSwordCombat` 从实体剑／飞刃共用首击派发，`PhaseSwordCut` 用同一条截墙路径计算像素剑光与实际扫掠。`EarlySwordPayload` 保留共用首包和主体预算；`SoulWeaponProcState` 按同魂同档计时。
+
+171猎鹰刃／毁灭刃：`FalconBreakerCombat` 在共用首击节点选取其他目标或检查首击后生命门槛，`FalconWingCut` 管理弧线与地形停斩，`BreakerFall` 管理定点砸击与左右截墙，`FalconBreakerEffects` 管理像素表现。数值和图鉴说明集中到 `FalconBreakerRules`，两者复用具名武器载荷和冷却。
+
+172短弯刀／钥匙剑：`SequenceBladeCombat` 从首击节点调度，`SequenceBladePlayer` 保留同魂的上一击和服务器目标身份。`CutlassCrosscut` 连接两个不同敌人的落点，`KeybrandSeal` 只在第二个低生命落点蓄光回击；钥印由 `EarlySwordPayload` 校验出生令牌。时窗与说明集中到 `SequenceBladeRules`，具体渲染由 `SequenceBladeEffects` 管理。
+
+175寒霜剑／冰雪镰刀：`ColdSwordCombat` 从共用首击节点按自身或有效支援派发。`FrostbrandFork` 管理两条独立截墙的行进冰锋，`IceSickleField` 管理原落点时隔十二帧的两道霜环。两者由 `EarlySwordPayload` 管理实际来源及主体预算，时相和武器说明在 `ColdSwordRules`，像素表现集中在 `ColdSwordEffects`。
+
+165魔光剑：EarlySwordCombat 在合法首击生成 EarlyLightsBaneAmbush，固定落点的两侧扫掠共用单主体预算，和村正复用 EarlySwordTerrain 的原版视线截断。
+
+164村正：EarlySwordRules 定义交锋留痕，EarlySwordCombat 在合法首次主命中创建，EarlyMuramasaCross 管理两次出锋和地形截断，EarlySwordPayload 跨两道斩线统一主体预算。
+
+149 开发中：罗马短剑首次主命中后从目标附近刺出短锋，修复148飞刃支援远距离过早空刺；`EarlyGladiusThrust` 管理运动和绘制，伤害与来源沿已有载荷；146 颌骨剑复用上述首次命中与载荷通道，`AntlionSandTooth` 只负责砂牙抛射和绘制，参数与提示在 `EarlySwordRules`。具体验收以本版记录为准。
 
 141洞穴双剑：公共SoulPrimaryCombat.TryOwner与SoulPrimaryHitBudget统一合法主攻/实例首击；SoulWeaponProcState管理同魂/提供者冷却，四剑沿用。CavernSwordRules给条件与参数，CavernSwordCombat协调BoneSwordRelay和CavernBloodCut。CavernSwordTarget服务器出生Token同步，控制与抗控权威更新，action14不信客户端伤害/时长。追斩只锁原根且检查Token/死亡/距离/持魂，CavernSwordEffects与SoulWeaponTooltips各自负责表现/提示。
 

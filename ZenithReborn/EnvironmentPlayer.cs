@@ -13,7 +13,7 @@ public class EnvironmentPlayer : ModPlayer
     public SoulItem Held=>!Player.dead && Player.HeldItem.ModItem is SoulItem s && s.Attached?s:null;
     public bool Owner=>Main.netMode!=NetmodeID.Server && Player.whoAmI==Main.myPlayer;
     public int NaturalMask=>EnvironmentRules.Natural(Player);
-    public int Terrain=>Held?.DomainEnvironment is E domain && domain!=E.None?EnvironmentRules.Bit(domain):NaturalMask;
+    public int Terrain=>EnvironmentRules.EffectiveTerrain(Held?.DomainEnvironment ?? E.None, NaturalMask);
     private Dictionary<string,float> stats=[];
     private string current="";
     private readonly Dictionary<E,int> hits=[];
@@ -26,25 +26,22 @@ public class EnvironmentPlayer : ModPlayer
     public float IceArmor {get;private set;}
     public bool LeafReady=>leafCharge>=1800;
     public float Stat(string key)=>Held==null?0:stats.GetValueOrDefault(key);
-    public float Strength(E e)
-    {
-        var s=Held;if(s==null || !EnvironmentRules.Has(s.EnvironmentCollection,e))return 0;
-        return EnvironmentRules.Shared(s.EnvironmentCollection)*EnvironmentRules.Forest(s.EnvironmentCollection)*
-            (s.DomainEnvironment==e?1.5f:1)*EnvironmentRules.Adaptation(e,Terrain);
-    }
+    public float Strength(E e)=>EnvironmentRules.Strength(Held,e,NaturalMask).Total;
     public bool Mechanism(E e,Vector2? at=null)
     {
-        var s=Held;if(s==null || !EnvironmentRules.Has(s.EnvironmentCollection,e))return false;
-        if(EnvironmentRules.Has(s.EnvironmentBlessings,e))return true;
         bool inside=!at.HasValue || Vector2.DistanceSquared(Player.Center,at.Value)<=EnvironmentRules.DomainRadius*EnvironmentRules.DomainRadius;
-        return s.DomainEnvironment!=E.None && inside?s.DomainEnvironment==e:EnvironmentRules.Has(NaturalMask,e);
+        return EnvironmentRules.MechanismSource(Held,e,NaturalMask,inside)!=EnvironmentMechanismSource.Inactive;
     }
     public void RefreshEnvironmentStats()
     {
         stats.Clear();var s=Held;if(s==null)return;s.RegisterEnvironments();
+        int natural=NaturalMask;
         foreach(var d in EnvironmentAttributes.All)
-            if(EnvironmentRules.Has(s.EnvironmentCollection,d.Id))foreach(var v in d.Values)
-                stats[v.Key]=stats.GetValueOrDefault(v.Key)+v.Value*Strength(d.Id);
+        {
+            float strength=EnvironmentRules.Strength(s,d.Id,natural).Total;
+            if(strength<=0)continue;
+            foreach(var v in d.Values)stats[v.Key]=stats.GetValueOrDefault(v.Key)+v.Value*strength;
+        }
     }
     public override void PostUpdateEquips()
     {
@@ -144,7 +141,10 @@ public class EnvironmentPlayer : ModPlayer
         var s=Held;if(s==null || target.friendly || target.SpawnedFromStatue || target.lifeMax<=5)return;
         int before=s.EnvironmentCollection;s.EnvironmentCollection|=NaturalMask;s.NormalizeEnvironments();
         if(before!=s.EnvironmentCollection && Owner)
-        {SoulUI.Sync(s);if(!Main.dedServ)CombatText.NewText(Player.Hitbox,new Color(156,233,181),"收集环境之力");}
+        {
+            SoulUI.Sync(s);string names=EnvironmentDiscovery.NewNames(before,s.EnvironmentCollection);
+            if(!Main.dedServ&&names.Length>0)CombatText.NewText(Player.Hitbox,new Color(156,233,181),"发现："+names);
+        }
     }
     private bool Proc(E e,int threshold,int frames=0)
     {
@@ -234,7 +234,9 @@ public class EnvironmentTarget : GlobalNPC
             var m=pair.Value;if(m.Expires<Main.GameUpdateCount || pair.Key>=Main.maxPlayers){owners.Remove(pair.Key);continue;}
             var ep=Main.player[pair.Key].GetModPlayer<EnvironmentPlayer>();if(ep.Held?.SoulId!=m.Soul)continue;
             float value=(ep.Mechanism(E.UndergroundJungle,npc.Center)?m.Poison:0)+(ep.Mechanism(E.Crimson,npc.Center)?m.Bleed:0);
-            dps+=value*(1+ep.Stat("Dot"))*(1+m.Spore);
+            float contribution=value*(1+ep.Stat("Dot"))*(1+m.Spore);
+            if(contribution>0)EnvironmentDotDiscovery.Capture(npc,pair.Key,m.Soul);
+            dps+=contribution;
         }
         if(dps<=0)return;if(npc.lifeRegen>0)npc.lifeRegen=0;npc.lifeRegen-=(int)Math.Ceiling(dps*2);damage=Math.Max(damage,(int)Math.Max(1,dps/4));
     }

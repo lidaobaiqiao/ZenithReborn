@@ -39,6 +39,20 @@ internal static class SoulProjectileTrafficCheck
             p=Remote(ModContent.ProjectileType<SoulBlade>());Receive(p,Source(soul.SoulId,ordinal:1));check(Netplay.Clients[0].SpamProjectile==1,"来源序号必须与真实主槽一致");
             p=Remote(ModContent.ProjectileType<SoulBlade>());p.damage=int.MaxValue;Receive(p,Source(soul.SoulId));check(Netplay.Clients[0].SpamProjectile==1,"异常伤害不获得合法创建额度");
             p=Remote(ProjectileID.EnchantedBeam);Receive(p,Source(soul.SoulId));check(Netplay.Clients[0].SpamProjectile==1,"未登记弹幕保留原版洪泛规则");
+            soul.Hosts[0]=new Item(ItemID.EnchantedSword);soul.RefreshStats();
+            p=Remote(ModContent.ProjectileType<LivingArmament>());p.ai[0]=0;Netplay.Clients[0].SpamProjectile=1;
+            Receive(p,Source(soul.SoulId,type:ItemID.EnchantedSword));
+            check(Netplay.Clients[0].SpamProjectile==0&&player.GetModPlayer<SoulProjectileTraffic>().LivingAccepted==1,"剑灵召唤体真实首包通过独立来源配额");
+            p=Remote(ProjectileID.EnchantedBeam);Netplay.Clients[0].SpamProjectile=1;Receive(p,Source(soul.SoulId,type:ItemID.EnchantedSword));
+            check(Netplay.Clients[0].SpamProjectile==0&&player.GetModPlayer<SoulProjectileTraffic>().LivingAccepted==2,"剑灵原版子弹继承真实主槽并只退一次计数");
+            p=Remote(ProjectileID.EnchantedBeam);Netplay.Clients[0].SpamProjectile=1;Receive(p,Source(soul.SoulId,type:ItemID.CopperShortsword));
+            check(Netplay.Clients[0].SpamProjectile==1,"剑灵子弹不能使用其他武器的来源");
+            p=Remote(ModContent.ProjectileType<LivingArmament>());p.ai[0]=1;Receive(p,Source(soul.SoulId,type:ItemID.EnchantedSword));
+            check(Netplay.Clients[0].SpamProjectile==1,"召唤体槽号必须与真实寄宿槽一致");
+            p=Remote(ProjectileID.EnchantedBeam);p.damage=int.MaxValue;Receive(p,Source(soul.SoulId,type:ItemID.EnchantedSword));
+            check(Netplay.Clients[0].SpamProjectile==1,"剑灵子弹异常伤害仍受原版保护");
+            p=Remote(ModContent.ProjectileType<OreFlyingSword>());Receive(p,Source(soul.SoulId,type:ItemID.EnchantedSword));
+            check(Netplay.Clients[0].SpamProjectile==1,"剑灵身份不能为其他模组弹体退回流量");
             check(Netplay.Clients[0].SpamProjectileMax==oldMax,"服务器洪泛阈值保持原值");
         }
         finally{Main.netMode=NetmodeID.SinglePlayer;Netplay.Clients[0].SpamProjectile=0;}

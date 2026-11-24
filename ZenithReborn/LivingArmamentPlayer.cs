@@ -21,7 +21,7 @@ public class LivingArmamentPlayer : ModPlayer
                 if(p.owner==Player.whoAmI && p.ModProjectile is LivingArmament && (int)p.ai[0]==slot &&
                     p.GetGlobalProjectile<SoulSource>().SoulId==soul.SoulId){exists=true;break;}
             if(exists)continue;
-            int index=Projectile.NewProjectile(Player.GetSource_ItemUse(soul.Item),Player.Center,Vector2.Zero,
+            int index=Projectile.NewProjectile(new LivingArmamentSpawn(Player,soul,item,slot),Player.Center,Vector2.Zero,
                 ModContent.ProjectileType<LivingArmament>(),0,0,Player.whoAmI,slot);
             if(index<Main.maxProjectiles)Main.projectile[index].netUpdate=true;
         }

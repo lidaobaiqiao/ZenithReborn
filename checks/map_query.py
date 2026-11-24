@@ -13,7 +13,7 @@
 
 三、排序口径（关键词模式）
     多关键词取并集，按命中位置加权，同一位置只计一次：
-        路径命中 3 分 / 模块命中 2 分 / 职责或关联命中 1 分
+        路径命中 3 分 / 模块命中 2 分 / 类型、职责或关联命中 1 分
     例：某文件的路径与模块都命中，得 5 分；只在职责里提到，得 1 分。
     同分按路径字典序。`--module` 与 `--file` 是过滤模式，命中项固定 2 分 / 3 分。
 
@@ -122,7 +122,7 @@ def keyword_score(entry: dict, keywords: list[str]) -> int:
     """按命中位置加权计分；同一位置多个关键词命中只算一次。0 表示未命中。"""
     path = entry["path"].casefold()
     module = entry["module"].casefold()
-    body = (entry["duty"] + " " + entry["rel"]).casefold()
+    body = (entry["type"] + " " + entry["duty"] + " " + entry["rel"]).casefold()
     score = 0
     if any(k in path for k in keywords):
         score += W_PATH

@@ -109,7 +109,11 @@ Mods: {
 			}
 		}
 
-		NPCs.GuardianSlimeKing.DisplayName: King Slime, the Keeper
+		NPCs: {
+			GuardianSlimeKing.DisplayName: King Slime, the Keeper
+			SoulGauntletFoe.DisplayName: Trial Wraith
+			SoulPrecisionTarget.DisplayName: Trial Blade Target
+		}
 
 		Projectiles: {
 			BlessingStrike.DisplayName: Blessed slash
@@ -126,6 +130,20 @@ Mods: {
 			LivingArmament.DisplayName: Living Armament
 			CavernBloodCut.DisplayName: Blood Scent Cut
 			EarlyCactusNeedle.DisplayName: Piercing Cactus Needle
+			AntlionSandTooth.DisplayName: Antlion Sand Tooth
+			EarlyVolcanoFlash.DisplayName: Early Volcano Flash
+			EarlyGladiusThrust.DisplayName: Shortblade Thrust
+			EarlyKatanaSweep.DisplayName: Sweeping Cut
+			EarlyMuramasaCross.DisplayName: Crossing Imprint
+			EarlyLightsBaneAmbush.DisplayName: Shadow Pincer
+			PhaseSwordCut.DisplayName: Phase Sweep
+			FalconWingCut.DisplayName: Falcon Follow-through
+			BreakerFall.DisplayName: Breaker Crash
+			CutlassCrosscut.DisplayName: Boarding Crosscut
+			KeybrandSeal.DisplayName: Keybrand Release
+			FrostbrandFork.DisplayName: Frost Fork
+			IceSickleField.DisplayName: Lingering Rime
+			EarlyScimitarReturn.DisplayName: Returning Scimitar
 		}
 
 		Keybinds: {

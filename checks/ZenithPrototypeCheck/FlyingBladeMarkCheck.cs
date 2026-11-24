@@ -49,6 +49,18 @@ internal static class FlyingBladeMarkCheck
         check(effect.ModProjectile.CanDamage()==false&&effect.damage==0,"爆发表现自身不能递归命中或叠印");
         var mark=primary.GetGlobalNPC<FlyingBladeMarks>();
         check(mark.Ledger.Layers(0,soul.SoulId,Main.GameUpdateCount)==0,"爆发完成后层数归零");
+        effect.active=false;
+        mark.Ledger.Clear();
+        try
+        {
+            Main.netMode=NetmodeID.Server;Main.myPlayer=Main.maxPlayers;
+            check(blades.All(blade=>FlyingBladeMarks.Execute(blade,primary)),"专服可替远端拥有者清算五层印记");
+            var remote=Main.projectile.Single(p=>p.active&&p.ModProjectile is FlyingBladeMarkBurst);
+            check(remote.owner==Main.maxPlayers&&((FlyingBladeMarkBurst)remote.ModProjectile).SourcePlayer==player.whoAmI&&
+                remote.ai[0]==((FlyingBladeShot)blades[^1].ModProjectile).HostType&&remote.ai[1]==2&&remote.damage==0,
+                "专服爆发使用独立网络拥有者，首包保留来源玩家、宿主、十把阶位与零伤害");
+        }
+        finally{Main.netMode=NetmodeID.SinglePlayer;Main.myPlayer=0;}
         Main.netMode=NetmodeID.MultiplayerClient;
         check(!FlyingBladeMarks.Execute(blades[0],primary),"联机客户端不能直接执行印记伤害");
         Main.netMode=NetmodeID.SinglePlayer;

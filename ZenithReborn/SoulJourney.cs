@@ -35,7 +35,7 @@ public static class SoulJourney
             if(SoulCurses.Count(soul,curse)<SoulCurses.Groups[(int)curse].Length)
                 return new("seal-"+curse,"复生之后 · 找回剩下的回声","永久复生已经完成，仍可更换构筑继续冒险。"+SoulCurses.Names[(int)curse]+"还有未铭刻的挑战；旧档保留的能力不等于亲自取得这些回忆。组内击败顺序自由，新的胜利会补全这一章。","翻开这段记忆",JourneyAction.Seals,Curse:curse);
         int environments=EnvironmentRules.Count(soul.EnvironmentCollection);
-        if(environments<21)return new("exploration","把大陆也带进剑魂",$"六封印的个人铭刻已经齐全。当前发现{environments}/21种环境共鸣；带上这枚剑魂，在尚未收集的真实环境参与战斗，继续探索。收集、常驻祝福和主动领域有不同用途，环境页会说明当前条件。","查看环境共鸣",JourneyAction.Environments);
+        if(environments<21)return new("exploration","把大陆也带进剑魂",$"六封印的个人铭刻已经齐全。当前发现{environments}/21种环境共鸣；手持这枚剑魂，在尚未收集的自然环境用剑魂攻击击败有效敌人，或以死亡时仍有效的剑魂持续伤害参与击败，继续探索。收集、常驻祝福和主动领域有不同用途，环境页会说明当前条件。","查看环境共鸣",JourneyAction.Environments);
         return new("free-build","带着完整的记忆继续前行","复生、六封印与环境发现已齐全。可以自由更换主攻与支援，试验木质、矿石、飞刃、剑灵和神圣天堂的混编；每把主剑仍保留自己的伤害。武器图鉴可查询获取来源、特性和当前持有情况。","查阅武器与构筑",JourneyAction.Catalogue);
     }
 }

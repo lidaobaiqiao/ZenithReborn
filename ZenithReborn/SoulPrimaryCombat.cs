@@ -61,7 +61,7 @@ public static class SoulPrimaryCombat
     }
     public static void Hit(Projectile projectile,NPC target,int damageDone,BladeBlessings blessings)
     {
-        if(!IsPrimary(projectile))return;
+        if(!IsPrimary(projectile)||target.ModNPC is SoulPrecisionTarget)return;
         var soul=SourceSoul(projectile);
         var family=soul==null || soul.TraitEnabled((int)projectile.ai[0])?WeaponFamilies.Of((int)projectile.ai[0]):BladeFamily.Plain;
         if(family==BladeFamily.Frost) target.AddBuff(BuffID.Frostburn,(int)(120*blessings.TraitPower));
@@ -98,16 +98,20 @@ public static class SoulPrimaryCombat
         OreFamily.OnMainHit(projectile, target, damageDone);
         HolyHeavenProc.OnMainHit(projectile, target, damageDone);
         PrehardOreCombat.PrimaryHit(projectile,target,damageDone);
-        if(damageDone>0&&HardOrePlayer.ValidTarget(target,false)&&TryOwner(projectile,out _,out _)&&projectile.GetGlobalProjectile<SoulPrimaryHitBudget>().Take())
+        if(damageDone>0&&HardOrePlayer.ValidTarget(target,false)&&TryOwner(projectile,out var owner,out var ownerSoul)&&projectile.GetGlobalProjectile<SoulPrimaryHitBudget>().Take())
         {
             EarlySwordCombat.Hit(projectile,target,damageDone);
             CavernSwordCombat.Hit(projectile,target,damageDone);
+            PhaseSwordCombat.Hit(projectile,target);
+            FalconBreakerCombat.Hit(projectile,target,owner,ownerSoul);
+            SequenceBladeCombat.Hit(projectile,target,owner,ownerSoul);
+            ColdSwordCombat.Hit(projectile,target,owner,ownerSoul);
         }
         blessings.Hit(projectile,target,damageDone);
     }
     public static void Modify(Projectile projectile,NPC target,BladeBlessings blessings,ref NPC.HitModifiers modifiers,bool first=true)
     {
-        if(!IsPrimary(projectile)||projectile.owner<0||projectile.owner>=Main.maxPlayers)return;
+        if(!IsPrimary(projectile)||target.ModNPC is SoulPrecisionTarget||projectile.owner<0||projectile.owner>=Main.maxPlayers)return;
         blessings.Prepare(projectile,target);
         if(first)WoodCombat.PreparePrimaryHit(projectile, target);
         WoodCombat.ModifyPrimaryHit(projectile, target, ref modifiers);

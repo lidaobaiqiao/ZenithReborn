@@ -35,6 +35,11 @@ public class Check : ModSystem
         if (string.IsNullOrEmpty(path)) return;
         try
         {
+            if(Environment.GetEnvironmentVariable("ZENITH_MAINLINE_SWORD")=="1")
+            {
+                CurseFixture.NeutralDefaults=true;NativeMainlineCheck.Run(Assert);MainlineSwordCheck.Run(Assert);
+                File.WriteAllText(path,$"PASS: {checks} mainline sword checks; isolated engine fixture only.\n");Environment.Exit(0);return;
+            }
             if(Environment.GetEnvironmentVariable("ZENITH_FLYING_CONTRACTS")=="1")
             {
                 CurseFixture.NeutralDefaults=true;FlyingContractsCheck.Run(Assert);FlyingContractProtocolCheck.Run(Assert);FlyingHitRelayCheck.Run(Assert);
@@ -78,7 +83,7 @@ public class Check : ModSystem
             }
             if(Environment.GetEnvironmentVariable("ZENITH_FLYING_BLADE_CHECK")=="1")
             {
-                CurseFixture.NeutralDefaults=true;FlyingBladeCheck.Run(Assert);FlyingBladeNetworkCheck.Run(Assert);FlyingBladeMarkCheck.Run(Assert);FlyingBladeCrossCheck.Run(Assert);
+                CurseFixture.NeutralDefaults=true;FlyingBladeCheck.Run(Assert);FlyingBladeNetworkCheck.Run(Assert);FlyingBladeLifecycleCheck.Run(Assert);FlyingBladeMarkCheck.Run(Assert);FlyingBladeCrossCheck.Run(Assert);
                 File.WriteAllText(path,$"PASS: {checks} flying blade checks; isolated server fixture, no live gameplay or multiplayer validation.\n");
                 Console.WriteLine("ZENITH_FLYING_BLADE_CHECK_PASS "+checks);Environment.Exit(0);return;
             }
@@ -105,6 +110,7 @@ public class Check : ModSystem
             if(Environment.GetEnvironmentVariable("ZENITH_LIVING_ARMAMENT")=="1")
             {
                 CurseFixture.NeutralDefaults=true;LivingArmamentCheck.Run(Assert);LivingBatHealCheck.Run(Assert);LivingProjectileOwnershipCheck.Run(Assert);LivingWallCollisionCheck.Run(Assert);LivingParryCheck.Run(Assert);
+                LivingChildSightCheck.Run(Assert);LivingEquipmentCheck.Run(Assert);LivingProgressionCheck.Run(Assert);LivingRemotePresentationCheck.Run(Assert);SoulProjectileTrafficCheck.Run(Assert);
                 File.WriteAllText(path,$"PASS: {checks} living armament checks; isolated fixture only, no live gameplay or multiplayer.\n");
                 Console.WriteLine("ZENITH_LIVING_ARMAMENT_PASS "+checks);Environment.Exit(0);return;
             }
@@ -194,7 +200,7 @@ public class Check : ModSystem
                 TraitCheck.Run(Assert);
                 OreCheck.Run(Assert);
                 OreRewardCheck.Run(Assert);
-                SupportIntegrationCheck.Run(Assert);
+                SupportIntegrationCheck.Run(Assert);BuildCompositionCheck.Run(Assert);
                 CurseFixture.NeutralDefaults=false;
                 CurseCheck.Run(Assert);
                 DeviationCheck.Run(Assert);
@@ -209,10 +215,17 @@ public class Check : ModSystem
                 FlowParticleCheck.Run(Assert);
                 OrePierceCheck.Run(Assert);
                 FlyingBladeCheck.Run(Assert);
-                FlyingBladeNetworkCheck.Run(Assert);FlyingBladeMarkCheck.Run(Assert);
+                FlyingBladeNetworkCheck.Run(Assert);FlyingBladeLifecycleCheck.Run(Assert);FlyingBladeMarkCheck.Run(Assert);
                 FlyingBladeCrossCheck.Run(Assert);PrehardOreCheck.Run(Assert);SoulProjectileTrafficCheck.Run(Assert);
-                InformationUiCheck.Run(Assert);WeaponCatalogueCheck.Run(Assert);SoulJourneyCheck.Run(Assert);SwordSpecialCheck.Run(Assert);WoodBondContractCheck.Run(Assert);
-                FlyingBirthCheck.Run(Assert);FlyingBreachCheck.Run(Assert);FlyingBirthServerCheck.Run(Assert);EarlySwordCheck.Run(Assert);CavernSwordCheck.Run(Assert);FlyingContractsCheck.Run(Assert);FlyingContractProtocolCheck.Run(Assert);FlyingHitRelayCheck.Run(Assert);
+                InformationUiCheck.Run(Assert);SoulBuildNotesCheck.Run(Assert);SoulBuildGuideCheck.Run(Assert);WeaponCatalogueCheck.Run(Assert);SoulJourneyCheck.Run(Assert);SwordSpecialCheck.Run(Assert);WoodBondContractCheck.Run(Assert);
+                FlyingBirthCheck.Run(Assert);FlyingBreachCheck.Run(Assert);FlyingBirthServerCheck.Run(Assert);EarlySwordCheck.Run(Assert);CavernSwordCheck.Run(Assert);FlyingContractsCheck.Run(Assert);FlyingContractProtocolCheck.Run(Assert);FlyingHitRelayCheck.Run(Assert);NativeMainlineCheck.Run(Assert);MainlineSwordCheck.Run(Assert);
+                SoulCombatReviewCheck.Run(Assert);
+                SoulSurvivalTrialCheck.Run(Assert);
+                SoulGauntletTrialCheck.Run(Assert);
+                SoulPrecisionTrialCheck.Run(Assert);
+                SoulSurvivalNetworkCheck.Run(Assert);
+                SoulGauntletNetworkCheck.Run(Assert);
+                SoulPrecisionNetworkCheck.Run(Assert);
                 File.WriteAllText(path,$"PASS: {checks} focused checks; fullscreen domain layout, direct inventory sword exchange/return and loss protection, native legendary toggle/restoration/world-state persistence; six curse groups and distinct personal boss stages, actual blessed ItemCheck cadence up to ten blades, direct-hit limits and terrain interception, legacy migration and HERO/reforge/save/network preservation; active-only traits/codex, ten primary slots, additive shared supports and legacy recovery, UI click-through shielding, drag/viewport/slot mappings; six hardmode ore mechanisms, independent damage, cumulative ore mastery and piercing multi-target frame damage; actual native ItemCheck cadence across prefixes/speed modifiers, native two-update flight without phase rescaling, seeded actual vanilla dust comparison, tip flare envelope; compact tooltips, palettes, lunar recovery, progression, wood and DoT regressions. Graphical checks recorded separately; no live multiplayer validation.\n");
                 Console.WriteLine("ZENITH_WOOD_PASS "+checks); Environment.Exit(0); return;
             }

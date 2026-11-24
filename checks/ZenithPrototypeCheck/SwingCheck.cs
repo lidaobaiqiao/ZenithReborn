@@ -120,13 +120,21 @@ internal static class SwingCheck
         s2.RefreshStats();check(s2.Item.useTime==useTime && s2.Item.useAnimation==animation,"Inventory refresh preserves prefix timing");
         int[] themed=WoodTypes.Types.Concat(SoulProgress.ZenithWeapons).Concat(HardOreTypes.Types).Distinct().ToArray();
         check(themed.Select(SoulVisuals.Tint).Distinct().Count()==themed.Length,"Existing per-sword palette is retained");
-        // 攻速倍率必须真的改变原版节奏，而不只是公式算得对：三组机械未解时 Flow=1 应把 30 帧动画拉长。
-        var neutralClock = HookTrial(0, 0f);
-        var slowedClock = HookTrial(0, 1f);
-        check(neutralClock.AnimationMax > 0 && slowedClock.AnimationMax > 0,
-            "Both cadence trials started a real item animation");
-        check(slowedClock.AnimationMax > neutralClock.AnimationMax,
-            "UseSpeedMultiplier actually lengthens the native animation under the mechanical curse");
+        // 真实时钟同时验证起步压速、机械进度单调恢复，以及三组齐后Flow才加速。
+        int mechanical=SoulProgress.Destroyer|SoulProgress.Retinazer|SoulProgress.Spazmatism|SoulProgress.Prime;
+        var startClock=HookTrial(0,0f);
+        var startFlowClock=HookTrial(0,1f);
+        var oneMechClock=HookTrial(SoulProgress.Destroyer,0f);
+        var twoMechClock=HookTrial(SoulProgress.Destroyer|SoulProgress.Retinazer|SoulProgress.Spazmatism,0f);
+        var releasedClock=HookTrial(mechanical,0f);
+        var fullFlowClock=HookTrial(mechanical,1f);
+        check(new[]{startClock.AnimationMax,oneMechClock.AnimationMax,twoMechClock.AnimationMax,releasedClock.AnimationMax,fullFlowClock.AnimationMax}.All(x=>x>0),
+            "Every monotonic cadence trial started a real item animation");
+        check(startClock.AnimationMax>oneMechClock.AnimationMax&&oneMechClock.AnimationMax>twoMechClock.AnimationMax&&
+            twoMechClock.AnimationMax>releasedClock.AnimationMax&&releasedClock.AnimationMax>fullFlowClock.AnimationMax,
+            "Real ItemCheck animation time shortens monotonically from the slow start through mechanical recovery and full flow");
+        check(startClock.AnimationMax==startFlowClock.AnimationMax,
+            "Flow neither speeds nor slows the native clock before all three mechanical groups are recorded");
         string report=Environment.GetEnvironmentVariable("ZENITH_CHECK_REPORT");
         System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(report),"native-cadence.json"),JsonSerializer.Serialize(reports,new JsonSerializerOptions{WriteIndented=true}));
         foreach(var p in Main.projectile)p.active=false;

@@ -1,6 +1,6 @@
 # 开发热区速查（HOTSPOTS）
 
-> 基线：`ZenithReborn/build.txt` → `version = 0.3.140`。配套文档：[CODEBASE_MAP.md](./CODEBASE_MAP.md)（结构全图）、[PROBLEM_INDEX.md](./PROBLEM_INDEX.md)（按现象反查）。
+> 基线：`ZenithReborn/build.txt` → `version = 0.3.144`。配套文档：[CODEBASE_MAP.md](./CODEBASE_MAP.md)（结构全图）、[PROBLEM_INDEX.md](./PROBLEM_INDEX.md)（按现象反查）。
 > 本文只回答一件事：**要改某类东西，从哪个文件的哪一行下手，以及会连带打破什么。**
 
 ## 用法与约定
@@ -38,6 +38,7 @@
 
 | 功能 | 精确路径:行号 | 关键符号 | 常见修改场景 | 相关依赖 |
 |---|---|---|---|---|
+| 攻速成长 | `ZenithReborn/SoulCadence.cs:12`、`SoulItem.cs` 的 `UseSpeedMultiplier` | `MechanicalBase` / `Multiplier` | 起步压速、个人机械进度、Flow连击加速与面板说明 | 唯一公式来源；不改伤害/存档；森林与迅捷支援乘区保持独立；`SwingCheck`验证真实ItemCheck时钟 |
 | Boss 组表 | `ZenithReborn/SoulCurses.cs:19` | `Groups[6][]` | 加 Boss、调四档阈值 | `StageForCount`、`SoulBossUnlocks.Read` 奖励行数 |
 | 铭刻映射 | `ZenithReborn/SoulCurses.cs:24` | `BossSeal(int)` | 18 位封印扩位 | `SoulCurses.All`、`SaveCurses/LoadCurses`、网络包 |
 | 出剑把数 | `ZenithReborn/SoulCurses.cs:55` / `:56` | `Blades` / `BladesAtStage` | 调"独行"上限（2/3/4…10） | `SoulSwingPlayer` 的 `budget` |
@@ -53,7 +54,9 @@
 | 木质名册 | `ZenithReborn/WoodTypes.cs:29` | `Types`（8 木）+ `Mask`@`:41` | 换木剑、满套判定 `0xFF` | `ForestPower.FullSet`、`WoodCrown`、`WoodKind` 枚举 |
 | 矿石名册 | `ZenithReborn/OreFamily.cs:43` | `MaterialSwords`（14 材质 22 把） | 加材质/换剑 | `MaterialCount=14`@`:16`、`Mask`@`:70`、`HardOreShot` 的 `Tints` 偏移 |
 | 飞刃名册 | `ZenithReborn/FlyingBladeFamily.cs:19` | `Weapons`（31 把） | 换名册、改阶位 | `Stages`@`:33`、`WeaponFamilyTags.Of`、阶位 tooltip |
-| 神圣/剑灵名册 | `ZenithReborn/HolyHeavenFamily.cs:9`、`ZenithReborn/LivingArmamentFamily.cs:9` | `Weapons`(8) / `Members`(4) | 换成员 | 珍珠木剑**同时属木质**；剑灵两处标注"暂定候选" |
+| 神圣/剑灵名册 | `ZenithReborn/HolyHeavenFamily.cs:9`、`ZenithReborn/LivingArmamentFamily.cs:9` | `Weapons`(8) / `Members`(8) | 换成员 | 珍珠木剑同时属木质；养蜂人同时属飞刃；飞刀是激活成员，不插入91项权威武器名册 |
+| 剑灵成长与目标 | `ZenithReborn/LivingArmamentProgression.cs`、`LivingArmamentTargeting.cs` | `For` / `Select` | 五档阈值、索敌、攻速、分灵与阵型 | 参数只在Progression修改；不增加伤害倍率；目标按距离、NPC序号和剑位确定性排序 |
+| 剑灵首包与远端表现 | `ZenithReborn/LivingArmamentTraffic.cs`、`LivingArmament.cs` | `BindSummon` / `BindProxySpawn` / `SendExtraAI` | 创建流量、错槽伪造、旁观端不可见 | 首包必须含魂、真实槽、武器和主攻序号；旁观端只读，不创建代理攻击；服务端配额不能用提高阈值替代 |
 | 剑灵玩家代理 | `ZenithReborn/LivingWeaponProxy.cs:30`、`ZenithReborn/LivingProxyOwnerState.cs:10` | `Tick` / `Copy` | 武器使用、战斗数值、招架/回血 | 鼠标与 Current 必须恢复；招架只同步直接命中时实际消费，蝙蝠棍治疗由 `LivingProxyHealing` 转发 |
 | 剑灵弹幕与视线 | `ZenithReborn/LivingChannelProjectile.cs:17`、`:49`、`:67` | `OnSpawn` / `RunWithProxy` / `CanHitWithProxy` | 依附型弹幕、持续操控、方块视线 | 仅本地匹配代理期间临时替换 `Main.player[owner]`；AI、视线都需 `finally` 恢复 |
 | 族标签唯一出口 | `ZenithReborn/WeaponFamilyTags.cs:10` | `Of(type)` | 新增族必须在此追加 | 固定顺序：飞刃→神圣→剑灵→木质→矿石 |
@@ -69,7 +72,7 @@
 | 剑伤公式 | `ZenithReborn/SoulCombat.cs:9` | `BladeDamage = GetWeaponDamage × Potency × MainDamageMultiplier` | 调伤害 | 唯一伤害入口；`Potency` 在 `SoulItem.cs:89` |
 | 矿石倍率 | `ZenithReborn/OreFamily.cs:83` | `MainDamageMultiplier` | 改 2/4 材质加成 | 同时影响成员伤害与 `DamageShare` |
 | 展示口径 | `ZenithReborn/BondSnapshot.cs:59` / `:67` | `Wood(soul)` / `Ore(soul)` | 面板数字对不上战斗 | `Wood` 使用 `FamilyItems`；当前 `TraitEnabled` 恒为 true，同一剑魂的木质战斗计数应一致 |
-| 改这类东西必看 | — | — | 木质存在 **三套并行计数**（族内 / 战斗 / 支援授予），改一套必须三套同改；`UnlockCount`(`:44`) 生产零调用，别拿它当口径 | `EnvironmentRules.cs:15` 的收集位换算同理 |
+| 改这类东西必看 | — | — | 木质存在 **三套并行计数**（族内 / 战斗 / 支援授予），改一套必须三套同改；`UnlockCount`(`:44`) 生产零调用，别拿它当口径 | `EnvironmentRules.cs:23` 的收集位换算同理 |
 
 ## 6. 羁绊与门槛
 
@@ -88,10 +91,10 @@
 |---|---|---|---|---|
 | 环境枚举 | `ZenithReborn/EnvironmentAttributes.cs:10` | `enum SwordEnvironment`（None=0 + 1..21） | 新增环境 | `EnvironmentRules.All=(1<<21)-1`、`MechanismNames[22]` |
 | 武器→环境绑定 | `ZenithReborn/EnvironmentAttributes.cs:87` | `RegisterBuiltins` | 给新武器归环境 | **唯一手工绑定表**，漏绑 → tooltip"未归类"、机制不跑 |
-| 名额与倍率 | `ZenithReborn/EnvironmentRules.cs:15` / `:16` | `BlessingSlots = Count/4` / `Shared = 1+0.2n` | 调数值 | `Forest` 1.15、`Adaptation` 0.5 |
-| 地形判定 | `ZenithReborn/EnvironmentRules.cs:61` / `:80` | `Natural` / `Adaptation` | 改群系/地层归属 | 群系优先于深度；互斥群系 ×0.5 |
-| 登记与开关 | `ZenithReborn/EnvironmentRules.cs:99` / `:106` | `RegisterEnvironments` / `ToggleEnvironmentBlessing` | 收集、祝福、领域 | 名额不足静默返回 false，UI 只走 `feedback` |
-| 机制总表 | `ZenithReborn/EnvironmentPlayer.cs:35` / `:155` | `Mechanism` / `Hit` | 加环境机制 | **仅"已收集"只给属性不给机制** |
+| 名额与倍率 | `ZenithReborn/EnvironmentRules.cs:23` / `:24` | `BlessingSlots = Count/4` / `Shared = 1+0.2n` | 调数值 | `Forest` 1.15、`Adaptation` 0.5 |
+| 地形判定 | `ZenithReborn/EnvironmentRules.cs:69` / `:119` | `Natural` / `Adaptation` | 改群系/地层归属 | 群系优先于深度；互斥群系 ×0.5 |
+| 登记与开关 | `ZenithReborn/EnvironmentRules.cs:126` / `:133` | `RegisterEnvironments` / `ToggleEnvironmentBlessing` | 收集、祝福、领域 | 名额不足静默返回 false，UI 只走 `feedback` |
+| 机制总表 | `ZenithReborn/EnvironmentPlayer.cs:30` / `:155` | `Mechanism` / `Hit` | 加环境机制 | **仅"已收集"只给属性不给机制** |
 | 改这类东西必看 | — | — | 新增环境要同步 9 处（枚举、`All` 位宽、`MechanismNames`、`stats`、`Descriptions`、`Color`、`Natural`、`Adaptation`、`EnvironmentIcons` 必须 1:1 对齐 22 项）——**全项目耦合点最多的手工同步表** | `EnvironmentUI.cs` 里 21 的硬编码 |
 
 ## 8. UI 与文案
@@ -189,7 +192,7 @@
 | 主攻与附属连接 | `PrehardOreCombat.cs`：ModifyPrimary / PrimaryHit / ModifyDerived / DerivedHit | 不递归派发主攻 |
 | 铁护实际消费 | `PrehardOrePlayer.cs`：ModifyHurt / OnHurt | 预览不扣，PvP不抵挡，切魂清除但保留冷却 |
 | 木质快照 | `WoodCombat.cs`：Apply / SendExtraAI / ReceiveExtraAI；`PrehardOreWood.cs` | 催化仅新快照，转移预算不放大 |
-| 网络创建额度 | `SoulProjectileTraffic.cs`：AcceptIncoming / SoulSpawnQuota.Take | 只在SoulSource网络首次来源接收后退回一次合法创建计数 |
+| 网络创建额度 | `SoulProjectileTraffic.cs`：AcceptSpawn / SoulSpawnQuota.Take；`LivingArmamentTraffic.cs` | 主剑、飞刃、矿石和剑灵统一入口；只在SoulSource网络首次来源接收后退回一次合法创建计数，非法来源和超额流量仍由原版保护处理 |
 
 ## 当前旅程与章节（0.3.137）
 
@@ -218,3 +221,5 @@
 141洞穴双剑：公共SoulPrimaryCombat.TryOwner与SoulPrimaryHitBudget统一合法主攻/实例首击；SoulWeaponProcState管理同魂/提供者冷却，四剑沿用。CavernSwordRules给条件与参数，CavernSwordCombat协调BoneSwordRelay和CavernBloodCut。CavernSwordTarget服务器出生Token同步，控制与抗控权威更新，action14不信客户端伤害/时长。追斩只锁原根且检查Token/死亡/距离/持魂，CavernSwordEffects与SoulWeaponTooltips各自负责表现/提示。
 
 142飞刃合同：FlyingBladeCombat分别记录成功命中次数与首击收益；Shot在实际命中端记录正伤害，服务器由HitRelay按真实来源/接触和新序号核对后计数；旧报告保留到包8帧门，新报告按ownerTick与单调序号去重。SoulSwingPlayer先退旧同魂再Launch；Retired停伤且8帧淡出，只有真正回到玩家才CompleteReturn。FlyingBladeFlight管理选点/600基础或远点扩展、尺寸和寿命，SoulPrimarySpawn在首包前携快照；Hitbox通过Colliding消费Scale，逻辑宽16不因网络top-left发生偏移。Hand只把森林乘到主攻D，SpecialDamage仍原始值。IsRetired在本机合法上下文与五类服务端上报拒绝取消来源。
+
+143连接问题定位：进世界清蓄刃看FlyingBladeLifecycle.ResetConnectionState与Hand.OnEnterWorld；断线旧刃仍伤看Lifecycle.Disconnect是否调用既有Retire及同步请求；其他玩家印记被误清看MarkLedger.RemovePlayer的复合键；重连自动发射或继承旧印记看真实场景owner-reconnect.json，不用113项隔离结果替代。真实编排为run_flying_multiplayer.ps1 -FlyingLifecycle，最终通过目录artifacts/flying-mp-143-lifecycle-05。

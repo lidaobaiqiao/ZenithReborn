@@ -6,7 +6,7 @@ using Terraria.ID;
 
 namespace ZenithReborn;
 
-// 飞刃弹幕的纯绘制层：飞行拖尾、旋转环影、中心光点、命中光环、尾部火花与命中爆发。
+// 飞刃弹幕的纯绘制层：飞行拖尾、旋转环影、中心光点、尾部火花与命中反馈调度。
 // 只由 FlyingBladeShot 调用；不保存战斗状态、不产生弹幕、不改伤害与免疫。
 // 所有队列在构造时一次性分配，Update/Draw 路径里不做任何分配，也不使用 LINQ。
 // 三个渲染开关全部来自 VfxIsolation，发射与绘制两处都逐项判断，类内不写死。
@@ -17,19 +17,12 @@ public sealed class FlyingBladeVisuals
     public const int TrailFlightSegments=4;          // 直飞期只用前 4 段
     public const int TrailFlightInterval=2;          // 直飞期每 2 帧采样一次
     public const int TrailReturnInterval=1;          // 收回期每帧采样，速度高才有拉伸感
-    // 旋转自转是 TwoPi/15（24°/帧），环影步长必须与它一致，否则一帧就过阈值、15 段能记出 576°。
-    // 15 段 × 24° = 正好一整圈；寿命取 24 帧，最老一段在被覆盖前已淡到约 18%，接缝不明显。
-    public const int EchoMax=15;                     // 旋转环影最大段数（15×24°=一整圈）
+    // 短扇形只留下最近 6 帧剑影，给快刃和静止目标之间留出空隙。
+    public const int EchoMax=6;
     public const float EchoStep=MathHelper.TwoPi/15f; // 采样间隔 = 每帧自转角 24°
-    public const int EchoLife=24;                    // 环影寿命，短于旋转期（45帧），尾巴更快消失
+    public const int EchoLife=8;                     // 最老残影退暗后被下一帧覆盖
     public const float EchoStepTolerance=.98f;       // 步长比较容差，避免浮点误差把采样退化成隔帧
-    public const int HaloLife=12;                    // 命中光环 12 帧 = 0.2 秒
-    public const float HaloStart=.55f;               // 光环起始缩放
-    public const float HaloEnd=1.5f;                 // 光环终止缩放
-    public const float HaloRadius=30f;               // 光环基准半径（像素）
-    public const int HaloSegments=20;                // 细环分段数
     public const int SparkInterval=4;                // 尾部火花间隔帧
-    public const int BurstCount=8;                   // 命中爆发 dust 数（规格 6~10）
     public const float BladeScale=1.05f;             // 增强实体可读性，配合短促的甩刃放大
     public const float AxisTolerance=1.2f;           // 长宽比容差：超过即按长轴取正向
     private const float TrailAlphaFlight=.5f;        // 直飞拖尾亮度
@@ -37,9 +30,6 @@ public sealed class FlyingBladeVisuals
     private const float EchoAlpha=.12f;              // 环影退到刃弧后面，避免整圈剑影糊成亮盘
     private const float CoreRadius=26f;              // 中心光点半径
     private const float CoreAlpha=.5f;               // 中心光点亮度
-    private const float HaloFillAlpha=.45f;          // 光环内填充亮度
-    private const float HaloRingAlpha=.6f;           // 光环细边亮度
-    private const float HaloRingWidth=1.4f;          // 光环细边宽度
     private const float LightPower=.42f;             // 刃身光照强度
     private const float CoolWhiteMix=.45f;           // 配色向冷白推进的比例
     private const float BodyBrighten=.3f;            // 刃身本体向白色提亮的比例
@@ -60,23 +50,24 @@ public sealed class FlyingBladeVisuals
     private int spinAge;        // 旋转期帧计数，只用于光点呼吸
 
     private int sparkTimer;
-    private Vector2 haloAt;
-    private int haloAge=HaloLife;   // 等于 HaloLife 表示当前没有光环
+    private readonly FlyingBladeImpactEffects impact=new();
 
     private FlyingBladeShot.Stage lastStage=FlyingBladeShot.Stage.Fly;
     private int tintHost=-1;
     private Color tint=Color.White;
     private int stageAge;
-    private Vector2 impactDirection=Vector2.UnitX;
     private float lastPoseAngle;
     private float returnAngle;
 
     // 只改变画出来的姿态；命中位置、速度、自转周期与碰撞均继续由弹幕行为层负责。
     private float PoseAngle(Projectile projectile,FlyingBladeShot.Stage stage)
-        => projectile.rotation+(stage==FlyingBladeShot.Stage.Fly
-            ?-.65f*MathF.Pow(MathHelper.Clamp(1f-stageAge/7f,0f,1f),2f)
-            :stage==FlyingBladeShot.Stage.Rotate?.6f*MathF.Sin(spinAge*MathHelper.TwoPi/15f)
-            :MathHelper.WrapAngle(returnAngle-projectile.rotation)*MathF.Exp(-stageAge*.55f));
+        => stage switch
+        {
+            FlyingBladeShot.Stage.Fly => projectile.rotation-.65f*MathF.Pow(MathHelper.Clamp(1f-stageAge/7f,0f,1f),2f),
+            FlyingBladeShot.Stage.Rotate => projectile.rotation+.6f*MathF.Sin(spinAge*MathHelper.TwoPi/15f),
+            FlyingBladeShot.Stage.Return => projectile.rotation+MathHelper.WrapAngle(returnAngle-projectile.rotation)*MathF.Exp(-stageAge*.55f),
+            _ => returnAngle
+        };
 
     private float PoseScale(FlyingBladeShot.Stage stage)
         => stage==FlyingBladeShot.Stage.Fly?1f+.24f*MathF.Exp(-stageAge*.23f)
@@ -116,7 +107,7 @@ public sealed class FlyingBladeVisuals
         return color;
     }
 
-    // 每帧由 FlyingBladeShot.AI 调用：记录姿态、推进光环寿命、放尾部火花。
+    // 每帧由 FlyingBladeShot.AI 调用：记录姿态、推进命中表现寿命、放尾部火花。
     public void Update(Projectile projectile,int hostType,FlyingBladeShot.Stage stage)
     {
         // 服务端只跑行为逻辑，不产生任何客户端视觉数据。
@@ -124,7 +115,7 @@ public sealed class FlyingBladeVisuals
         Color now=ColorOf(hostType);
         if(stage!=lastStage)
         {
-            if(stage==FlyingBladeShot.Stage.Return)returnAngle=lastPoseAngle;
+            if(stage is FlyingBladeShot.Stage.Return or FlyingBladeShot.Stage.Retired)returnAngle=lastPoseAngle;
             stageAge=0;
             trailCount=0;trailTimer=0;   // 换阶段就换一条新拖尾，避免跨阶段连线
             if(stage==FlyingBladeShot.Stage.Rotate)
@@ -143,33 +134,31 @@ public sealed class FlyingBladeVisuals
                 RecordEcho(projectile);
                 spinAge++;
                 break;
-            default:
+            case FlyingBladeShot.Stage.Return:
                 RecordTrail(projectile,TrailMax,TrailReturnInterval);
                 break;
         }
-        if(haloAge<HaloLife)haloAge++;
+        impact.Advance();
         if(stage!=FlyingBladeShot.Stage.Rotate&&stage!=FlyingBladeShot.Stage.Retired&&++sparkTimer>=SparkInterval)
         {sparkTimer=0;EmitSpark(projectile,now);}
         if(VfxIsolation.FlyingBladeGlow)
-            Lighting.AddLight(projectile.Center,now.ToVector3()*LightPower);
+            Lighting.AddLight(projectile.Center,now.ToVector3()*(LightPower*projectile.Opacity));
         lastPoseAngle=PoseAngle(projectile,stage);
     }
 
     // 命中反馈：直击与收回期都给一次爆发；旋转期是持续伤害，只在转入旋转的那一次爆。
     // 拥有者由 OnHitNPC 调用，旁观者由同步后的命中事件调用 HitAt；两者共享同一表现入口。
-    public void Hit(Projectile projectile,int hostType,FlyingBladeShot.Stage stage)
+    public void Hit(Projectile projectile,FlyingBladeShot.Stage stage)
     {
         if(Main.dedServ||stage==FlyingBladeShot.Stage.Rotate)return;
-        HitAt(projectile.Center,projectile.velocity,hostType);
+        HitAt(projectile.Center,projectile.velocity);
     }
 
     // 显式坐标输入避免为播放远端事件临时改动真实弹幕的位置或速度。
-    public void HitAt(Vector2 center,Vector2 direction,int hostType)
+    public void HitAt(Vector2 center,Vector2 direction,int elapsed=0)
     {
         if(Main.dedServ)return;
-        impactDirection=direction.SafeNormalize(Vector2.UnitX);
-        if(VfxIsolation.FlyingBladeGlow){haloAt=center;haloAge=0;}
-        if(VfxIsolation.FlyingBladeImpact)EmitBurst(center,ColorOf(hostType));
+        impact.Begin(center,direction,elapsed);
     }
 
     // 绘制入口：特效走加法混合并压在刀刃下面，刀刃本体最后画。
@@ -185,7 +174,7 @@ public sealed class FlyingBladeVisuals
         // 旋转期不采样拖尾（trailCount 被清零），环影必须自己一支条件，
         // 否则它会跟着 trailOn 一起恒假，整个旋转期一段都画不出来。
         bool echoOn=VfxIsolation.FlyingBladeTrail&&stage==FlyingBladeShot.Stage.Rotate&&echoCount>0;
-        bool glowOn=VfxIsolation.FlyingBladeGlow;
+        bool glowOn=VfxIsolation.FlyingBladeGlow&&stage!=FlyingBladeShot.Stage.Retired;
         if(trailOn||echoOn||glowOn)
         {
             // 加法混合：残影是"武器留下的光"，AlphaBlend 低透明度只会画成一团灰。
@@ -200,7 +189,6 @@ public sealed class FlyingBladeVisuals
             {
                 DrawImpulse(projectile,blade,scale,stage,now);
                 DrawCore(pos,stage,now,projectile.Opacity);
-                DrawHalo(now,projectile.Opacity);
             }
             Main.spriteBatch.End();
             // 还原成原版弹幕批次参数（Main.DrawProjectiles 使用的同一组）。
@@ -209,6 +197,7 @@ public sealed class FlyingBladeVisuals
         }
         Main.spriteBatch.Draw(blade,pos,null,Color.Lerp(lightColor,Color.White,BodyBrighten)*projectile.Opacity,
             PoseAngle(projectile,stage),origin,scale*PoseScale(stage),SpriteEffects.None,0);
+        impact.Draw(now,projectile.Opacity,VfxIsolation.FlyingBladeGlow,VfxIsolation.FlyingBladeImpact);
     }
 
     private void RecordTrail(Projectile projectile,int segments,int interval)
@@ -314,35 +303,7 @@ public sealed class FlyingBladeVisuals
                 at-direction*length*.2f+normal*side*3f,Glow(now*(.22f+kick*.35f)),1f);
     }
 
-    private void DrawHalo(Color now,float opacity)
-    {
-        if(haloAge>=HaloLife)return;
-        var glow=GlowTexture();
-        if(glow is null)return;
-        float progress=haloAge/(float)HaloLife;
-        // 前快后慢的扩散使命中先炸开，再迅速收暗。
-        float scale=HaloStart+(HaloEnd-HaloStart)*(1f-MathF.Pow(1f-progress,3f));
-        float fade=(1f-progress)*(1f-progress);
-        float radius=HaloRadius*scale;
-        Vector2 at=haloAt-Main.screenPosition;
-        Vector2 normal=new(-impactDirection.Y,impactDirection.X);
-        float flash=MathF.Pow(MathF.Max(0f,1f-progress*3f),2f);
-        DrawLine(at-impactDirection*12f,at+impactDirection*(28f+radius*.5f),
-            Glow(Color.White*(flash*opacity)),3f);
-        DrawLine(at-normal*(8f+radius*.45f),at+normal*(8f+radius*.45f),
-            Glow(now*(flash*.8f*opacity)),2f);
-        Main.spriteBatch.Draw(glow,at,null,Glow(now*(HaloFillAlpha*fade*opacity)),0,glow.Size()*.5f,
-            radius*2f/glow.Width,SpriteEffects.None,0);
-        Color edge=Glow(Color.Lerp(now,Color.White,.75f)*(HaloRingAlpha*fade*opacity));
-        for(int i=0;i<HaloSegments;i++)
-        {
-            float a0=MathHelper.TwoPi*i/HaloSegments;
-            float a1=MathHelper.TwoPi*(i+1)/HaloSegments;
-            DrawLine(at+a0.ToRotationVector2()*radius,at+a1.ToRotationVector2()*radius,edge,HaloRingWidth);
-        }
-    }
-
-    internal static void DrawLine(Vector2 from,Vector2 to,Color color,float width)
+    private static void DrawLine(Vector2 from,Vector2 to,Color color,float width)
     {
         Vector2 delta=to-from;
         float length=delta.Length();
@@ -380,16 +341,4 @@ public sealed class FlyingBladeVisuals
         dust.noGravity=true;
     }
 
-    private static void EmitBurst(Vector2 center,Color now)
-    {
-        for(int i=0;i<BurstCount;i++)
-        {
-            float angle=MathHelper.TwoPi*i/BurstCount+Main.rand.NextFloat(-.18f,.18f);
-            Vector2 dir=angle.ToRotationVector2();
-            var dust=Dust.NewDustPerfect(center+dir*5f,
-                i%3==0?DustID.Platinum:DustID.Silver,
-                dir*Main.rand.NextFloat(2.2f,4.6f),0,now,Main.rand.NextFloat(.7f,1.1f));
-            dust.noGravity=true;
-        }
-    }
 }

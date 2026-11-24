@@ -9,6 +9,12 @@ public partial class SoulUI
     private static int weaponScope,weaponEra=-1,weaponFocus,weaponListScroll,weaponDetailScroll;
     private static readonly string[] weaponScopes=["全部武器","当前持有","有效寄宿","尚未持有"];
     private static void ResetWeaponCatalogue(){weaponScope=weaponFocus=weaponListScroll=weaponDetailScroll=0;weaponEra=-1;}
+    private static void OpenWeaponCatalogue(int itemType)
+    {
+        ResetWeaponCatalogue();
+        if (WeaponCatalogue.TryGet(itemType, out var entry)) weaponFocus=entry.Number;
+        SelectPage(SoulUIPages.Catalogue);
+    }
     private static int DrawWeaponCatalogue(SoulItem soul,Rectangle b)
     {
         Color accent=SoulUIPages.Color(SoulUIPages.Catalogue);
@@ -17,12 +23,18 @@ public partial class SoulUI
         bool Owned(WeaponCatalogueEntry e)=>WeaponCatalogue.IsPossessed(e,possessed);
         bool Equipped(WeaponCatalogueEntry e)=>e.Types.Any(effective.Contains);
         int y=InfoTitle(b,"武器图鉴",$"当前持有 {WeaponCatalogue.All.Count(Owned)} / 91 项",SoulGlyph.Book,accent);
-        int actionWidth=Math.Max(1,(b.Width-44)/3);
+        bool fromGuide=buildGuideReturnPage==SoulUIPages.Catalogue;
+        int actionWidth=Math.Max(1,fromGuide?(b.Width-54)/4:(b.Width-44)/3);
         if(InfoAction(new(b.X+12,y,actionWidth,34),weaponScopes[weaponScope],accent,true,SoulGlyph.Book))
         {weaponScope=(weaponScope+1)%weaponScopes.Length;weaponListScroll=weaponDetailScroll=0;}
         if(InfoAction(new(b.X+22+actionWidth,y,actionWidth,34),weaponEra<0?"阶段：全部":WeaponCatalogue.EraName((WeaponEra)weaponEra),accent,true,SoulGlyph.Memory))
         {weaponEra=weaponEra==7?-1:weaponEra+1;weaponListScroll=weaponDetailScroll=0;}
         if(InfoAction(new(b.X+32+actionWidth*2,y,actionWidth,34),"重置筛选",InfoQuiet,true,SoulGlyph.Return))ResetWeaponCatalogue();
+        if(fromGuide && InfoAction(new(b.X+42+actionWidth*3,y,actionWidth,34),"返回构筑推荐",accent,glyph:SoulGlyph.Return))
+        {
+            SelectPage(SoulUIPages.BuildGuide);
+            return b.Bottom;
+        }
         y+=46;
         var entries=WeaponCatalogue.All.Where(e=>(weaponEra<0||(int)e.Era==weaponEra)&&
             (weaponScope==0||weaponScope==1&&Owned(e)||weaponScope==2&&Equipped(e)||weaponScope==3&&!Owned(e))).ToArray();
@@ -68,10 +80,12 @@ public partial class SoulUI
             Section("基础攻击",WeaponFamilies.Description(entry.Type)+"。保留本剑的独立伤害；族与环境效果按当前有效寄宿组合结算。");
             var ore=PrehardOreTypes.All.FirstOrDefault(t=>t.Type==entry.Type);
             if(ore.Type>0)Section("矿石特性 · "+ore.Title,ore.Description+" 需有效寄宿，可放主攻或支援槽。短剑和阔剑各有独立能力。");
-            var early=EarlySwordRules.All.FirstOrDefault(t=>t.Type==entry.Type);
+            var early=EarlySwordRules.ForItem(entry.Type);
             if(early.Type>0)Section("专属能力 · "+early.Name,early.Description+" 需有效寄宿；残缺刃不触发。");
             var cavern=CavernSwordRules.All.FirstOrDefault(t=>t.Type==entry.Type);
             if(cavern.Type>0)Section("专属能力 · "+cavern.Name,cavern.Description+" 需有效寄宿；残缺刃不触发。");
+            var mainline=MainlineSwordRules.All.FirstOrDefault(t=>t.Type==entry.Type);
+            if(mainline.Type>0)Section("专属能力 · "+mainline.Name,mainline.FullDescription+" 需有效寄宿；残缺刃不触发。");
             var environment=WeaponEnvironmentAttributes.ForType(entry.Type);
             Section("环境共鸣",environment.Count==0?"本剑没有固定环境绑定，可通过实际环境战斗发现与收集共鸣。":string.Join("、",environment.Select(e=>e.Name))+"。强度、收集与领域操作见「环境之力」。");
             Section("当前状态",Equipped(entry)?"已在当前剑魂的有效主攻或支援槽中。":Owned(entry)?"背包或剑魂中持有真实物品；当前剑魂尚未有效寄宿。暂停槽中的物品需要重新安排。":"当前背包与剑魂中没有这项武器；图鉴查阅不会授予物品或伪造收集记录。");

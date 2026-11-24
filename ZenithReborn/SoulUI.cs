@@ -38,6 +38,8 @@ public partial class SoulUI : ModSystem
     public static void SelectPage(int value)
     {
         page=SoulUIPages.Resolve(value,editing?.HasLegacyExpansion==true);scroll=0;contentHeight=0;
+        confirmBuildNoteOverwrite=false;
+        buildGuideReturnPage=-1;
         pageStarted=UiTime;
         if (page == RecoveryPage && selected is not (>=17 and <25)) selected = 17;
         if (page != RecoveryPage && selected is >=17 and <25) selected = 0;
@@ -402,7 +404,7 @@ public partial class SoulUI : ModSystem
         HandleNavigation(); if(editing==null) return;
         body=ContentBounds();
         if(page!=0 && !DomainMode) DrawNavigation(false);
-        if(!(DomainMode&&page==0)&&page!=TraitsPage&&page!=2&&page!=EnvironmentPage&&page!=SoulUIPages.Catalogue&&body.Contains(mouse) && PlayerInput.ScrollWheelDelta!=0)
+        if(!(DomainMode&&page==0)&&page!=TraitsPage&&page!=2&&page!=EnvironmentPage&&page!=SoulUIPages.Catalogue&&page!=SoulUIPages.BuildNotes&&page!=SoulUIPages.BuildGuide&&page!=SoulUIPages.CombatReview&&body.Contains(mouse) && PlayerInput.ScrollWheelDelta!=0)
             scroll=Math.Clamp(scroll-PlayerInput.ScrollWheelDelta/120*48,0,Math.Max(0,contentHeight-body.Height));
         // 只裁剪可滚动主体；标题、页脚与原版提示继续使用普通批次，结束后恢复裁剪状态。
         GraphicsDevice device=Main.graphics.GraphicsDevice;
@@ -417,7 +419,13 @@ public partial class SoulUI : ModSystem
         {
             DrawPageSurface(body);
             int top=body.Y-scroll;
-            int bottom=page==0?DrawHosts(soul,body,top):page==TraitsPage?DrawTraits(soul,body,top):page==2?DrawProgress(soul,body,top):page==EnvironmentPage?DrawEnvironments(soul,body,top):page==SoulUIPages.Catalogue?DrawWeaponCatalogue(soul,body):DrawExtended(soul,body,top);
+            int bottom=page switch {
+                SoulUIPages.Weapons=>DrawHosts(soul,body,top),SoulUIPages.Traits=>DrawTraits(soul,body,top),
+                SoulUIPages.Memories=>DrawProgress(soul,body,top),SoulUIPages.Environments=>DrawEnvironments(soul,body,top),
+                SoulUIPages.Catalogue=>DrawWeaponCatalogue(soul,body),SoulUIPages.BuildNotes=>DrawBuildNotes(soul,body),
+                SoulUIPages.BuildGuide=>DrawBuildGuide(soul,body),SoulUIPages.CombatReview=>DrawCombatReview(soul,body),
+                SoulUIPages.SurvivalTrial=>DrawSurvivalTrial(soul,body,top),SoulUIPages.GauntletTrial=>DrawGauntletTrial(soul,body,top),
+                SoulUIPages.PrecisionTrial=>DrawPrecisionTrial(soul,body,top),_=>DrawExtended(soul,body,top)};
             contentHeight=bottom-top;
         }
         finally
@@ -471,6 +479,8 @@ public partial class SoulUI : ModSystem
         }
         bottom=Section("解锁条件",SoulProgress.SlotHint(soul,selected),b.X+8,bottom,b.Width-16,Accent);
         bottom=Section("下一步",SoulProgress.Next(soul),b.X+8,bottom,b.Width-16,Accent);
+        if(InfoAction(new(b.X+18,bottom,b.Width-36,34),"查看配阵笔记",Accent,glyph:SoulGlyph.Book))SelectPage(SoulUIPages.BuildNotes);
+        bottom+=46;
         if(DomainMode)bottom=DrawDomainReturn(b,bottom);
         if(soul.HasLegacyExpansion)
         {

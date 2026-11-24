@@ -12,6 +12,12 @@ public sealed class FlyingBladeMarkLedger
     }
     private readonly Dictionary<(int Player,string Soul),Entry> entries=[];
     public void Clear()=>entries.Clear();
+    public bool RemovePlayer(int player)
+    {
+        var keys=entries.Keys.Where(key=>key.Player==player).ToArray();
+        foreach(var key in keys)entries.Remove(key);
+        return keys.Length>0;
+    }
     public (int Layers,int Frames) Display(ulong now)
     {
         int layers=0,frames=0;

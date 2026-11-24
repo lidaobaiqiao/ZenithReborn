@@ -20,9 +20,7 @@ public partial class SoulUI
                     pendingSealFocus=sealFocus;growthScroll=0;growthContentHeight=0;
                     bossAnimationStarted=UiTime;break;
                 case JourneyAction.Catalogue:
-                    weaponScope=0;weaponEra=-1;weaponListScroll=weaponDetailScroll=0;
-                    weaponFocus=WeaponCatalogue.TryGet(objective.ItemType,out var entry)?entry.Number:0;
-                    SelectPage(SoulUIPages.Catalogue);break;
+                    OpenWeaponCatalogue(objective.ItemType);break;
                 case JourneyAction.Environments:SelectPage(SoulUIPages.Environments);break;
             }
         }

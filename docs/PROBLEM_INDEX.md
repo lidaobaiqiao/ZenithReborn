@@ -92,11 +92,11 @@
 ### 现象：环境属性不生效（收集了但没属性 / 有属性但没机制）
 | 顺序 | 可能模块 | 优先检查 | 关联检查位置 |
 |---|---|---|---|
-| 1 | **"已收集"只给属性，不给机制** | `ZenithReborn/EnvironmentPlayer.cs:35`（`Mechanism` 三级判定：祝福 → 领域 960 → 自然） | `checks/ZenithPrototypeCheck/EnvironmentCheck.cs` |
-| 2 | 常驻名额不足，开关静默失败 | `ZenithReborn/EnvironmentRules.cs:15`（`BlessingSlots = Count(mask)/4`，4/8/12/16/20 → 1..5）；`ZenithReborn/EnvironmentRules.cs:106`（`ToggleEnvironmentBlessing` 名额不足 return false，UI 只走 `feedback` 不弹窗） | `checks/run_information_ui_render.ps1` |
+| 1 | **"已收集"只给属性，不给机制** | `ZenithReborn/EnvironmentPlayer.cs:30`（`Mechanism` 三级判定：祝福 → 领域 960 → 自然） | `checks/ZenithPrototypeCheck/EnvironmentCheck.cs` |
+| 2 | 常驻名额不足，开关静默失败 | `ZenithReborn/EnvironmentRules.cs:23`（`BlessingSlots = Count(mask)/4`，4/8/12/16/20 → 1..5）；`ZenithReborn/EnvironmentRules.cs:133`（`ToggleEnvironmentBlessing` 名额不足 return false，UI 只走 `feedback` 不弹窗） | `checks/run_information_ui_render.ps1` |
 | 3 | 武器没绑定环境 | `ZenithReborn/EnvironmentAttributes.cs:87`（`RegisterBuiltins`，**武器→环境唯一手工绑定表**）；未绑定 → tooltip 显示"未归类" | `checks/ZenithPrototypeCheck/EnvironmentCheck.cs` |
-| 4 | 互斥群系被折半 | `ZenithReborn/EnvironmentRules.cs:80`（`Adaptation` ×0.5）；群系优先于深度 `:61` | — |
-| 5 | 21 项手工同步表漏改 | `ZenithReborn/EnvironmentRules.cs:18`（`MechanismNames[22]`）、`ZenithReborn/EnvironmentUI.cs:17`（21 的硬编码）、`EnvironmentIcons` 必须 1:1 对齐 22 项 | — |
+| 4 | 互斥群系被折半 | `ZenithReborn/EnvironmentRules.cs:119`（`Adaptation` ×0.5）；群系优先于深度 `:69` | — |
+| 5 | 21 项手工同步表漏改 | `ZenithReborn/EnvironmentRules.cs:26`（`MechanismNames[22]`）、`ZenithReborn/EnvironmentUI.cs:17`（21 的硬编码）、`EnvironmentIcons` 必须 1:1 对齐 22 项 | — |
 
 ### 现象：特效不显示（拖尾、残影、星芒、玻璃全黑或全无）
 | 顺序 | 可能模块 | 优先检查 | 关联检查位置 |
