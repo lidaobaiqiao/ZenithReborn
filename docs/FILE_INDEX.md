@@ -4,9 +4,9 @@
 
 ```text
 生成命令 : python checks/build_file_index.py      （配套审计：python checks/map_audit.py）
-生成时间 : 2026-12-10 21:58:09
+生成时间 : 2026-12-10 22:07:51
 数据来源 : docs/archive/codebase-map-survey-2026-11-03/ 下 9 份分组调查报告（A~I）的六列索引表
-索引条目 : 1052 条（去重合并 4 次重复出现；报告未覆盖的人工补写 340 条）
+索引条目 : 1061 条（去重合并 4 次重复出现；报告未覆盖的人工补写 349 条）
 覆盖口径 : 仓库内全部自有文件，与 checks/map_audit.py 的分母一致
 排除目录 : artifacts/  bin/  obj/  */__pycache__/  *.pyc  *-profile/  *-playtest/  .git/  编辑器配置目录
 整体记录 : VfxLibrary/（11756 个原版素材，按第六节单独核对）
@@ -343,6 +343,12 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/Assets/UI/Decor/OrnateTop.png` | PNG 透明贴图 | UI 装饰资产 | 本地生成的面板水平边饰 | SoulUIDecor.DrawOrnateFrame | 人工补写 |
 | `ZenithReborn/Assets/UI/Decor/OrnateTopV2.png` | PNG 贴图 | UI 装饰资产 | 镜像拼接的可循环面板水平边条 | SoulUIDecor.DrawOrnateFrame | 人工补写 |
 | `ZenithReborn/Assets/UI/Decor/SoulCrestV2.png` | PNG 透明贴图 | UI 装饰资产 | 本地像素生成流产出的剑徽候选，经透明背景处理后用于宽屏标题 | SoulUIDecor.DrawHeader | 人工补写 |
+| `ZenithReborn/Assets/UI/Ink/InkBody.bin` | 正文字形度量 | 界面 / 字体 | InkBody 的字号、字位、前进宽度与基线偏移，文件头 INKF1 | SoulInkFont、build_ink_font_atlas.js | 图形客户端最小验证通过 |
+| `ZenithReborn/Assets/UI/Ink/InkBody.png` | 正文字形图集 | 界面 / 字体 | Noto Serif SC 字重 500、56px 字形贴图 | SoulInkFont、build_ink_font_atlas.js | 图形客户端最小验证通过 |
+| `ZenithReborn/Assets/UI/Ink/InkKai.bin` | 楷体字形度量 | 界面 / 字体 | InkKai 的字号、字位、前进宽度与基线偏移，文件头 INKF1 | SoulInkFont、build_ink_font_atlas.js | 图形客户端最小验证通过 |
+| `ZenithReborn/Assets/UI/Ink/InkKai.png` | 楷体字形图集 | 界面 / 字体 | 楷体 56px 字形贴图 | SoulInkFont、build_ink_font_atlas.js | 图形客户端最小验证通过；待换开源字体后重烘 |
+| `ZenithReborn/Assets/UI/Ink/InkTitle.bin` | 标题字形度量 | 界面 / 字体 | InkTitle 的字号、字位、前进宽度与基线偏移，文件头 INKF1 | SoulInkFont、build_ink_font_atlas.js | 图形客户端最小验证通过 |
+| `ZenithReborn/Assets/UI/Ink/InkTitle.png` | 标题字形图集 | 界面 / 字体 | 思源宋体 Heavy 72px 字形贴图，供 SoulInkFont 逐字贴图 | SoulInkFont、build_ink_font_atlas.js | 图形客户端最小验证通过 |
 | `ZenithReborn/Assets/UI/Pixel/Backdrop.png` | PNG 贴图 | UI 面板主体资产 | 32×32 可平铺深色像素颗粒；大面板内芯与整页底层均由 TileFill 平铺 | SoulUIPixel.Backdrop、SoulUIStyle.RoundedBox / DrawPageSurface | 人工补写 |
 | `ZenithReborn/Assets/UI/Pixel/Emblem.png` | PNG 贴图 | UI 旧候选资产 | 保留的剑徽候选，当前生产绘制路径未使用（标题栏读取 SoulCrestV2） | SoulUIPixel.Emblem | 人工补写 |
 | `ZenithReborn/Assets/UI/Pixel/Footer.png` | PNG 贴图 | UI 面板主体资产 | 页脚装饰横条，StretchH 横向三切片后叠细分隔纹 | SoulUIPixel.FooterBar、SoulUIDecor.DrawFooterRule | 人工补写 |
@@ -399,7 +405,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/ZenithReborn.csproj` | 构建配置 | 配置 | net8.0 / LangVersion12 / `BuildMod=false` / 引 Luminance | 构建 | 已验证 |
 | `ZenithReborn/build.txt` | 构建配置 | 配置 | `buildIgnore = bin/*, obj/*, *.csproj, Assets/Effects/*.fxh` | 打包 | 已验证 |
 | `ZenithReborn/description.txt` | tModLoader 模组描述 | 工程元数据 | 模组列表的当前产品说明与中英文基础操作，0.3.137替换过时的玻璃研究说明 | ZenithReborn/build.txt（版本号在此）、README.md | 人工补写 |
-| (合计) | 106 条 |  |  |  |  |
+| (合计) | 112 条 |  |  |  |  |
 
 ---
 
@@ -489,6 +495,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/ZenithPrototypeCheck/HolyHeavenCheck.cs` | 静态断言套件 | G 神圣/星辰 | 神圣与星辰族（15 条）：名册边界、有效主槽激活族特性、界面显示有效族特性、独立种族筛选能找到落星特性、有效星辰支援可激活、取下唯一族成员立即失效、有效命中生成一颗落星、基础 1000 伤且从上方真实坠落、同一剑魂冷却阻止连续生成、真实弹幕直击产生伤害并转入冲击、冲击不重复伤害直击目标但命中范围内其他敌人、同一冲击不重复伤害目标、范围与初始冷却一致、世界清理后可再触发、方块撞击产生冲击 | `HolyHeaven` 族、落星弹幕、冲击波 | 已验证 |
 | `checks/ZenithPrototypeCheck/InformationUiCheck.cs` | 静态断言套件 | I UI | 信息页布局（11 条）：信息卡在窄/宽屏保持实际可读宽度、多列卡片独立命中框不互覆、入场与悬停不改卡片命中区、信息页用完整工作区不被旧剑库边栏挤占、四个任务入口在信息页可见、主导航只有四项且旧物回收不常驻、旧图鉴页已删除（回收只在有旧物时可进）、列表与详情各自固定在工作区内不互覆、窄屏上下排列宽屏左右分栏、悬停动画单调收敛不闪烁不越界、短动画半秒内收敛端点固定 | `SoulUI` 信息页/图鉴页 | 已验证 |
 | `checks/ZenithPrototypeCheck/InformationUiRenderCheck.cs` | GPU 渲染 ModSystem | K 渲染 | 生产信息UI离屏GPU绘制与合成输入，覆盖既有工作区及武器图鉴宽/窄屏和筛选，不写入人物或世界 | 调用 `ArmoryInteractionRenderCheck`/`ArmoryUiRenderCheck`/`BossUnlockUiRenderCheck` | 部分待核实 |
+| `checks/ZenithPrototypeCheck/InkFontRenderCheck.cs` | 字形图形验证夹具 | 验证体系 / 界面 | 加载真实打包的三套图集，在主菜单离屏绘制横排、竖排与多档缩放，并与原版字体并排截图 | SoulInkFont、run_ink_font_gpu.ps1 | 图形客户端最小验证通过 |
 | `checks/ZenithPrototypeCheck/JourneyUiRenderCheck.cs` | 生产UI回放 | 验证体系 / 成长 | 捕获生产命中框后点击五类旅程入口；10个临时场景及窄屏末组连续帧目标可见性，读取快照不变 | InformationUiRenderCheck | 候选验证中 |
 | `checks/ZenithPrototypeCheck/LegendaryCheck.cs` | 静态断言套件 | B 核心 | 传奇位：仅在真实传奇模式可见、不被当作支援槽寻址、接受主武器、计入活跃主武器、过存读档、过网络往返、退出传奇后暂停槽仍可见可取回、暂停态拒绝插入、空手可取回 | `SoulItem.Legendary` 索引；与 `WoodV2Check` 的传奇 34 号槽交叉 | 已验证 |
 | `checks/ZenithPrototypeCheck/LiquidGlassGpuTimer.cs` | GPU 计时工具 | L 工具 | `IDisposable`，通过 P/Invoke 读 FNA 的 D3D11 设备做时间戳查询测显卡命令；不改图形状态、不释放借来的设备/上下文 | 独有消费方 `LiquidGlassPerfCheck` | 部分待核实 |
@@ -612,6 +619,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/audit_material_assets.py` | py | C 静态审计 | 材质贴图预算、shader 参数声明vs提交、源码与安装包身份 | artifacts/install-result.json、Assets/Vfx/Materials/SwordFlow | 已验证 |
 | `checks/build_file_index.py` | 构建脚本（Python 标准库） | 索引 | 抽取 9 份报告的六列索引表 → 去重合并 → 按前缀分 6 节 → 写 docs/FILE_INDEX.md；输入目录优先 docs/archive/codebase-map-survey-2026-11-03/，缺失时回退 artifacts/codebase-map/；支持 --check 只报差异 | docs/archive/codebase-map-survey-2026-11-03/*.md、docs/FILE_INDEX.md | 已验证 |
 | `checks/build_ink_charset.py` | 字形字符集汇总 | 验证体系 / 界面 | 汇总源码字符串字面量与本地化文件中的非 ASCII 字符，写出 artifacts/ink-charset.txt | build_ink_font_atlas.js | 已使用 |
+| `checks/build_ink_font_atlas.js` | 字形图集烘焙脚本 | 验证体系 / 界面 | 用 fontkit 取字形轮廓并按非零环绕规则光栅化，写出 PNG 图集与 .bin 度量；fontkit 位置由环境变量 FONTKIT_DIR 指定 | build_ink_charset.py、fontkit | 已使用 |
 | `checks/build_material_lab.ps1` | ps1 | D 打包 | 先跑主回归，再打包 tools/ZenithMaterialLab 到 build-profile | run_wood_checks.ps1:6 | 已验证 |
 | `checks/catalogue_evidence.py` | 图鉴图片证据 | 验证体系 / 发布 | 逐剑图鉴布局矩阵与真实PNG解码/尺寸/摘要共用检查 | early_sword_evidence、cavern_sword_evidence | 141开发中 |
 | `checks/cavern_sword_evidence.py` | 双剑发布证据 | 验证体系 / 发布 | 四场景同魂/真实来源、权威授控与实际收发包/原根追斩/图片；旧专项隔离 | catalogue_evidence、release_evidence | 141同包通过 |
@@ -726,7 +734,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/vfx_library.py` | py | C 编目校验 | validate：id/类别/目录层级/引用环/清单齐全；search 检索 | VfxLibrary/library.json、run_swordbody_batch 收尾 | 已验证 |
 | `checks/volcano_flash_evidence.py` | 火山短闪多人证据 | 验证体系 / 肉前武器 | 区分实际火山命中和三端无伤短闪身份、来源与截图 | EarlyVolcanoFlash、release_evidence | 146开发中 |
 | (分组) checks/archived-oneoff/（20 个 .py） | 历史归档脚本 | 归档·一次性 | 20 个扁平存放的一次性取证/生成脚本：14 个 `make_*_evidence.py`/`make_*_preview.py`（截图与取证图）、3 个 `make_*`（mask/colorfields/gif 工具）、1 个 `extract_`（从 Calamity 抄剑弧）、1 个 `localize_`（批量改注释语言）。**无一条断言**，只产 png/json 供人看；无 csproj、无执行入口，`run_*.ps1`/`*.py` 全文检索零命中 | 成员清单 `artifacts/codebase-map/archived-oneoff-manifest.txt`；目录成因见 `artifacts/codebase-map/F-checks-fixtures.md` 5.1~5.2 | 已扫描（分组索引） |
-| (合计) | 316 条 |  |  |  |  |
+| (合计) | 318 条 |  |  |  |  |
 
 ---
 
@@ -959,6 +967,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `docs/archive/需求-天顶飞剑拖尾与剑影形态.md` | 历史归档 | 需求 / 特效 | 面向外部模型的需求书：只写现状与期望、不给实现建议，含 116 行现状描述 | SoulTrailUnits.cs | 已扫描 |
 | `docs/archive/验证记录-v0.3.11.md` | 历史归档 | 验证 | 0.3.11 的编译/夹具证据清单（零警告、生产与检查项目） | checks/ | 已扫描 |
 | `docs/六祝福-机制定稿与御剑爆发.md` | 设计定稿 | 战斗/祝福 | 六祝福机制表 + 御剑蓄条爆发定稿 | SoulCurses.cs, SoulBlessings.cs, BlessingCamera.cs | 已验证 |
+| `docs/剑宿界面-实现交接.md` | 剑宿界面实现交接 | 文档 / 界面 | 界面重做「剑宿」的交接入口：分工、设计规格、分阶段工作与已知问题；设计方 wk，实现方 GPT | SoulInkFont、SoulUI* | 现行 |
 | `docs/剑灵衍生弹幕视线修复-开发记录.md` | Markdown 开发记录（候选） | 版本记录 / 剑灵 | 剑灵代理发射原版 933 衍生剑气的视线判定修复记录：LivingChannelProjectile 拆分 Origin/Proxy 身份、伤害回调期间建立可嵌套来源上下文、CanHitWithMeleeWeapon 检查时临时切到代理；文档自述为开发候选，未打包安装、未经自然游玩验收 | ZenithReborn/LivingChannelProjectile.cs、checks/ZenithPrototypeCheck/LivingChildSightCheck.cs | 人工补写 |
 | `docs/剑魂UI贴图制作与替换手册.md` | Markdown 文档 | UI 资产文档 | UI 贴图职责、尺寸、替换、生成和验证步骤，以及统一风格规格（16 色调色板 / 2×2 硬像素 / 二值 alpha / 无抗锯齿无渐变）与资产族切片约束的单一真源 | SoulUIDecor.cs、tools/ui_texture_tiles.py | 人工补写 |
 | `docs/协作开发指南.md` | Markdown 流程文档 | 协作与上手 | 两人及以上共写时的同步流程：权限开放方式、首次上手、分支 + PR 节奏、冲突高发点与处理、不可提交清单、换行符与证据分级约定 | CODEBUDDY.md、checks/dev_setup.ps1、.gitignore | 人工补写 |
@@ -990,7 +999,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `docs/飞刃族F1-掷刃与印记.md` | 设计定稿 | 种族/飞刃 | 掷刃机制已实装，印记为留白核心设计 | FlyingBladeHand.cs, FlyingBladeShot.cs | 已验证 |
 | `docs/飞刃族F2-数量分阶与族显示.md` | 设计定稿 | 种族/飞刃 | 前四把阶梯效果 + 族归属显示 | FlyingBladeFamily.cs, WeaponFamilyTags.cs | 已验证 |
 | `docs/飞刃族FB1-候选名册与攻击方式.md` | 设计草案 | 种族/飞刃 | 引擎普查产出的 31 把名册与攻击方式 | FlyingBladeFamily.Weapons, flying-blade-survey.json | 已验证 |
-| (合计) | 254 条 |  |  |  |  |
+| (合计) | 255 条 |  |  |  |  |
 
 ---
 
