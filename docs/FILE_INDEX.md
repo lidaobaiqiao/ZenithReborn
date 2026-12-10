@@ -4,9 +4,9 @@
 
 ```text
 生成命令 : python checks/build_file_index.py      （配套审计：python checks/map_audit.py）
-生成时间 : 2026-12-10 18:49:02
+生成时间 : 2026-12-10 21:58:09
 数据来源 : docs/archive/codebase-map-survey-2026-11-03/ 下 9 份分组调查报告（A~I）的六列索引表
-索引条目 : 1049 条（去重合并 4 次重复出现；报告未覆盖的人工补写 337 条）
+索引条目 : 1052 条（去重合并 4 次重复出现；报告未覆盖的人工补写 340 条）
 覆盖口径 : 仓库内全部自有文件，与 checks/map_audit.py 的分母一致
 排除目录 : artifacts/  bin/  obj/  */__pycache__/  *.pyc  *-profile/  *-playtest/  .git/  编辑器配置目录
 整体记录 : VfxLibrary/（11756 个原版素材，按第六节单独核对）
@@ -189,6 +189,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/SoulGauntletSnapshot.cs` | 魂域连战个人快照 | 终局 / 网络 | 限定波次、剩余数量、休整和通关帧数的读写边界 | SoulGauntletTrial、SoulTrialNetwork | 160开发中 |
 | `ZenithReborn/SoulGauntletTrial.cs` | 魂域连战进度与成绩 | 终局 / 试炼 | 单机和专服波次、休整、成员归属、断线清场和角色最快成绩 | SoulTrialArena、SoulGauntletFoe、SoulTrialNetwork | 160开发中 |
 | `ZenithReborn/SoulInfoLayout.cs` | 静态类 | UI 基础设施 | `Columns`、`Tile` 宫格、`MasterDetail` 主从分栏、`Ease/Approach` | `SoulUIArchive`、`SoulUICurseUnlocks`、`SoulUIMemories`、`SoulUIInformation`、`EnvironmentUI` | 已验证 |
+| `ZenithReborn/SoulInkFont.cs` | 离线烘焙字形绘制器 | 界面 / 字体 | 加载 Assets/UI/Ink 下的字形图集与度量，逐字贴图绘制横排与竖排文字；不经过游戏字体，未烘焙字符跳过 | SoulUI、InkFontRenderCheck | 图形客户端最小验证通过 |
 | `ZenithReborn/SoulInput.cs` | 静态类 + ModPlayer | UI 基础设施 | 鼠标捕获/屏蔽/还原时序，阻止点击穿透到世界；`SetControls` 禁使用键 | `SoulUI`（Capture/Begin/End/Restore） | 已验证 |
 | `ZenithReborn/SoulItem.cs` | ModItem（partial 主分部） | 数据模型 | 剑魂物品本体：5 组槽位数组、槽号映射、容量/效力/射程、`TrySwapHost`、存读档与网络 | `SoulSupport`、`SoulProgress`、`SoulCurses`、`SoulDifficulty`、`SoulUI`、`SoulArmoryLayout` | 已验证 |
 | `ZenithReborn/SoulJourney.cs` | 旅程模型 | 成长 / 引导 | 基于当前剑魂事实组织可执行目标，真实主攻、魂芯、主线、复生缺项与探索续接，不保存额外任务进度 | SoulProgress、SoulItem、EnvironmentRules | 候选验证中 |
@@ -282,7 +283,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/WoodPlayer.cs` | ModPlayer + ModBuff ×2 | 木质族 | 成长字段与同步（action 4）、生命/防御/减伤/回复、治疗预算、`Ready` 冷却 | `ForestPower`、`WoodCombat`、`EnvironmentPlayer` | 已验证 |
 | `ZenithReborn/WoodTypes.cs` | 静态表 + GlobalItem | 木质族 | 8 把名册、`WoodLoadout`（S/生命）、掩码、`Evaluate`、八条特性文案、tooltip | `SoulSupport.FamilyItems`、`WoodCrown`、`HardOreTypes`/`WeaponFamilies` 兜底文案 | 已验证 |
 | `ZenithReborn/ZenithReborn.cs` | Mod 入口类 | 装配/网络 | 注册 P/O 键位；`HandlePacket` 分发 action 1-12 到 9 个业务模块 | `AttachmentStory`、`SoulProgress`、`SoulBossCredit`、`BlessingPlayer`、`LunarSummonRecovery`、`WoodCombat`、`EnvironmentPlayer` | 已验证 |
-| (合计) | 238 条 |  |  |  |  |
+| (合计) | 239 条 |  |  |  |  |
 
 ---
 
@@ -610,6 +611,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/archived-removed-systems/0.3.123/SpiritFamilyCheck.cs` | 历史归档夹具 | 剑灵族·断言 | 剑灵族断言 **16 条**：任一武器不得同时属于两个 spirit 成员身份、已发布成员资格不可被消费者改写 | 现役无等价"跨族互斥"断言 | 已扫描 |
 | `checks/audit_material_assets.py` | py | C 静态审计 | 材质贴图预算、shader 参数声明vs提交、源码与安装包身份 | artifacts/install-result.json、Assets/Vfx/Materials/SwordFlow | 已验证 |
 | `checks/build_file_index.py` | 构建脚本（Python 标准库） | 索引 | 抽取 9 份报告的六列索引表 → 去重合并 → 按前缀分 6 节 → 写 docs/FILE_INDEX.md；输入目录优先 docs/archive/codebase-map-survey-2026-11-03/，缺失时回退 artifacts/codebase-map/；支持 --check 只报差异 | docs/archive/codebase-map-survey-2026-11-03/*.md、docs/FILE_INDEX.md | 已验证 |
+| `checks/build_ink_charset.py` | 字形字符集汇总 | 验证体系 / 界面 | 汇总源码字符串字面量与本地化文件中的非 ASCII 字符，写出 artifacts/ink-charset.txt | build_ink_font_atlas.js | 已使用 |
 | `checks/build_material_lab.ps1` | ps1 | D 打包 | 先跑主回归，再打包 tools/ZenithMaterialLab 到 build-profile | run_wood_checks.ps1:6 | 已验证 |
 | `checks/catalogue_evidence.py` | 图鉴图片证据 | 验证体系 / 发布 | 逐剑图鉴布局矩阵与真实PNG解码/尺寸/摘要共用检查 | early_sword_evidence、cavern_sword_evidence | 141开发中 |
 | `checks/cavern_sword_evidence.py` | 双剑发布证据 | 验证体系 / 发布 | 四场景同魂/真实来源、权威授控与实际收发包/原根追斩/图片；旧专项隔离 | catalogue_evidence、release_evidence | 141同包通过 |
@@ -691,6 +693,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/run_information_gpu.ps1` | ps1 | B 图形夹具 | 信息界面 GPU，启动前清空输出目录 | artifacts/boss-unlocks-<ver>/gpu | 已验证 |
 | `checks/run_information_ui_render.ps1` | ps1 | B 图形夹具 | 界面截屏+模拟输入，断言报告绑定包哈希 | gpu.json、client.pid | 已验证 |
 | `checks/run_ingame_preview.ps1` | ps1 | B 已撤下 | 文件即一句 throw（随 0.3.60 旧材质撤下） | — | 已验证 |
+| `checks/run_ink_font_gpu.ps1` | 字形图集图形验证 | 验证体系 / 界面 | 起隔离图形客户端，在主菜单离屏绘制烘焙字形并与原版字体对照截图 | InkFontRenderCheck | 候选验证中 |
 | `checks/run_liquid_glass.ps1` | ps1 | B 图形夹具 | 编译 3 个原型 shader→打包夹具→断言 GPU 报告 | compile_liquid_glass*.py、shader-hashes.json | 已验证 |
 | `checks/run_liquid_glass_perf.ps1` | ps1 | B 图形夹具 | GPU 计时基线（识别 Steam 登录失败） | liquid-performance.json | 已验证 |
 | `checks/run_liquid_glass_trail.ps1` | ps1 | B 图形夹具 | 刀光网格原型 | liquid-trail.json | 已验证 |
@@ -723,7 +726,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/vfx_library.py` | py | C 编目校验 | validate：id/类别/目录层级/引用环/清单齐全；search 检索 | VfxLibrary/library.json、run_swordbody_batch 收尾 | 已验证 |
 | `checks/volcano_flash_evidence.py` | 火山短闪多人证据 | 验证体系 / 肉前武器 | 区分实际火山命中和三端无伤短闪身份、来源与截图 | EarlyVolcanoFlash、release_evidence | 146开发中 |
 | (分组) checks/archived-oneoff/（20 个 .py） | 历史归档脚本 | 归档·一次性 | 20 个扁平存放的一次性取证/生成脚本：14 个 `make_*_evidence.py`/`make_*_preview.py`（截图与取证图）、3 个 `make_*`（mask/colorfields/gif 工具）、1 个 `extract_`（从 Calamity 抄剑弧）、1 个 `localize_`（批量改注释语言）。**无一条断言**，只产 png/json 供人看；无 csproj、无执行入口，`run_*.ps1`/`*.py` 全文检索零命中 | 成员清单 `artifacts/codebase-map/archived-oneoff-manifest.txt`；目录成因见 `artifacts/codebase-map/F-checks-fixtures.md` 5.1~5.2 | 已扫描（分组索引） |
-| (合计) | 314 条 |  |  |  |  |
+| (合计) | 316 条 |  |  |  |  |
 
 ---
 

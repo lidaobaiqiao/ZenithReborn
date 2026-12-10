@@ -14,11 +14,11 @@
 |---|---|---|
 | 目标框架 | `net8.0`，`LangVersion 12`，`BuildMod=false` | `ZenithReborn/ZenithReborn.csproj` |
 | tML 版本 | Terraria 1.4.4，现验证 tModLoader 2026.9.3.1，生产无额外模组依赖 | `tMLMod.targets`、`ZenithReborn/build.txt` |
-| 代码规模 | `ZenithReborn/*.cs` = **239** 个，平铺在根目录（无子命名空间分层） | `ls ZenithReborn/*.cs \| wc -l` |
+| 代码规模 | `ZenithReborn/*.cs` = **240** 个，平铺在根目录（无子命名空间分层） | `ls ZenithReborn/*.cs \| wc -l` |
 | 着色器 | 3 个 `.fx`（`ZRSwordFlow` / `ZRGlassScreen` / `ZRMaterialSurface`）+ 3 个同名 `.fxc` 对照产物 | `ZenithReborn/Assets/Effects/` |
 | 资产 | 52 张 PNG（矿石剑身图集 21 / 材质贴图 12 / Boss 立绘 19）+ `SwordSpark.png` + `ZoneMask.zrdata` | 见 §15 |
 | 本地化 | `zh-Hans.hjson` / `en-US.hjson`，各 141 行，仅覆盖 `Items/Buffs/NPCs/Projectiles/Keybinds` | `ZenithReborn/Localization/` |
-| 验证体系 | 隔离夹具 `checks/ZenithPrototypeCheck`（162 个 `.cs`）、旧档探针 `checks/ZenithSaveRoundTrip`、`checks/*.py` 69 个、`checks/*.ps1` 45 个 | §17 |
+| 验证体系 | 隔离夹具 `checks/ZenithPrototypeCheck`（163 个 `.cs`）、旧档探针 `checks/ZenithSaveRoundTrip`、`checks/*.py` 70 个、`checks/*.ps1` 46 个 | §17 |
 | 打包排除 | `docs` / `checks` / `VfxLibrary` / `tools` 四目录不进成品包 | `checks/package_install.py:70` |
 
 ### 验证等级约定（全文通用）
@@ -38,14 +38,14 @@
 
 | 路径 | 规模 | 职责 | 是否进成品包 |
 |---|---|---|---|
-| `ZenithReborn/` | 239 `.cs` + Assets + Localization | 主模组全部运行时代码；文件平铺，靠文件名前缀表达归属（`Soul*`=剑魂核心/UI，`Wood*`/`Ore*`/`FlyingBlade*`/`HolyHeaven*`/`Living*`/`Environment*`=各族，`Vfx*`/`Sword*`=渲染） | 是 |
+| `ZenithReborn/` | 240 `.cs` + Assets + Localization | 主模组全部运行时代码；文件平铺，靠文件名前缀表达归属（`Soul*`=剑魂核心/UI，`Wood*`/`Ore*`/`FlyingBlade*`/`HolyHeaven*`/`Living*`/`Environment*`=各族，`Vfx*`/`Sword*`=渲染） | 是 |
 | `ZenithReborn/Assets/Effects/` | 3 `.fx` + 3 `.fxc` + 4 `.fxh` + `build-manifest.json` | 着色器与编译对照。4 个 `.fxh` 是**双重孤儿**（无 `#include`，且被 `buildIgnore` 排除） | 是（`.fxh` 被排除） |
 | `ZenithReborn/Assets/Vfx/` | `SwordBody/*.png` 21 张、`Materials/SwordFlow/*` 13 个 | 运行时贴图源（`ModContent.Request` 直接读） | 是 |
 | `ZenithReborn/Assets/UI/BossPortraits/` | 19 张 PNG + `sources.json` | Boss 动态头像图集 | 是 |
-| `checks/ZenithPrototypeCheck/` | 162 `.cs` + `Assets/` + `Localization/` | 独立验收模组，`modReferences = ZenithReborn`，用 **HintPath 引 Release DLL** | 否 |
+| `checks/ZenithPrototypeCheck/` | 163 `.cs` + `Assets/` + `Localization/` | 独立验收模组，`modReferences = ZenithReborn`，用 **HintPath 引 Release DLL** | 否 |
 | `checks/ZenithSaveRoundTrip/` | 1 `.cs` + `build.txt` | 单独按正式归档编译的旧档探针，通过原生角色与世界读写核对升级、回退与备份恢复 | 否 |
 | `checks/*.py` / `checks/*.ps1` | 69 / 45 | 构建期代码生成（`emit_*`）、资产校验、GPU 采集启动、打包安装 | 否 |
-| `docs/` | 126 顶层 `.md` + `docs/archive/` 126 `.md` | 版本记录 / 设计定稿 / 参考表 / 索引 | 否 |
+| `docs/` | 127 顶层 `.md` + `docs/archive/` 126 `.md` | 版本记录 / 设计定稿 / 参考表 / 索引 | 否 |
 | `tools/` | 222 文件 | 制作端：`ZenithMaterialLab`（独立模组）、`ilspy`、`decomp`、`xnbcli` 源码与二进制 | 部分（`tools` 目录被排除，但 `ZenithMaterialLab` 源码入库） |
 | `VfxLibrary/` | 11756 文件 | 制作端素材库 + 原版特效浏览器。`library.json` 自报 `runtimeIntegrated: false` | 否 |
 | `artifacts/` | 约 16 GB | 构建产物、备份、安装记录、调查产物。**整目录被 `.gitignore` 忽略** | 否 |
@@ -540,6 +540,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | `DrawBossUnlocks` | `SoulUIBossUnlocks.cs:11` | 两列，宽 <540 改单列 |
 | `DrawEnvironments` | `EnvironmentUI.cs:17` | |
 | `SoulInput.Capture/MaskBackground/Begin/End/Restore` | `SoulInput.cs:20` / `:41` / `:48` / `:54` / `:61` | 点击隔离时序 |
+| `SoulInkFont` 离线烘焙字形 | `SoulInkFont.cs` / `Assets/UI/Ink/InkTitle|InkBody|InkKai.{png,bin}`（生成器 `checks/build_ink_font_atlas.js` + `build_ink_charset.py`；图形夹具 `InkFontRenderCheck.cs` + `run_ink_font_gpu.ps1`） | 绘制时逐字贴图的自有字体层，不经过 `FontAssets`；只显示图集烘焙过的字符，缩小绘制需线性采样。尚未接入任何正式界面，目前只有图形夹具在用 |
 | `SoulUIDecor` 装饰层 | `SoulUIDecor.cs` / `Assets/UI/Decor/*.png`（`Ornate*` 金属角饰边条宝石按钮剑位 + `SoulCrestV2`/`Divider`/`Constellation`/`Blade`/旧 `Crest`/`Corner`） | **纯绘制装饰层，不改布局与命中框**（`internal static class`，非 `SoulUI` partial）：分片平铺/三切片/整图绘制本地生图贴图；2026-11-09 起把剑徽、按钮、槽位、边框提亮到可见强度并接入 `Pixel/Footer` 页脚横条，不再压到接近不可见。归属 §14 UI 层，依赖 `SoulUIStyle.cs`、`SoulUIInformation.cs`、`SoulUIArmoryScene.cs`、`SoulDomainUI.cs` 的调用与 `VfxIsolation.cs`（独立总闸 `UIDecor`，不进 `Branches`）；服务端 `Main.dedServ` 早退、贴图加载失败缓存 null 静默跳过 |
 | 本地生成的华丽装饰候选 | `SoulUIDecor.DrawOrnateFrame` / `DrawActionPlate` / `DrawSlotPlate`、`Assets/UI/Decor/Ornate*.png` | 面板边角、平铺边条、动作按钮和主攻剑位底座；候选未经用户美术确认，不改变交互几何 |
 | `SoulUIPixel` 像素风层 | `SoulUIPixel.cs`（成员行号随版本漂移，按符号名 grep 定位） | **界面像素风唯一规则来源**（`internal static class`，非 `SoulUI` partial）：纯绘制规则，不改布局/命中框/文字。成员：`Active`(`VfxIsolation.PixelUI && !Main.dedServ`)、`Sampler`(PointClamp)、`Sprite`/`Panel`/`Backdrop`/`HeaderBar`/`FooterBar`/`Emblem`(贴图缓存，dedServ 早退、异常吞 null)、`NinePatch`/`NinePatchScaled`(九宫格；后者分离源/目标边框宽度，源 8px 放大到屏幕 24px 形成粗颗粒硬像素，是大面板贴图主体的关键)、`StretchH`(横向三切片)、`TileFill`(像素织纹平铺)、`Quant`(RGB 8 台阶、Alpha 保留)、`Snap`/`SnapScale`、`SteppedBox`/`CornerFor`、`SteppedGlow`/`SteppedVeil`(硬边档位渐变)；总闸 `VfxIsolation.PixelUI`（独立开关，不进 `Branches`、不参与 `SetAll`）；**中文文字未点阵化**（无点阵字体资源、布局耦合 `MeasureString`），只做整数对齐；服务端不加载图形资产；2026-11-09 统一风格重制后 `Assets/UI/Pixel/` 扩充为面板/织纹/图标/环带共享资产族（新增 `Frame`/`Plate`/`Rule`/`Glow`/`Veil`/`Shard`/`Glyphs`/`Progress`/`Tab`/`Ring`），16 色调色板、2×2 硬像素、二值 alpha 的**单一真源**是 `docs/剑魂UI贴图制作与替换手册.md`「统一风格规格」 |
@@ -654,7 +655,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | 断言原语 | `Check.cs:15` `Assert(bool,string)` —— 失败即抛异常，**快速失败**；`PASS: N` 是成功数不是总数 |
 | 图形和联机入口 | 由各自 `ModSystem` 在客户端或专服钩子中读取专项参数，`checks/run_*.ps1` 准备隔离档并启动 |
 | 旧档实际读写 | `checks/run_save_roundtrip.ps1` 用候选与正式归档交替启动隔离专服。独立 `ZenithSaveRoundTrip` 探针绑定包摘要，核对物品、个人进度、世界状态与两组备份 |
-| 脚本 | `checks/*.py` 69 个（生成/校验/采集）、`checks/*.ps1` 45 个（构建/启动/上手配置） |
+| 脚本 | `checks/*.py` 70 个（生成/校验/采集）、`checks/*.ps1` 46 个（构建/启动/上手配置） |
 | 可复现发布 | `checks/reproducible_build.py` 固定 SDK 和源码路径、调用原生封装；`checks/tmod_archive.py` 只整理自产未签名包及两项开发路径。`checks/source_archive.py` 固定源码归档顺序、时间和权限，`checks/package_install.py` 绑定实际回归包和归档摘要 |
 
 **⚠ 夹具体系的 6 个陷阱（写新夹具或排查假阴性必读）**

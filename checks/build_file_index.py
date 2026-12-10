@@ -266,6 +266,9 @@ SURVEY_ARCHIVE_ROWS = [
 # 报告没有覆盖、由人工核对补写的条目（每一条都按源码/正文核过，不是占位符）。
 # 补写条目在状态列标 `人工补写`，方便与报告来源的条目区分。
 SUPPLEMENT_ROWS = [
+    ('ZenithReborn/SoulInkFont.cs', '离线烘焙字形绘制器', '界面 / 字体', '加载 Assets/UI/Ink 下的字形图集与度量，逐字贴图绘制横排与竖排文字；不经过游戏字体，未烘焙字符跳过', 'SoulUI、InkFontRenderCheck', '图形客户端最小验证通过'),
+    ('checks/build_ink_charset.py', '字形字符集汇总', '验证体系 / 界面', '汇总源码字符串字面量与本地化文件中的非 ASCII 字符，写出 artifacts/ink-charset.txt', 'build_ink_font_atlas.js', '已使用'),
+    ('checks/run_ink_font_gpu.ps1', '字形图集图形验证', '验证体系 / 界面', '起隔离图形客户端，在主菜单离屏绘制烘焙字形并与原版字体对照截图', 'InkFontRenderCheck', '候选验证中'),
     ('ZenithReborn/SoulCadence.cs', '单调攻速成长', '战斗 / 攻速', '按个人三组机械铭刻从0.65恢复至1.00，三组齐后Flow最高1.20；保留森林和迅捷支援乘区', 'SoulProgress、SoulItem、SoulCurseDescriptions', '真实ItemCheck单调时钟与全量回归验证'),
     ('ZenithReborn/LivingArmamentProgression.cs', '剑灵成长规则', '剑灵 / 成长', '8成员按1/2/4/6/8计数、索敌/跟随/攻速/分敌/阵型及下一档说明；不增加伤害倍率', 'LivingArmamentFamily、LivingArmament、SoulUILivingPanel', '127项专项与固定90帧矩阵通过'),
     ('ZenithReborn/LivingArmamentTargeting.cs', '剑灵索敌分配', '剑灵 / 索敌', '按范围与剑位选择最近目标或分配多个目标；单目标保持集火', 'LivingArmamentProgression、LivingArmament', '127项专项通过'),
