@@ -33,3 +33,6 @@ local.props
 .idea/
 # 根目录的临时清单导出（由脚本生成，可随时重建）
 artifacts-清单.csv
+
+# WorkBuddy 会话在工作区根目录生成的记忆文件，不入库
+*.miora
