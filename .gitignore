@@ -29,3 +29,7 @@ tools/xnbcli-windows-x64.zip
 workbuddy-proxy/
 # 本机 tModLoader 安装路径：由 checks/dev_setup.ps1 生成，每台机器各不相同，不入库
 local.props
+# JetBrains IDE 工程配置：每台机器不同，不入库
+.idea/
+# 根目录的临时清单导出（由脚本生成，可随时重建）
+artifacts-清单.csv

@@ -70,19 +70,19 @@ public partial class SoulUI
     private static void DrawDomainBackdrop(Rectangle panel)
     {
         EnsureEffects();float t=(float)(UiTime%3600),open=Ease((float)(UiTime-openedAt)/.55f);
-        Box(panel,new Color(5,7,13));
+        Box(panel,SoulPalette.Backdrop);
         // 稀疏背景以不同速度漂移；前景剑环保持固定，保证点击位置稳定。
         Vector2 mouse=new(Main.mouseX/(float)Math.Max(1,panel.Width)-.5f,Main.mouseY/(float)Math.Max(1,panel.Height)-.5f);
-        Glow(new(panel.Width*.60f,panel.Height*.42f),Math.Max(panel.Width,panel.Height)*.68f,new Color(38,70,94),.32f*open);
-        Glow(new(panel.Width*.83f,panel.Height*.78f),panel.Width*.30f,new Color(62,42,85),.20f*open);
-        for(int i=0;i<116;i++)
+        // 极简：只保留单一一团主色低强度光晕，去掉青色+紫色双光斑造成的脏感。
+        Glow(new(panel.Width*.58f,panel.Height*.42f),Math.Max(panel.Width,panel.Height)*.62f,SoulPalette.AccentSoft,.14f*open);
+        for(int i=0;i<72;i++)
         {
             float layer=.4f+i%3*.32f;
             float x=(i*173.37f+t*(1+i%3)*.75f)%panel.Width;
             float y=(i*89.73f+i*i*.31f)%panel.Height;
             var at=new Vector2(x,y)-mouse*(4+12*layer);
-            float flicker=.3f+.25f*MathF.Sin(t*(.4f+i%4*.2f)+i);
-            Glow(at,2+i%3,new Color(151,188,211),flicker*open);
+            float flicker=.14f+.12f*MathF.Sin(t*(.4f+i%4*.2f)+i);
+            Glow(at,1+i%2,SoulPalette.TextSub,flicker*open);
         }
         float horizon=panel.Height*.72f;
         for(int i=0;i<8;i++)
@@ -93,7 +93,7 @@ public partial class SoulUI
         }
         for(int i=-7;i<=7;i++)Line(new(panel.Width*.62f,horizon),new(panel.Width*.62f+i*panel.Width*.16f,panel.Height),Accent*.028f);
         int divider=page!=0&&page!=RecoveryPage?ContentBounds().Y-12:102;
-        Line(new(22,divider),new(panel.Right-22,divider),Champagne*.22f*open);
+        Line(new(22,divider),new(panel.Right-22,divider),SoulPalette.Line*open);
         // 分隔线下缘居中短纹样，不贯穿全屏，复用本方法内的 divider 位置。
         SoulUIDecor.DrawFooterRule(new((panel.Width-384)/2,divider-6,384,12));
     }
@@ -115,9 +115,9 @@ public partial class SoulUI
     private static void DrawDomainDifficulty(Point mouse,bool compact)
     {
         var r=DifficultyBounds();bool hover=r.Contains(mouse);bool legendary=SoulDifficulty.Legendary;
-        RoundedBox(r,legendary?new Color(39,67,40)*.85f:new Color(30,35,46)*.9f,9);
-        Line(new(r.X+12,r.Bottom-1),new(r.Right-12,r.Bottom-1),legendary?Color.LimeGreen*.5f:Champagne*.3f);
-        CenterText(compact?legendary?"传奇 · 开":"世界难度":legendary?"传奇难度 · 已开启":"切换原版传奇难度",new(r.Center.X,r.Y+9),legendary?Color.LightGreen:Champagne,.68f);
+        RoundedBox(r,legendary?SoulPalette.CardHover:SoulPalette.Card*.9f,9);
+        Line(new(r.X+12,r.Bottom-1),new(r.Right-12,r.Bottom-1),legendary?SoulPalette.Legendary*.6f:SoulPalette.Line);
+        CenterText(compact?legendary?"传奇 · 开":"世界难度":legendary?"传奇难度 · 已开启":"切换原版传奇难度",new(r.Center.X,r.Y+9),legendary?SoulPalette.Legendary:SoulPalette.TextSub,.68f);
         if(hover && Main.mouseLeft && Main.mouseLeftRelease)
         {Main.mouseLeftRelease=false;bool ok=SoulDifficulty.Toggle(out var note);DomainNote(ok,note);}
         if(hover && Main.GameUpdateCount>=feedbackUntil)

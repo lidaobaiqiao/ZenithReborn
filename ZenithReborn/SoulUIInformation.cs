@@ -9,7 +9,7 @@ namespace ZenithReborn;
 // 信息页的视觉组件与短时动画。这里不保存剑魂进度，不修改战斗和寄宿状态。
 public partial class SoulUI
 {
-    private static readonly Color InfoPanel=new(19,25,35),InfoQuiet=new(141,155,176),InfoWhite=new(234,239,246);
+    private static readonly Color InfoPanel=SoulPalette.Panel,InfoQuiet=SoulPalette.TextSub,InfoWhite=SoulPalette.TextMain;
     private static readonly Dictionary<string,(float Value,double Time)> infoMotion=[];
     private static double detailStarted;
     private static int environmentFocus=1;
@@ -79,7 +79,7 @@ public partial class SoulUI
     {
         if(!InfoVisible(r))return;
         RoundedBox(new(r.X,r.Y+3,r.Width,r.Height),Color.Black*.20f,11);
-        RoundedBox(r,Color.Lerp(InfoPanel,new Color(29,39,52),hover)*.98f,11);
+        RoundedBox(r,Color.Lerp(InfoPanel,SoulPalette.CardHover,hover)*.98f,11);
         Line(new(r.X+12,r.Y),new(r.Right-12,r.Y),accent*(.12f+hover*.35f));
         if(hover>.01f)Line(new(r.X+14,r.Bottom),new(r.Right-14,r.Bottom),accent*(hover*.27f));
     }
@@ -90,7 +90,8 @@ public partial class SoulUI
         float scale=Math.Min(1.6f,size/Math.Max(frame.Width,frame.Height));
         Main.spriteBatch.Draw(texture,at,frame,Color.White*alpha,0,frame.Size()*.5f,scale,SpriteEffects.None,0);
     }
-    private static int InfoLines(string value,int x,int y,int width,Color color,float scale=.65f,int maxLines=int.MaxValue,bool draw=true)
+    // 正文默认字号由 .65 提到 .70，提升可读性；InfoLines 逐字换行且高度自适应滚动，放大只增行不溢出。
+    private static int InfoLines(string value,int x,int y,int width,Color color,float scale=.70f,int maxLines=int.MaxValue,bool draw=true)
     {
         string line="";int lines=0,lineHeight=(int)Math.Ceiling(FontAssets.MouseText.Value.LineSpacing*scale)+3;
         foreach(char c in value)
@@ -140,7 +141,7 @@ public partial class SoulUI
     {
         if(!InfoVisible(r))return false;
         bool hovered=enabled&&InfoHovered(r);float motion=InfoHover("action/"+label,hovered);
-        RoundedBox(r,enabled?Color.Lerp(new Color(28,37,49),new Color(41,56,65),motion):new Color(23,28,36),8);
+        RoundedBox(r,enabled?Color.Lerp(SoulPalette.Card,SoulPalette.CardHover,motion):SoulPalette.Card,8);
         SoulUIDecor.DrawActionPlate(r,enabled,motion);
         Line(new(r.X+10,r.Bottom-1),new(r.Right-10,r.Bottom-1),accent*(enabled?.3f+motion*.4f:.08f));
         if(r.Width>100)Glyph(glyph,new(r.Right-22,r.Center.Y),14,enabled?accent:InfoQuiet);
@@ -155,7 +156,7 @@ public partial class SoulUI
         {
             var r=TabBounds(i);bool selectedPage=page==i||page==RecoveryPage&&i==0,hover=r.Contains(Main.mouseX,Main.mouseY);
             Color color=SoulUIPages.Color(i);float motion=InfoHover("nav/"+i,hover||selectedPage);
-            if(selectedPage||hover)RoundedBox(r,new Color(24,34,46)*(.55f+.35f*motion),8);
+            if(selectedPage||hover)RoundedBox(r,SoulPalette.Card*(.55f+.35f*motion),8);
             if(selectedPage)SoulUIDecor.DrawActionPlate(r,true,motion);
             if(r.Width>=76)
             {

@@ -29,9 +29,15 @@ internal static class DomainCheck
                 var panel=SoulUI.PanelBounds();var library=SoulUI.LibraryBounds();var work=SoulUI.ContentBounds();
                 check(panel==new Rectangle(0,0,Main.screenWidth,Main.screenHeight),"Independent scene covers the complete UI viewport");
                 var layout=SoulUI.ArmoryLayout;
-                check(panel.Contains(library)&&panel.Contains(work)&&work.Contains(layout.Stage)&&work.Contains(layout.Detail)&&
-                    (layout.Compact?library==layout.Stage:!library.Intersects(layout.Stage)&&!layout.Detail.Intersects(layout.Stage)),
-                    "配阵主页宽屏三区分开；窄屏同一区域切换，全部位于视口内");
+                // 详情收起（默认）：舞台吃满，不与其他区重叠，全部在视口内。
+                check(panel.Contains(library)&&panel.Contains(work)&&work.Contains(layout.Stage)&&
+                    (layout.Compact?library==layout.Stage:!library.Intersects(layout.Stage)),
+                    "配阵主页详情收起时舞台铺满且不与剑库重叠");
+                // 详情展开：恢复三栏，右栏与舞台分开，全部在视口内。
+                var expanded=SoulUI.ArmoryLayoutFor(true);
+                check(panel.Contains(library)&&panel.Contains(work)&&work.Contains(expanded.Stage)&&work.Contains(expanded.Detail)&&
+                    (expanded.Compact?library==expanded.Stage:!library.Intersects(expanded.Stage)&&!expanded.Detail.Intersects(expanded.Stage)),
+                    "配阵主页详情展开时宽屏三区分开；窄屏同一区域切换，全部位于视口内");
                 check(panel.Contains(SoulUI.CloseBounds()) && panel.Contains(SoulUI.DifficultyBounds()),"World difficulty and exit controls remain reachable");
                 check(SoulUI.NavigationPages.All(i=>!SoulUI.TabBounds(i).Intersects(library) && !SoulUI.TabBounds(i).Intersects(SoulUI.DifficultyBounds())),"Fragment navigation does not collide with inventory or difficulty controls");
             }

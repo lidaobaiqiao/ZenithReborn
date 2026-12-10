@@ -4,9 +4,10 @@ using Terraria;
 namespace ZenithReborn;
 
 // 配阵主页的全部几何使用界面单位；装饰动画不参与布局和命中计算。
-public readonly record struct SoulArmoryLayout(Rectangle Workspace,Rectangle Library,Rectangle Stage,Rectangle Detail,bool Compact)
+// DetailOpen 为 false 时右栏详情收起，舞台吃满右栏空间；展开时恢复三栏。
+public readonly record struct SoulArmoryLayout(Rectangle Workspace,Rectangle Library,Rectangle Stage,Rectangle Detail,bool Compact,bool DetailOpen)
 {
-    public static SoulArmoryLayout Create(int width,int height)
+    public static SoulArmoryLayout Create(int width,int height,bool detailOpen=true)
     {
         int margin=width<600?12:24;
         var work=new Rectangle(margin,116,Math.Max(1,width-margin*2),Math.Max(1,height-164));
@@ -14,12 +15,17 @@ public readonly record struct SoulArmoryLayout(Rectangle Workspace,Rectangle Lib
         if(compact)
         {
             var pane=new Rectangle(work.X,work.Y+44,work.Width,Math.Max(1,work.Height-44));
-            return new(work,pane,pane,pane,true);
+            return new(work,pane,pane,pane,true,detailOpen);
         }
         int left=Math.Clamp(width/5,244,292),right=Math.Clamp(width/4,292,340);
+        // 详情收起：舞台直接延伸到工作区右缘，右侧不留空栏。
+        if(!detailOpen)
+            return new(work,new(work.X,work.Y,left,work.Height),
+                new(work.X+left+18,work.Y,Math.Max(1,work.Width-left-18),work.Height),
+                Rectangle.Empty,false,false);
         return new(work,new(work.X,work.Y,left,work.Height),
             new(work.X+left+18,work.Y,Math.Max(1,work.Width-left-right-36),work.Height),
-            new(work.Right-right,work.Y,right,work.Height),false);
+            new(work.Right-right,work.Y,right,work.Height),false,true);
     }
     public Rectangle Mode(int index)=>new(Workspace.X+index*(Workspace.Width/3),Workspace.Y,Workspace.Width/3-6,32);
     public int SupportColumns=>Math.Max(1,Math.Min(6,(Stage.Width-28)/56));
@@ -47,19 +53,6 @@ public readonly record struct SoulArmoryLayout(Rectangle Workspace,Rectangle Lib
         int ordinal=SoulItem.SupportOrdinal(id),columns=SupportColumns;
         int start=Stage.Center.X-columns*56/2;
         return new(start+ordinal%columns*56,SupportTop(supports,scroll)+ordinal/columns*58,44,44);
-    }
-    // 木质族面板锚点：贴在剑阵左缘、圣林槽下方。
-    // 宽度取“羁绊核心环左缘”到舞台左缘的余量，因此面板整体位于圆环包围盒之外，
-    // 任何滚动位置都不会压住核心、剑位与既有的全收集/归冠标注；
-    // 纵向到支援栏标题上方 38 像素结束。舞台过窄时返回空矩形，宁可不画也不挤压剑阵。
-    public Rectangle WoodPanel(int supports,int scroll)
-    {
-        int ringLeft=(int)(Center(supports,scroll).X-Radius(supports));
-        int width=Math.Min(244,ringLeft-Stage.X-16);
-        if(width<96)return Rectangle.Empty;
-        int top=Stage.Y+152-scroll;
-        int height=Math.Min(212,SupportTop(supports,scroll)-38-top);
-        return height<150?Rectangle.Empty:new(Stage.X+8,top,width,height);
     }
     public Rectangle LibraryList=>new(Library.X+12,Library.Y+(Library.Height<240?46:106),Math.Max(1,Library.Width-24),
         Math.Max(1,Library.Height-(Library.Height<240?64:142)));

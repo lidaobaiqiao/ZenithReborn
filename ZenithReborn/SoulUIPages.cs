@@ -12,6 +12,6 @@ public static class SoulUIPages
     {for(int i=0;i<Navigation.Count;i++)if(Navigation[i]==value)return i;return -1;}
     public static string Name(int value)=>value switch {
         Weapons=>"武器寄宿",Traits=>"剑魂特性",Memories=>"成长记忆",Recovery=>"旧物取回",Catalogue=>"武器图鉴",BuildNotes=>"配阵笔记",BuildGuide=>"构筑推荐",CombatReview=>"实战记录",SurvivalTrial or GauntletTrial or PrecisionTrial=>"魂域试炼",_=>"环境之力"};
-    public static Color Color(int value)=>value switch {
-        Weapons=>new(116,224,244),Traits=>new(194,160,250),Memories=>new(252,207,113),Recovery=>new(227,170,148),Catalogue=>new(221,191,139),_=>new(126,222,151)};
+    // 极简重做：所有页签统一主强调色，页面身份靠名称、位置与选中态区分，不再用六种彩色。
+    public static Color Color(int value)=>SoulPalette.Accent;
 }

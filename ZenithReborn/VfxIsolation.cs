@@ -35,12 +35,14 @@ public static class VfxIsolation
     public static bool ViscousSlash = false;
     // 界面装饰层（SoulUIDecor）总闸：剑魂界面的硬边像素角饰、剑徽、水印与分隔纹。
     // 与 ViscousSlash 一样是独立开关：不进 Branches 数组、不参与 SetAll，
-    // 避免改变既有夹具对分支项数量与默认全开的断言。生产环境保持 true，关掉即整体隐藏全部装饰。
-    public static bool UIDecor = true;
+    // 避免改变既有夹具对分支项数量与默认全开的断言。
+    // 魂域 UI 极简重做后默认关闭：生图金边/宝石/水印会压过内容、显脏，改用纯线框 + 留白。
+    public static bool UIDecor = false;
     // 界面像素风统一总闸：有限色板、阶梯切角、硬边渐变、整数对齐与最近邻采样。
     // 与 ViscousSlash / UIDecor 同为独立开关：不进 Branches 数组、不参与 SetAll，
     // 避免改变既有夹具对分支项数量与默认全开的断言；关掉即整体回退到原版平滑界面。
-    public static bool PixelUI = true;
+    // 魂域 UI 极简重做后默认关闭：改走平滑圆角 + 细线 + 留白的现代极简风。
+    public static bool PixelUI = false;
 
     // 飞刃弹幕（FlyingBladeShot）的三项视觉分支，默认全开；都不依赖外部输入，纯代码模式下同样允许。
     // 生产环境必须为 true，否则飞刃退回"只有一张贴图在飞"。

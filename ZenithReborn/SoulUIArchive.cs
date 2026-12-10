@@ -19,10 +19,8 @@ public partial class SoulUI
     {catalogFilter=Math.Clamp(value,0,7);traitListScroll=traitDetailScroll=0;traitSelection="";}
     public static IEnumerable<SoulTrait> TraitEntries(SoulItem soul)=>SoulTraits.All(soul)
         .Where(t=>(!activeTraitsOnly||t.Active)&&(catalogFilter==0||(int)t.Category==catalogFilter-1));
-    private static Color TraitColor(TraitCategory category)=>category switch {
-        TraitCategory.Wood=>new(135,211,168),TraitCategory.Ore=>new(126,194,218),
-        TraitCategory.Growth=>new(224,193,130),TraitCategory.Heaven=>new(255,221,135),TraitCategory.Living=>new(165,220,255),
-        TraitCategory.Flying=>new(148,212,221),_=>new(184,162,224)};
+    // 极简重做：特性分类不再用六种彩色，统一主强调色；分类区分交给名称与图标。
+    private static Color TraitColor(TraitCategory category)=>SoulPalette.Accent;
     private static int TraitItem(SoulTrait trait)
     {
         if(trait.Key.StartsWith("wood-")&&int.TryParse(trait.Key[5..],out int wood)&&wood>=0&&wood<WoodTypes.Types.Length)return WoodTypes.Types[wood];
@@ -88,7 +86,7 @@ public partial class SoulUI
                 if(!r.Intersects(panes.List))continue;
                 bool chosen=traitSelection==trait.Key,hover=InfoHovered(r)&&panes.List.Contains(Main.mouseX,Main.mouseY);
                 float motion=InfoHover("trait-row/"+trait.Key,chosen||hover);Color tint=TraitColor(trait.Category);
-                if(chosen||hover)RoundedBox(r,new Color(38,48,64)*(.38f+motion*.52f),7);
+                if(chosen||hover)RoundedBox(r,SoulPalette.CardHover*(.38f+motion*.52f),7);
                 if(chosen)Box(new(r.X,r.Y+11,2,38),tint);
                 if(TraitItem(trait)>0)InfoItem(TraitItem(trait),new(r.X+29,r.Center.Y),29,trait.Active?1:.5f);
                 else Glyph(CategoryGlyph(trait.Category),new(r.X+28,r.Center.Y),22,tint);

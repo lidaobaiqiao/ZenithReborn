@@ -265,7 +265,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | `BondColors` | `BondSnapshot.cs:112` | 阶段色 / 棱彩 |
 | `NextThreshold` / `PrevThreshold` | `BondSnapshot.cs:23` / `:25`（历史快照行号，已失效） | 该属性已随死码清理删除（保留历史记录）；原「**全项目零外部引用**（早期设计残留）」为 2026-11-03 调查结论 |
 
-**关键数据流**：`SoulSupport.FamilyItems` → `WoodTypes.Mask` → `PopCount` → `Build` → `BondState` → `SoulUIArmoryBondCore.DrawCoreFlow` / `SoulUIWoodPanel` / `SoulUIArmoryDetails`。
+**关键数据流**：`SoulSupport.FamilyItems` → `WoodTypes.Mask` → `PopCount` → `Build` → `BondState` → `SoulUIArmoryBondCore.DrawCoreFlow` / `SoulUIArmoryDetails`。
 
 **修改影响提醒**：改阈值必须同步 `SoulTraits` 的写死文案（`SoulTraits.cs:26-43`）与 `SoulSupport.Grants`。`BondSnapshot.Wood` 用的是**第三套口径**（不过滤诅咒），与 `CombatWood`（过滤）可能同屏不同值 —— 属预期。
 
@@ -512,7 +512,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 
 `SoulCombatReviewHud` 从同一份记录状态显示等待、首击后倒计时及结束原因；`SoulTrialHud` 提供试炼状态，`SoulBattleHud` 统一排列两者并避开小地图。世界夹具从真实绘制入口观察战斗提示，不读取正式存档。
 
-**核心文件**：`SoulUI.cs`（主控）+ `SoulUIPages` / `SoulUIStyle` / `SoulUIEffects` / `SoulUIGlyphs` / `SoulUIInformation` / `SoulInfoLayout` / `SoulDomainUI` / `SoulUIArmory*` / `SoulArmoryLayout` / `SoulArmoryPreview` / `SoulUIArmoryBondCore` / `SoulUILibrary` / `SoulUIArchive` / `SoulUIMemories` / `SoulUICurseUnlocks` / `SoulUIBossUnlocks` / `EnvironmentUI` / `SoulUIWoodPanel`
+**核心文件**：`SoulUI.cs`（主控）+ `SoulUIPages` / `SoulUIStyle` / `SoulUIEffects` / `SoulUIGlyphs` / `SoulUIInformation` / `SoulInfoLayout` / `SoulDomainUI` / `SoulUIArmory*` / `SoulArmoryLayout` / `SoulArmoryPreview` / `SoulUIArmoryBondCore` / `SoulUILibrary` / `SoulUIArchive` / `SoulUIMemories` / `SoulUICurseUnlocks` / `SoulUIBossUnlocks` / `EnvironmentUI`
 
 | 入口 | 位置 | 说明 |
 |---|---|---|
@@ -539,7 +539,6 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | `DrawSealUnlockList` | `SoulUICurseUnlocks.cs:9` | 卡内行内展开 `DrawBossUnlocks` |
 | `DrawBossUnlocks` | `SoulUIBossUnlocks.cs:11` | 两列，宽 <540 改单列 |
 | `DrawEnvironments` | `EnvironmentUI.cs:17` | |
-| `DrawWoodPanel` | `SoulUIWoodPanel.cs:33` | 两套木剑口径：`hostedMask`（`:41`）与 `CombatWood`（`:42`） |
 | `SoulInput.Capture/MaskBackground/Begin/End/Restore` | `SoulInput.cs:20` / `:41` / `:48` / `:54` / `:61` | 点击隔离时序 |
 | `SoulUIDecor` 装饰层 | `SoulUIDecor.cs` / `Assets/UI/Decor/*.png`（`Ornate*` 金属角饰边条宝石按钮剑位 + `SoulCrestV2`/`Divider`/`Constellation`/`Blade`/旧 `Crest`/`Corner`） | **纯绘制装饰层，不改布局与命中框**（`internal static class`，非 `SoulUI` partial）：分片平铺/三切片/整图绘制本地生图贴图；2026-11-09 起把剑徽、按钮、槽位、边框提亮到可见强度并接入 `Pixel/Footer` 页脚横条，不再压到接近不可见。归属 §14 UI 层，依赖 `SoulUIStyle.cs`、`SoulUIInformation.cs`、`SoulUIArmoryScene.cs`、`SoulDomainUI.cs` 的调用与 `VfxIsolation.cs`（独立总闸 `UIDecor`，不进 `Branches`）；服务端 `Main.dedServ` 早退、贴图加载失败缓存 null 静默跳过 |
 | 本地生成的华丽装饰候选 | `SoulUIDecor.DrawOrnateFrame` / `DrawActionPlate` / `DrawSlotPlate`、`Assets/UI/Decor/Ornate*.png` | 面板边角、平铺边条、动作按钮和主攻剑位底座；候选未经用户美术确认，不改变交互几何 |

@@ -7,6 +7,8 @@ namespace ZenithReborn;
 public partial class SoulUI
 {
     private static int armoryPane,armoryScroll,armoryDetailScroll,candidateIndex=-1,previewSlot=-1;
+    // 右栏详情默认收起；舞台吃满宽度。点舞台右上角「详情」按钮切换。
+    private static bool armoryDetailOpen;
     private static Item candidateReference;
     private static SoulArmoryPreview armoryPreview;
     private static double previewUpdated,armoryFocusAt,attunedAt=-10;
@@ -18,7 +20,10 @@ public partial class SoulUI
     private static readonly List<CoreFlowEvent> coreFlows = new();
     private static void TriggerCoreFlow(int slot,double at) => coreFlows.Add(new CoreFlowEvent(at,slot));
     private static bool armorySortDamage;
-    public static SoulArmoryLayout ArmoryLayout=>SoulArmoryLayout.Create(Main.screenWidth,Main.screenHeight);
+    public static SoulArmoryLayout ArmoryLayout=>SoulArmoryLayout.Create(Main.screenWidth,Main.screenHeight,armoryDetailOpen);
+    public static bool ArmoryDetailOpen=>armoryDetailOpen;
+    // 供隔离夹具核验展开/收起两种布局：detailOpen=true 为旧三栏口径，false 为舞台铺满口径。
+    public static SoulArmoryLayout ArmoryLayoutFor(bool detailOpen)=>SoulArmoryLayout.Create(Main.screenWidth,Main.screenHeight,detailOpen);
     public static int ArmoryPane=>armoryPane;
     public static int CandidateInventorySlot=>CandidateItem==null?-1:candidateIndex;
     private static Item CandidateItem=>candidateIndex is >=0 and <50&&candidateReference!=null&&
@@ -29,6 +34,7 @@ public partial class SoulUI
     private static void ResetArmory()
     {
         armoryPane=armoryScroll=armoryDetailScroll=0;ClearArmoryCandidate();
+        armoryDetailOpen=false;
         armoryFocusAt=UiTime;attunedAt=-10;attunedItem=null;coreFlows.Clear();libraryFilter=0;armorySortDamage=false;
     }
     public static bool SelectArmoryCandidate(int inventorySlot)
@@ -77,10 +83,10 @@ public partial class SoulUI
         if(r.Top<layout.Stage.Top+6)armoryScroll=Math.Max(0,armoryScroll-layout.Stage.Top+r.Top-6);
     }
     // 圣林之冠剑位使用独立的森绿色调，与全收集奖励的香槟金、支援的紫罗兰区分。
-    private static readonly Color CrownHue=new(126,222,168);
+    private static readonly Color CrownHue=SoulPalette.Crown;
     private static string ArmorySlotCode(int id)=>id==SoulItem.LegendarySlotId?"L":
         SoulItem.IsCrownSlot(id)?$"C{id-SoulItem.CrownSlotBase+1}":
         id<10?$"{id+1:00}":
         id is 15 or 16?$"R{id-14}":$"S{SoulItem.SupportOrdinal(id)+1}";
-    private static Color ArmorySlotColor(int id)=>id<10?Accent:SoulItem.IsCrownSlot(id)?CrownHue:SoulItem.SupportOrdinal(id)>=0?new(184,163,233):Champagne;
+    private static Color ArmorySlotColor(int id)=>id<10?Accent:SoulItem.IsCrownSlot(id)?CrownHue:SoulItem.SupportOrdinal(id)>=0?SoulPalette.Support:Champagne;
 }

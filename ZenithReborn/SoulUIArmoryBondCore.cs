@@ -71,7 +71,8 @@ public partial class SoulUI
         }
 
         // 文字：族名、阶段、数量；未激活时不显示具体族名。
-        CenterText(active ? leading.DisplayName : "等 待 觉 醒", new(c.X, core.Y - ringR - 18f), colorAt(), .62f);
+        // 族名底部原先落在环顶菱形节点上（文字底 core.Y-ringR-1 vs 节点顶 core.Y-ringR-5.5），上移让出节点。
+        CenterText(active ? leading.DisplayName : "等 待 觉 醒", new(c.X, core.Y - ringR - 26f), colorAt(), .62f);
         if(compactCore)
             CenterText($"{leading.StageName} · {leading.Count}/{leading.MaxCount}",new(c.X,core.Y+ringR+12f),colorAt(),.61f);
         else

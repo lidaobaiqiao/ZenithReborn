@@ -9,14 +9,14 @@ public partial class SoulUI
     private static int armoryDetailHeight;
     private static void ArmoryMetric(string label,string value,Rectangle r,Color tint)
     {
-        RoundedBox(r,new Color(20,33,46),8);Text(label,new(r.X+12,r.Y+8),InfoQuiet,.55f);
+        RoundedBox(r,SoulPalette.Card,8);Text(label,new(r.X+12,r.Y+8),InfoQuiet,.55f);
         Text(value,new(r.X+12,r.Y+29),tint,1.08f);
     }
     private static void DrawArmoryDetails(SoulItem soul,SoulArmoryLayout layout)
     {
         var panel=layout.Detail;var area=layout.DetailBody;Item current=soul.ItemAt(selected),candidate=CandidateItem;
         var preview=CurrentArmoryPreview();Color hue=candidate!=null?Champagne:ArmorySlotColor(selected);
-        RoundedBox(panel,new Color(13,22,32),12);
+        RoundedBox(panel,SoulPalette.Panel,12);
         armoryDetailScroll=InfoScroll(area,armoryDetailScroll,armoryDetailHeight);
         int end=area.Y;
         InfoClip(area,()=>

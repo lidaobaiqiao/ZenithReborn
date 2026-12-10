@@ -29,13 +29,16 @@ public partial class SoulUI
         {
             float time=(float)(UiTime%3600),opening=Ease((float)(UiTime-openedAt)/.7f);
             Vector2 c=layout.Center(supports,armoryScroll);float radius=layout.Radius(supports);
-            Color hue=CandidateItem!=null?new(243,203,132):ArmorySlotColor(selected);
+            Color hue=CandidateItem!=null?SoulPalette.Legendary:ArmorySlotColor(selected);
             Text("御 剑 配 阵",new(area.X+16,area.Y+8-armoryScroll),InfoWhite,.94f);
-            Text($"主攻 {soul.Active.Count()} / {soul.Capacity+soul.BonusCapacity+soul.CrownCapacity+(soul.LegendaryOn?1:0)}",new(area.Right-126,area.Y+14-armoryScroll),Accent,.65f);
+            // 详情收起时右上角是「详情」开关，主攻计数改放标题右侧，避免与开关重叠。
+            Text($"主攻 {soul.Active.Count()} / {soul.Capacity+soul.BonusCapacity+soul.CrownCapacity+(soul.LegendaryOn?1:0)}",
+                new(layout.DetailOpen?area.Right-126:area.X+132,layout.DetailOpen?area.Y+14:area.Y+9-armoryScroll),Accent,.65f);
             // V2：全收集奖励仅由矿石圆满开启；木质奖励转移给圣林归冠组合。
             Text("矿石全收集",new(area.X+18,area.Y+34-armoryScroll),Champagne,.51f);
             if(soul.CrownCapacity>0||soul.CrownHosts.Any(i=>!i.IsAir))Text("圣林之冠",new(area.X+18,area.Y+84-armoryScroll),CrownHue,.51f);
-            if(soul.LegendaryOn||!soul.LegendaryHost.IsAir)Text("传奇",new(area.Right-58,area.Y+34-armoryScroll),Champagne,.51f);
+            // 详情收起时右上角留给「详情」开关，传奇标注下移一行避开按钮；展开时维持原位。
+            if(soul.LegendaryOn||!soul.LegendaryHost.IsAir)Text("传奇",new(area.Right-58,area.Y+(layout.DetailOpen?34:60)-armoryScroll),Champagne,.51f);
             // 多层低亮刻度形成仪盘深度；亮度集中在正在阅读的剑与节点上。
             Glow(c,radius*1.48f,hue,.16f);
             ArmoryDiamond(c,radius*.71f,hue*.12f);
@@ -58,12 +61,9 @@ public partial class SoulUI
             Rectangle chosen=layout.Slot(selected,supports,armoryScroll);
             // 中央羁绊核心：实时显示主导羁绊，颜色随阶段，满羁绊棱彩。
             DrawBondCore(soul,c,chosen,time,opening);
-            // 木质族面板贴在剑阵左缘、圣林槽下沿与支援栏标题之间：该矩形整体位于
-            // 核心圆环包围盒左侧，不压剑位、核心或既有的全收集/归冠标注。
-            DrawWoodPanel(soul,layout);
             foreach(int id in soul.VisibleSlotIds)DrawArmoryNode(soul,id,layout.Slot(id,supports,armoryScroll),area,time,opening);
             int supportY=layout.SupportTop(supports,armoryScroll);
-            Text($"共鸣支援   {soul.Supports.Count()} / {soul.SupportCapacity}",new(area.X+16,supportY-29),new Color(184,163,233),.66f);
+            Text($"共鸣支援   {soul.Supports.Count()} / {soul.SupportCapacity}",new(area.X+16,supportY-29),SoulPalette.Support,.66f);
             if(area.Width>430)Text("提供特性 · 不独立出剑",new(area.Right-162,supportY-27),InfoQuiet,.54f);
             InfoScrollMark(area,armoryScroll,height,Accent);
         });
@@ -74,18 +74,24 @@ public partial class SoulUI
         var item=soul.ItemAt(id);bool unlocked=Available(soul,id),focus=selected==id;
         bool hover=clip.Contains(Main.mouseX,Main.mouseY)&&r.Contains(Main.mouseX,Main.mouseY);
         float motion=InfoHover("armory/"+id,hover||focus),appear=Ease(((float)(UiTime-openedAt)-Math.Min(id,16)*.018f)/.4f);
-        Color hue=ArmorySlotColor(id),ink=unlocked?hue:new Color(92,109,129);Vector2 at=r.Center.ToVector2();
-        RoundedBox(r,Color.Lerp(new Color(14,23,34),new Color(31,50,62),motion),10);
+        Color hue=ArmorySlotColor(id),ink=unlocked?hue:SoulPalette.Disabled;Vector2 at=r.Center.ToVector2();
+        // 极简：节点底色取面板→卡片悬停两档深色，选中/悬停用主色微光提示，不再套多层装饰。
+        RoundedBox(r,Color.Lerp(SoulPalette.Panel,SoulPalette.CardHover,motion),10);
         if(id<10)SoulUIDecor.DrawSlotPlate(r,unlocked,focus||hover);
-        if(focus||hover)Glow(at,r.Width*1.15f,hue,.27f*motion);
-        if(id<10)Arc(at,r.Width*.58f,-MathHelper.PiOver2,MathHelper.TwoPi,ink*(focus?.8f:.27f),focus?1.7f:1);
-        else Line(new(r.X+8,r.Bottom),new(r.Right-8,r.Bottom),ink*(focus?.9f:.35f),focus?2:1);
+        if(focus||hover)Glow(at,r.Width*1.1f,hue,.20f*motion);
+        // 状态线一律让开槽位底部的编号：主攻槽的弧在底部开缺口，其余槽的线改画在槽顶。
+        // 编号占槽底约 14px 高，原先线画在 r.Bottom 会从编号中间穿过。
+        if(id<10)
+        {
+            // 弧从底部右侧起笔绕一整圈，底部留出 ±20° 缺口给编号。
+            Arc(at,r.Width*.58f,MathHelper.PiOver2+.35f,MathHelper.TwoPi-.7f,ink*(focus?.85f:.30f),focus?1.7f:1);
+        }
+        else Line(new(r.X+8,r.Y),new(r.Right-8,r.Y),ink*(focus?.9f:.35f),focus?2:1);
         if(focus)
         {
-            ArmoryDiamond(at,r.Width*.78f,hue*.45f);
-            Glow(at+new Vector2(0,-r.Height*.65f),4,hue,.85f);
+            ArmoryDiamond(at,r.Width*.78f,hue*.5f);
         }
-        if(!item.IsAir)ArmoryItem(item,at-new Vector2(0,2),r.Width-14,(unlocked?Color.White:new Color(133,142,156))*appear);
+        if(!item.IsAir)ArmoryItem(item,at-new Vector2(0,2),r.Width-14,(unlocked?Color.White:SoulPalette.TextDim)*appear);
         else if(unlocked)Glyph(SoulGlyph.Spark,at-new Vector2(0,3),18,ink*.65f);
         else Glyph(SoulGlyph.Lock,at-new Vector2(0,3),15,ink*.6f);
         CenterText(ArmorySlotCode(id),new(at.X,r.Bottom-5),ink,.5f);

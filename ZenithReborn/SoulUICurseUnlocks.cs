@@ -8,7 +8,7 @@ public partial class SoulUI
     private static int sealFocus=-1;
     private static int DrawSealUnlockList(SoulItem soul,int x,int y,int w)
     {
-        y=InfoHeading("六封印","只读取此剑魂的个人铭刻",x,y,w,SoulGlyph.Core,new(184,162,224));
+        y=InfoHeading("六封印","只读取此剑魂的个人铭刻",x,y,w,SoulGlyph.Core,SoulPalette.Accent);
         int sealColumns=SoulInfoLayout.Columns(w);
         for(int start=0;start<6;start+=sealColumns)
         {
@@ -17,7 +17,7 @@ public partial class SoulUI
             for(int col=0;col<sealColumns&&start+col<6;col++)
             {
                 int i=start+col;var curse=(SoulCurse)i;var stage=soul.Curse(curse);
-                Color tint=stage==CurseStage.Blessed?Champagne:stage>=CurseStage.Released?new(130,208,171):new(209,142,164);
+                Color tint=stage==CurseStage.Blessed?SoulPalette.Legendary:stage>=CurseStage.Released?SoulPalette.Accent:SoulPalette.Warn;
                 var r=SoulInfoLayout.Tile(new(x,y,w,116),col,sealColumns,116);
                 if(InfoVisible(r))
                 {

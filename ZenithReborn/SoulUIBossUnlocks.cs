@@ -7,7 +7,7 @@ namespace ZenithReborn;
 public partial class SoulUI
 {
     private static double bossAnimationStarted;
-    private static readonly Color BossLit=new(127,223,190),BossGold=new(225,192,123);
+    private static readonly Color BossLit=SoulPalette.BossLit,BossGold=SoulPalette.BossGold;
     private static int DrawBossUnlocks(SoulBossUnlockView view,int x,int y,int width,bool draw)
     {
         if(draw)
@@ -60,7 +60,7 @@ public partial class SoulUI
         if(!InfoVisible(r))return;
         float alpha=DetailReveal;bool done=target.Recorded;
         Color accent=done?BossLit:InfoQuiet;
-        RoundedBox(r,(done?new Color(24,43,43):new Color(20,27,38))*alpha,9);
+        RoundedBox(r,(done?SoulPalette.CardHover:SoulPalette.Card)*alpha,9);
         if(done)Box(new(r.X,r.Y+15,2,r.Height-30),accent*.8f*alpha);
         Vector2 at=new(r.X+46,r.Center.Y-7);
         if(done)Glow(at,53,BossLit,.25f*alpha);
@@ -80,7 +80,7 @@ public partial class SoulUI
     {
         if(!InfoVisible(r))return;
         float alpha=DetailReveal;bool lit=reward.Active;Color accent=reward.Stage==CurseStage.Blessed?BossGold:BossLit;
-        RoundedBox(r,(lit?new Color(26,38,43):new Color(20,26,36))*alpha,9);
+        RoundedBox(r,(lit?SoulPalette.CardHover:SoulPalette.Card)*alpha,9);
         if(lit)Line(new(r.X+15,r.Y),new(r.Right-15,r.Y),accent*.6f*alpha,1.5f);
         string stage=reward.Stage switch{CurseStage.Weakened=>"削弱",CurseStage.Released=>"解除",_=>"祝福"};
         string title=$"累计 {reward.Count} 位 · {stage}{SoulCurses.Names[(int)curse]}";

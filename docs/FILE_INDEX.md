@@ -4,9 +4,9 @@
 
 ```text
 生成命令 : python checks/build_file_index.py      （配套审计：python checks/map_audit.py）
-生成时间 : 2026-11-22 15:13:28
+生成时间 : 2026-12-10 18:49:02
 数据来源 : docs/archive/codebase-map-survey-2026-11-03/ 下 9 份分组调查报告（A~I）的六列索引表
-索引条目 : 1050 条（去重合并 4 次重复出现；报告未覆盖的人工补写 337 条）
+索引条目 : 1049 条（去重合并 4 次重复出现；报告未覆盖的人工补写 337 条）
 覆盖口径 : 仓库内全部自有文件，与 checks/map_audit.py 的分母一致
 排除目录 : artifacts/  bin/  obj/  */__pycache__/  *.pyc  *-profile/  *-playtest/  .git/  编辑器配置目录
 整体记录 : VfxLibrary/（11756 个原版素材，按第六节单独核对）
@@ -27,7 +27,7 @@
 报告                    索引表  原始行  通配展开  省略合并  无法解析  历史快照
 A-soul-core.md          1       32      0         0         0         1
 B-families.md           1       39      0         0         0         0
-C-ui.md                 1       22      0         0         0         0
+C-ui.md                 1       22      0         0         1         0
 D-render-vfx.md         1       49      5         0         0         0
 E-checks-scripts.md     1       93      0         0         0         0
 F-checks-fixtures.md    2       113     0         0         0         0
@@ -247,7 +247,6 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/SoulUIStyle.cs` | partial 分部 | 公共样式 | `RoundedBox`、`DrawChrome`(休眠)、`DrawPageSurface`、`GroupCaption`、`Champagne` 色 | `SoulUI.Box/Line` | 已验证 |
 | `ZenithReborn/SoulUISurvivalTrial.cs` | 生存试炼入口和成绩页 | 终局 / 界面 | 显示规则与奖励，处理开始、主动退出和成绩查阅 | SoulUIMemories、SoulUIPages、SoulSurvivalTrial | 156开发中 |
 | `ZenithReborn/SoulUIWeaponCatalogue.cs` | UI partial | 武器全集 / 界面 | 独立武器图鉴页面，持有/有效寄宿/缺项与阶段筛选，固定列表详情分别滚动 | WeaponCatalogue、SoulUIPages、SoulInfoLayout | 本轮实现 |
-| `ZenithReborn/SoulUIWoodPanel.cs` | partial 分部 | 木质族面板（V2） | 标题/5 阶段轨/8 剑网格/4 数值/4 复合羁绊灯/自绘 tooltip；两套木剑口径 | `BondSnapshot.Wood`、`WoodBondCore`、`WoodTypes`、`ForestPower`、`WoodCrown` | 已验证 |
 | `ZenithReborn/SoulVisuals.cs` | C# ModSystem | 拖尾/取色 | `Tint()` 三级取色表 + `PostDrawTiles` 世界层绘制入口 | 全模块取色、`SoulSceneRefraction.CompositingReady` | 已验证 |
 | `ZenithReborn/SoulWeaponProcState.cs` | 四剑状态 | 肉前武器 / 预算 | 同玩家同魂/提供武器冷却及每个真实主攻实例的一次命中预算，过期回收，不靠换持物重置 | EarlySwordRules、EarlySwordCombat、EarlySwordSpecial | 140开发中 |
 | `ZenithReborn/SoulWeaponProvider.cs` | 具名武器提供资格 | 共享战斗 / 来源 | 只从有效主槽或支援解析能力提供者，排除暂停和取回物品 | SoulItem.TraitMains、SoulItem.TraitSupports | 既有半成品，未验收 |
@@ -283,7 +282,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/WoodPlayer.cs` | ModPlayer + ModBuff ×2 | 木质族 | 成长字段与同步（action 4）、生命/防御/减伤/回复、治疗预算、`Ready` 冷却 | `ForestPower`、`WoodCombat`、`EnvironmentPlayer` | 已验证 |
 | `ZenithReborn/WoodTypes.cs` | 静态表 + GlobalItem | 木质族 | 8 把名册、`WoodLoadout`（S/生命）、掩码、`Evaluate`、八条特性文案、tooltip | `SoulSupport.FamilyItems`、`WoodCrown`、`HardOreTypes`/`WeaponFamilies` 兜底文案 | 已验证 |
 | `ZenithReborn/ZenithReborn.cs` | Mod 入口类 | 装配/网络 | 注册 P/O 键位；`HandlePacket` 分发 action 1-12 到 9 个业务模块 | `AttachmentStory`、`SoulProgress`、`SoulBossCredit`、`BlessingPlayer`、`LunarSummonRecovery`、`WoodCombat`、`EnvironmentPlayer` | 已验证 |
-| (合计) | 239 条 |  |  |  |  |
+| (合计) | 238 条 |  |  |  |  |
 
 ---
 

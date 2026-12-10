@@ -50,7 +50,7 @@ public partial class SoulUI
                 var e=entries[i];var row=new Rectangle(panes.List.X+6,panes.List.Y+i*62-weaponListScroll,panes.List.Width-14,58);
                 if(!row.Intersects(panes.List))continue;
                 bool selected=e.Number==weaponFocus;
-                if(selected||InfoHovered(row))RoundedBox(row,new Color(38,48,64)*.8f,7);
+                if(selected||InfoHovered(row))RoundedBox(row,SoulPalette.CardHover*.8f,7);
                 if(selected)Box(new(row.X,row.Y+10,2,38),accent);
                 InfoItem(e.Type,new(row.X+26,row.Center.Y),30,Owned(e)?1:.48f);
                 Text(Fit(e.Name,row.Width-66,.78f),new(row.X+51,row.Y+7),Owned(e)?InfoWhite:Muted,.78f);

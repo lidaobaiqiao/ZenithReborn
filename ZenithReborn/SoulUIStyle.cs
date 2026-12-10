@@ -10,7 +10,8 @@ public partial class SoulUI
     // 记录 veilTexture 是否指向 tML 托管的贴图资产（EnsureVeil 复用 VeilSprite 时为 true）。
     // 外部资产由 tML 负责释放，Unload 不得手动 Dispose，否则缓存里会留下已释放的纹理。
     private static bool veilIsSkin;
-    private static readonly Color Champagne=new(206,187,143);
+    // 次要强调文字色：取介于主文字与次文字之间的柔和暖中性色，作标题/强调说明时清晰可读，又不抢主强调青金。
+    private static readonly Color Champagne=SoulPalette.TextWarm;
 
     // 圆角始终使用界面单位；这里只画半透明表面，不进行屏幕模糊。
     private static void RoundedBox(Rectangle r,Color color,int radius=12)
@@ -117,7 +118,7 @@ public partial class SoulUI
         {
             // 整页底层先铺一层可平铺像素织纹，再叠面板与页背景，让贴图成为界面底子。
             SoulUIPixel.TileFill(SoulUIPixel.Backdrop,body,Color.White*.14f,4);
-            if(page!=0)RoundedBox(body,SoulUIPixel.Quant(new Color(11,17,26)*.93f),14);
+            if(page!=0)RoundedBox(body,SoulPalette.Panel,14);
             SoulUIDecor.DrawPageBackdrop(body,page,true);
 
             return;
@@ -139,8 +140,8 @@ public partial class SoulUI
         }
         else
         {
-            RoundedBox(new(body.X-2,body.Y,body.Width+4,body.Height),SoulUIPixel.Quant(new Color(12,14,18)*.93f),14);
-            Line(new(body.X+16,body.Y),new(body.Right-16,body.Y),SoulUIPixel.Quant(Champagne*.16f));
+            RoundedBox(new(body.X-2,body.Y,body.Width+4,body.Height),SoulPalette.Panel,14);
+            Line(new(body.X+16,body.Y),new(body.Right-16,body.Y),SoulPalette.Line);
             SoulUIDecor.DrawPageBackdrop(body,page,false);
         }
     }

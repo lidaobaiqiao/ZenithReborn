@@ -243,7 +243,7 @@ public partial class SoulUI
         }
         int supportCount=editing?.VisibleSupportCount??5;
         Arc(center,radius+62,MathHelper.ToRadians(supportCount<=6?4:-10),
-            MathHelper.ToRadians(Math.Min(11,supportCount)*20-12),new Color(185,171,234)*.24f*opening);
+            MathHelper.ToRadians(Math.Min(11,supportCount)*20-12),SoulPalette.Support*.24f*opening);
         Arc(center,radius+62,MathHelper.ToRadians(-151),MathHelper.ToRadians(40),Champagne*.28f*opening);
         Point mouse=new(Main.mouseX,Main.mouseY);
         foreach(int i in soul.VisibleSlotIds)
@@ -259,8 +259,8 @@ public partial class SoulUI
                 Array.Resize(ref slotChangedAt,i+1);Array.Resize(ref slotLit,i+1);
             }
             Rectangle r=SlotBounds(i);Vector2 at=r.Center.ToVector2();var item=soul.ItemAt(i);bool unlocked=Available(soul,i);
-            Color family=i<10?Accent:SoulItem.IsCrownSlot(i)?CrownHue:SoulItem.SupportOrdinal(i)>=0?new(185,171,234):Champagne;
-            Color color=unlocked?family:new Color(78,89,108);
+            Color family=i<10?Accent:SoulItem.IsCrownSlot(i)?CrownHue:SoulItem.SupportOrdinal(i)>=0?SoulPalette.Support:Champagne;
+            Color color=unlocked?family:SoulPalette.Disabled;
             bool lit=!item.IsAir&&unlocked;
             int signature=HashCode.Combine(item.type,item.prefix,unlocked);
             if(lastSlotType[i]!=signature)
@@ -327,7 +327,7 @@ public partial class SoulUI
         GroupCaption("矿石全收集 · 真实剑位",new(body.X+8,body.Y+16-scroll),Champagne);
         if(soul.CrownCapacity>0||soul.CrownHosts.Any(i=>!i.IsAir))
             GroupCaption("圣林之冠 · 真实剑位",new(body.X+8,body.Y+38-scroll),CrownHue);
-        GroupCaption("支援剑位 · 仅特性",new(body.Right-148,body.Y+RingCanvasHeight-30-scroll),new(185,171,234));
+        GroupCaption("支援剑位 · 仅特性",new(body.Right-148,body.Y+RingCanvasHeight-30-scroll),SoulPalette.Support);
     }
     private static void DrawLegendarySlot(SoulItem soul,int index,Rectangle r,Rectangle body,Point mouse,float time,float opening)
     {
@@ -335,8 +335,8 @@ public partial class SoulUI
         Item item=soul.ItemAt(index);
         bool on=soul.LegendaryOn;
         bool hover=body.Contains(mouse)&&r.Contains(mouse);
-        Color gold=new(246,210,120);
-        Color color=on?gold:new Color(112,98,72);
+        Color gold=SoulPalette.Legendary;
+        Color color=on?gold:SoulPalette.Disabled;
         float pulse=.8f+.2f*MathF.Sin(time*2.4f+1.3f);
         float appear=opening;
         // 沿用剑环节点风格，用金色光环、旋转弧线和星点标识难度专属剑位。

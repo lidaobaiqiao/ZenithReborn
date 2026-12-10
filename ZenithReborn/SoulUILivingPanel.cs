@@ -26,7 +26,7 @@ public partial class SoulUI
             var cell=new Rectangle(x+i%columns*cellWidth,y+i/columns*52,cellWidth-4,48);
             if(render)
             {
-                RoundedBox(cell,hosted?new Color(30,47,61)*.72f:new Color(18,26,36)*.55f,5);
+                RoundedBox(cell,hosted?SoulPalette.CardHover*.72f:SoulPalette.Card*.55f,5);
                 if(hosted)Border(cell,accent*.25f);
                 InfoItem(type,new(cell.X+22,cell.Y+23),27,hosted?1f:.35f);
                 string name=Lang.GetItemNameValue(type);
@@ -42,7 +42,7 @@ public partial class SoulUI
             var cell=new Rectangle(x+i*stageWidth,y,stageWidth-3,48);
             if(render)
             {
-                RoundedBox(cell,reached?new Color(39,59,72)*.76f:new Color(18,26,34)*.5f,4);
+                RoundedBox(cell,reached?SoulPalette.CardHover*.76f:SoulPalette.Card*.5f,4);
                 if(current)Border(cell,accent*.65f);
                 CenterText(LivingArmamentProgression.StageNames[tier],new(cell.Center.X,cell.Y+12),reached?accent:InfoQuiet,.56f);
                 CenterText(LivingArmamentProgression.Thresholds[i]+" 种",new(cell.Center.X,cell.Y+32),reached?InfoWhite:InfoQuiet,.44f);

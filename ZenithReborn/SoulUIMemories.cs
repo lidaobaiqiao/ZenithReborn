@@ -80,7 +80,7 @@ public partial class SoulUI
         for(int i=0;i<10;i++)
         {
             var r=SoulInfoLayout.Tile(new(x,y,w,96),i,columns,96);bool done=i<unlocked,next=i==unlocked;
-            Color tint=done?new(130,208,171):next?Champagne:InfoQuiet;
+            Color tint=done?SoulPalette.Accent:next?SoulPalette.Legendary:InfoQuiet;
             if(!InfoVisible(r))continue;
             float hover=InfoHover("gate/"+i,focused==i||InfoHovered(r));InfoSurface(r,tint,hover);
             Vector2 center=new(r.Center.X,r.Y+35);
@@ -99,7 +99,7 @@ public partial class SoulUI
         }
         y+=rows*(96+SoulInfoLayout.Gap);
         string condition=focused==0?"与友善史莱姆王对话，接受祝福「附着」。":SoulProgress.SlotGates[focused-1].Requirement;
-        y=InfoBlock($"第 {focused+1:00} 剑位 · {(focused<unlocked?"已解封":focused==unlocked?"下一目标":"等待前序解封")}",condition,x,y,w,focused<unlocked?new(130,208,171):Champagne,SoulGlyph.Blade);
+        y=InfoBlock($"第 {focused+1:00} 剑位 · {(focused<unlocked?"已解封":focused==unlocked?"下一目标":"等待前序解封")}",condition,x,y,w,focused<unlocked?SoulPalette.Accent:SoulPalette.Legendary,SoulGlyph.Blade);
         if(!soul.KingMemory)y=InfoBlock("凝胶信物","新角色自带信物。旧角色可用凝胶10＋坠落之星1，在工作台制作。",x,y,w,InfoQuiet,SoulGlyph.Core);
         return y;
     }

@@ -124,11 +124,10 @@
 | 顺序 | 可能模块 | 优先检查 | 关联检查位置 |
 |---|---|---|---|
 | 1 | 详情页走**克隆**评估，不写回真身 | `ZenithReborn/SoulArmoryPreview.cs:8`（`Evaluate` 克隆整件剑魂跑真实 `TrySwapHost`）→ 预览合法但真身未变 | `checks/ZenithPrototypeCheck/Check.cs`（深克隆套件） |
-| 2 | 木质面板同屏两套口径 | `ZenithReborn/SoulUIWoodPanel.cs:41`（`hostedMask`，不过滤）vs `:42`（`CombatWood`，过滤） | `checks/run_information_ui_render.ps1` |
-| 3 | 羁绊核心与战斗侧不同源 | `ZenithReborn/BondSnapshot.cs:59`（不叠 `TraitEnabled`）→ 与 `ZenithReborn/SoulCurses.cs:86` 可能差 1~7 把 | — |
-| 4 | 图鉴 `Active` 是**手写复算**，与战斗侧两份代码 | `ZenithReborn/SoulTraits.cs:16`（`All`）；例：`ore-tier-2` 用 `oreCount`，战斗侧用 `OreFamily.MainDamageMultiplier`（`ZenithReborn/OreFamily.cs:83`） | `checks/ZenithPrototypeCheck/TraitsCheck.cs` |
-| 5 | 成套浮窗路径是休眠代码 | `ZenithReborn/SoulDomainUI.cs:13`（`DomainMode` **默认 true，游戏内无写入点**，只有 checks 会置 false）→ `DrawChrome`/`DrawSoulRing`/`HandleWindowDrag` 约 300 行只在夹具里跑到 | `checks/ZenithPrototypeCheck/Check.cs:102`（`SoulUI.DomainMode=false`） |
-| 6 | 点击命中框与绘制不同源 | `ZenithReborn/SoulUI.cs:211`（`SlotBounds`）vs `ZenithReborn/SoulArmoryLayout.cs:31`（`Slot`）vs `ZenithReborn/SoulItem.cs:28`（`SupportOrdinal`）三处必须同口径 | `checks/run_soul_input.ps1` |
+| 2 | 羁绊核心与战斗侧不同源 | `ZenithReborn/BondSnapshot.cs:59`（不叠 `TraitEnabled`）→ 与 `ZenithReborn/SoulCurses.cs:86` 可能差 1~7 把 | — |
+| 3 | 图鉴 `Active` 是**手写复算**，与战斗侧两份代码 | `ZenithReborn/SoulTraits.cs:16`（`All`）；例：`ore-tier-2` 用 `oreCount`，战斗侧用 `OreFamily.MainDamageMultiplier`（`ZenithReborn/OreFamily.cs:83`） | `checks/ZenithPrototypeCheck/TraitsCheck.cs` |
+| 4 | 成套浮窗路径是休眠代码 | `ZenithReborn/SoulDomainUI.cs:13`（`DomainMode` **默认 true，游戏内无写入点**，只有 checks 会置 false）→ `DrawChrome`/`DrawSoulRing`/`HandleWindowDrag` 约 300 行只在夹具里跑到 | `checks/ZenithPrototypeCheck/Check.cs:102`（`SoulUI.DomainMode=false`） |
+| 5 | 点击命中框与绘制不同源 | `ZenithReborn/SoulUI.cs:211`（`SlotBounds`）vs `ZenithReborn/SoulArmoryLayout.cs:31`（`Slot`）vs `ZenithReborn/SoulItem.cs:28`（`SupportOrdinal`）三处必须同口径 | `checks/run_soul_input.ps1` |
 
 ### 现象：改完代码跑回归失败 / 回归假绿
 | 顺序 | 可能模块 | 优先检查 | 关联检查位置 |

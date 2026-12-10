@@ -26,7 +26,8 @@ public partial class SoulUI : ModSystem
     private static string feedback = "";
     private static ulong feedbackUntil;
     private static RasterizerState clipState;
-    private static readonly Color Ink = new(230, 232, 235), Muted = new(158, 165, 176), Accent = new(148, 202, 208);
+    // 三个语义别名统一指向调色板：主要文字、次要文字、主强调色。
+    private static readonly Color Ink = SoulPalette.TextMain, Muted = SoulPalette.TextSub, Accent = SoulPalette.Accent;
     public static SoulItem EditingSoul => editing;
     public static string HoveredSlotRequirement { get; private set; } = "";
     public static bool IsEditing(SoulItem soul) => ReferenceEquals(editing, soul);
@@ -344,7 +345,7 @@ public partial class SoulUI : ModSystem
     {
         Point mouse=new(Main.mouseX,Main.mouseY);
         bool hover=r.Contains(mouse) && ContentBounds().Contains(mouse);
-        RoundedBox(r, enabled ? hover?new Color(62,69,72)*.9f:new Color(36,41,47)*.9f : new Color(26,28,33)*.8f,8);
+        RoundedBox(r, enabled ? hover?SoulPalette.CardHover:SoulPalette.Card : SoulPalette.Panel*.9f,8);
         Line(new(r.X+10,r.Bottom-1),new(r.Right-10,r.Bottom-1),enabled?Accent*(hover?.55f:.22f):Color.White*.07f);
         // 按钮维持单行，按实际字宽缩放文字，避免溢出。
         float scale=Math.Min(.76f,(r.Width-16)/Math.Max(1,FontAssets.MouseText.Value.MeasureString(label).X));
@@ -399,7 +400,7 @@ public partial class SoulUI : ModSystem
                 "尚未附着 · 第一剑位仅供预览",new(panel.X+18,panel.Y+43),Accent,panel.Width<430?.61f:.73f);
         }
         var close=CloseBounds();
-        if(close.Contains(mouse)) RoundedBox(close,new Color(112,62,65)*.62f,8);
+        if(close.Contains(mouse)) RoundedBox(close,SoulPalette.Warn*.5f,8);
         Text("×",new(close.X+10,close.Y+4),Ink,.88f);
         HandleNavigation(); if(editing==null) return;
         body=ContentBounds();
@@ -501,10 +502,10 @@ public partial class SoulUI : ModSystem
         for(int local=0;local<8;local++)
         {
             int i=17+local; Rectangle r=ExtendedSlotBounds(local); Item item=stored[i]; bool unlocked=Available(soul,i);
-            Color tint=unlocked?(i<19?Accent:new(185,171,234)):new(75,85,102);
+            Color tint=unlocked?(i<19?Accent:SoulPalette.Support):SoulPalette.Disabled;
             bool hovered=b.Contains(mouse)&&r.Contains(mouse);
-            Box(r,hovered?new(53,70,95):new(29,41,60));
-            Border(r,selected==i?Color.Gold:hovered?tint:tint*.55f);
+            Box(r,hovered?SoulPalette.CardHover:SoulPalette.Card);
+            Border(r,selected==i?SoulPalette.Legendary:hovered?tint:tint*.55f);
             Text(i<19?$"N{i-6}":$"S{i-13}",new(r.X+3,r.Y+1),tint,.48f);
             if(!item.IsAir)
             {
