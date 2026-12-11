@@ -34,7 +34,8 @@ public partial class SoulUI
             SelectMemoryGroup(i);
             if(memoryTab==i)
             {
-                if(SoulUIPixel.Active&&SoulUIPixel.Sprite("Tab")!=null)
+                if(JNavigation) JActiveTab(r);
+                else if(SoulUIPixel.Active&&SoulUIPixel.Sprite("Tab")!=null)
                     CmpTabStrip(new(r.X+12,r.Bottom-1,Math.Max(1,r.Width-24),2),Champagne*.8f);
                 else
                     Box(new(r.X+12,r.Bottom-1,Math.Max(1,r.Width-24),2),Champagne*.8f);

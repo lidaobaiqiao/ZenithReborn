@@ -33,8 +33,11 @@ public partial class SoulUI
         for(int index=0;index<buildGuideTabs.Length;index++)
         {
             bool current=index==buildGuideIndex;
-            string label=buildGuideTabs[index]+(current?" · 当前":"");
-            if(!InfoAction(new(x+index*(tabWidth+8),y,tabWidth,32),label,current?Champagne:InfoQuiet,glyph:SoulGlyph.Blade))continue;
+            string label=buildGuideTabs[index]+(current && !JNavigation?" · 当前":"");
+            var tab = new Rectangle(x+index*(tabWidth+8),y,tabWidth,32);
+            bool pressed = InfoAction(tab,label,current?Champagne:InfoQuiet,glyph:SoulGlyph.Blade);
+            if (current && JNavigation) JActiveTab(tab);
+            if (!pressed) continue;
             guidePlacement = null;
             buildGuideIndex=index;
             buildGuideScroll=buildGuideContentHeight=0;

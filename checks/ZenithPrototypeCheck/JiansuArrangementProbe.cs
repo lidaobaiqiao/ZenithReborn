@@ -109,6 +109,14 @@ internal static class JiansuArrangementProbe
     {
         var ring = Nodes(soul);
         int clickable = 0;
+        Input(ring[0], width, height, true, true);
+        Input(ring[0], width, height, false, false);
+        Input(new Vector2(800, 68), width, height, false, false, sky: false);
+        capture("满编选中命星");
+        Input(ring[2], width, height, false, false);
+        capture("满编悬停杀星");
+        Input(new Vector2(800, 68), width, height, false, false, sky: false);
+        capture("移开恢复选中");
         foreach (var node in ring)
         {
             Input(node.Value, width, height, true, true);

@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Terraria;
+using Terraria.GameInput;
 
 namespace ZenithReborn;
 
@@ -9,7 +10,7 @@ namespace ZenithReborn;
 public partial class SoulUI
 {
     private sealed record JiansuDrag(SoulItem Soul, int Slot, Item Item, Vector2 Start, Vector2 Offset,
-        Vector2 Position, bool Moving, bool Inside);
+        Vector2 Position, bool Moving, bool Inside, int Swap = -1);
     private sealed record JiansuUndo(SoulItem Soul, SoulJiansuPreset Preset, ImmutableSortedDictionary<int, Vector2> Positions,
         SoulJiansuPreset AppliedPreset, ImmutableSortedDictionary<int, Vector2> AppliedPositions);
     private static JiansuUndo jiansuUndo;
@@ -24,7 +25,11 @@ public partial class SoulUI
     ];
     private static readonly string[] JiansuPresetNames = ["同心环", "北斗", "剑锋", "归位"];
 
-    private static void CancelJiansuArrangement() => jiansuDrag = null;
+    private static void CancelJiansuArrangement()
+    {
+        if (jiansuDrag is { Swap: >= 0 }) jCompare = null;
+        jiansuDrag = null;
+    }
 
     private static bool CanUndoJiansu(SoulItem soul) => jiansuUndo is { } step && ReferenceEquals(step.Soul, soul) &&
         step.AppliedPreset == soul.JiansuPreset && ReferenceEquals(step.AppliedPositions, soul.JiansuPositions);
@@ -41,9 +46,29 @@ public partial class SoulUI
         Sync(soul);
     }
 
+    // Shift 明确要求换位，普通拖动仍只让位。两个位置共用一次撤销和同步。
+    private static void ExchangeJPositions(SoulItem soul, int first, int second)
+    {
+        var stars = JiansuSlots(soul);
+        var a = stars.FirstOrDefault(s=>s.Id==first);
+        var b = stars.FirstOrDefault(s=>s.Id==second);
+        if (a == null || b == null || first == second) return;
+        var previous = soul.JiansuPositions;
+        if (!soul.TrySetJiansuPosition(first,SoulJiansuPlacement.ToNormalized(b.Position)) ||
+            !soul.TrySetJiansuPosition(second,SoulJiansuPlacement.ToNormalized(a.Position)))
+        {
+            soul.JiansuPositions = previous;
+            return;
+        }
+        jiansuUndo = new(soul,soul.JiansuPreset,previous,soul.JiansuPreset,soul.JiansuPositions);
+        jCompare = new(b.Item,a.Item,JNow+2);
+        Sync(soul);
+    }
+
     private static bool UndoJiansuLayout(SoulItem soul)
     {
         if (!CanUndoJiansu(soul)) return false;
+        jCompare = null;
         soul.JiansuPreset = jiansuUndo.Preset;
         soul.JiansuPositions = jiansuUndo.Positions;
         jiansuUndo = null;
@@ -65,6 +90,7 @@ public partial class SoulUI
         jView = SoulJiansuPlacement.Fit((int)(Main.screenWidth / uiScale), (int)(Main.screenHeight / uiScale));
         var mouse = new Vector2(Main.mouseX, Main.mouseY) / (uiScale * jView.Scale);
         jPointer = mouse.ToPoint();
+        if (jPointer.X < JLeft && (Main.mouseLeft || PlayerInput.ScrollWheelDelta != 0)) jScrollTarget = -1;
         if (jLibraryGrab >= 0)
         {
             if (!Main.mouseLeft || Main.mouseRight) jLibraryGrab = -1;
@@ -127,17 +153,24 @@ public partial class SoulUI
             mouse = jView.Unproject(mouse);
             bool moved = drag.Moving || Vector2.DistanceSquared(mouse, drag.Start) >= 16;
             Vector2 destination = drag.Position;
+            int swap = -1;
             if (inside && moved)
             {
                 var others = SoulJiansuLayout.Read(soul).Where(seat => seat.Id != drag.Slot).Select(seat => seat.Position).ToArray();
                 destination = SoulJiansuPlacement.Place(mouse + drag.Offset, others);
+                if (Main.keyState.IsKeyDown(Keys.LeftShift) || Main.keyState.IsKeyDown(Keys.RightShift))
+                {
+                    var peer = PickJiansuStar(JiansuSlots(soul),mouse.ToPoint());
+                    if (peer != null && peer.Id != drag.Slot) { swap = peer.Id; destination = peer.Position; }
+                }
             }
             if (held)
-                jiansuDrag = drag with { Position = destination, Moving = moved, Inside = inside };
+                jiansuDrag = drag with { Position = destination, Moving = moved, Inside = inside, Swap = swap };
             else
             {
                 CancelJiansuArrangement();
-                if (inside && moved) CommitJiansuLayout(soul, soul.JiansuPreset, drag.Slot, destination);
+                if (swap >= 0) ExchangeJPositions(soul,drag.Slot,swap);
+                else if (inside && moved) CommitJiansuLayout(soul, soul.JiansuPreset, drag.Slot, destination);
             }
             return true;
         }
@@ -150,8 +183,12 @@ public partial class SoulUI
             return true;
         }
         mouse = jView.Unproject(mouse);
-        var hit = PickJiansuStar(JiansuSlots(soul), mouse.ToPoint());
-        if (hit == null) return false;
+        var hit = JPickDisplayed(JiansuSlots(soul), mouse.ToPoint());
+        if (hit == null)
+        {
+            if (JDropSky.Contains(jPointer)) jTrackFocus = -1;
+            return false;
+        }
         FocusJiansuStar(soul, hit.Id);
         jiansuDrag = new(soul, hit.Id, hit.Item, mouse, hit.Position - mouse, hit.Position, false, true);
         return true;

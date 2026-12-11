@@ -37,6 +37,7 @@ public partial class SoulUI
         bool leavingPreview=DomainMode&&page==0&&candidateIndex>=0;
         if(DomainMode&&page==0)ClearArmoryCandidate();
         if(selected!=slot||leavingPreview){armoryFocusAt=UiTime;armoryDetailScroll=0;armoryPreview=null;}
+        if (JNavigation && page == SoulUIPages.Weapons) jTrackFocus = slot;
         selected=slot;
     }
     public static IEnumerable<int> LibraryItems(Player player)=>SoulArmoryPreview.BackpackItems(player);

@@ -30,7 +30,7 @@ public partial class SoulUI
     private static bool jiansuPreview;
     private static SoulInkFont jTitle, jBody, jKai;
     private static Texture2D jSkyTexture, jGlowTexture;
-    private readonly record struct JiansuIcon(Item Item, Vector2 At, float Size, Color Tint);
+    private readonly record struct JiansuIcon(Item Item, Vector2 At, float Size, Color Tint, bool Paused = false);
 
     // 只保存在当前 tML 客户端，不随世界、角色或剑魂同步。
     private static string JPreferencePath => Path.Combine(Main.SavePath, "ModConfigs", "ZenithReborn.interface");
@@ -41,6 +41,7 @@ public partial class SoulUI
         jiansuPreview = true;
         try
         {
+            jAnimate = !File.Exists(JMotionPath) || File.ReadAllText(JMotionPath).Trim() != "off";
             if (File.Exists(JPreferencePath))
                 jiansuPreview = File.ReadAllText(JPreferencePath).Trim() != "legacy";
         }
@@ -111,12 +112,18 @@ public partial class SoulUI
         SoulJiansuTracks formation = SoulJiansuTracks.Read(soul, seats);
         JiansuSlot[] stars = ProjectJiansuSlots(soul, seats, showDrag: true);
         UpdateJiansuUnlocks(soul, stars);
-        JiansuSlot focus = FocusJiansuSlot(stars);
-        JiansuLink[] tracks = JiansuLinks(stars, formation);
         jView = SoulJiansuPlacement.Fit(panel.Width, panel.Height);
+        ProjectJMotion(stars, seats);
+        var focus = FocusJiansuSlot(stars);
+        var pinned = focus?.Id == jTrackFocus ? focus : null;
+        JiansuLink[] tracks = JiansuLinks(stars, formation);
+        TickJScroll();
         var shelf = ReadJiansuLibrary(stars, player);
         var row = JIdle ? shelf.Rows.FirstOrDefault(r => VisibleJiansuRow(r.Bounds) && r.Bounds.Contains(jPointer)) : null;
         var hovered = JHover(JDropSky) ? PickJiansuStar(stars, jView.Unproject(jPointer.ToVector2()).ToPoint()) : row?.Entry.Slot;
+        if (JHover(JDropSky) && hovered != null && pinned == null && hovered.Id != jLastHover)
+            RevealJRow(shelf, hovered.Id);
+        FocusJMotion(stars,pinned,hovered,tracks);
         Matrix old = Main.UIScaleMatrix;
         Matrix fit = Matrix.CreateScale(jView.Scale) * old;
         var icons = new List<JiansuIcon>();
@@ -129,20 +136,25 @@ public partial class SoulUI
             DepthStencilState.None, RasterizerState.CullNone, null, fit);
         try
         {
-            DrawJiansuBackdrop();
+            DrawJiansuBackdrop(stars);
             DrawJiansuHeader(soul);
-            DrawJiansuLibrary(shelf, focus, hovered, icons);
+            DrawJiansuLibrary(shelf, pinned, hovered, icons);
+            DrawJDetailSequence(soul, player, focus, pinned, tracks, formation.SpeedPercent, icons);
             DrawJiansuSky(stars, tracks, focus, hovered, soul.JiansuPreset, icons);
-            DrawJiansuDetail(soul, player, focus, tracks, formation.SpeedPercent, icons);
+            DrawJFlight(icons);
             if (jiansuHosting) DrawJiansuHostDrag(soul, icons);
             JLine(0, JBottom, JWidth, JBottom, JGold * .12f);
             string hint = JiansuHint(soul, hovered, row, formation);
-            JText(jBody, JFit(jBody, hint, 13, JWidth - 48), 24, JBottom + 21, 13, JIdle ? JMuted : JInk);
+            DrawJHint(hint);
             batch.End();
             // 字形保持线性采样，原版物品则保留像素边缘。
             batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
                 DepthStencilState.None, RasterizerState.CullNone, null, fit);
-            foreach (var icon in icons) ArmoryItem(icon.Item, icon.At, icon.Size, icon.Tint);
+            foreach (var icon in icons)
+            {
+                ArmoryItem(icon.Item, icon.At, icon.Size, icon.Tint);
+                if (icon.Paused) DrawPauseMark(icon.At, 11 * jView.IconScale);
+            }
             if (JTyping) Main.instance.DrawWindowsIMEPanel(new Vector2(JLibraryFind.Left, JLibraryFind.Bottom), .8f);
         }
         finally
@@ -159,6 +171,7 @@ public partial class SoulUI
         if (jiansuDrag is { Moving: true } drag)
         {
             if (!drag.Inside) return "已移出天幕 · 松手取消排布";
+            if (drag.Swap >= 0) return $"{drag.Item.Name} · 松手与{soul.ItemAt(drag.Swap).Name}交换位置 · 右键取消";
             int current = SoulJiansuTracks.Read(soul).SpeedPercent;
             return $"{drag.Item.Name} · 剑魂攻速 +{current}% → +{formation.SpeedPercent}% · 松手放置 · 右键取消";
         }
@@ -169,6 +182,7 @@ public partial class SoulUI
             return drop.Exchange ? $"{host.Item.Name} · 松手换下{soul.ItemAt(drop.Slot).Name}，原剑回到背包 · 右键取消"
                 : $"{host.Item.Name} · {SlotName(drop.Slot)} · 松手寄宿 · 右键取消";
         }
+        if (JHover(JMotionButton)) return "剑宿动效 · 关闭后直接显示结果";
         if (JTyping || JHover(JLibraryFind)) return JFindHelp;
         if (JConfirmDifficulty) return JDifficultyHint() + " · 右键取消";
         if (JHover(JDifficultyButton)) return JDifficultyHint();
@@ -192,7 +206,7 @@ public partial class SoulUI
         if (hovered != null) return $"{hovered.Item.Name} · {SlotName(hovered.Id)} · " +
             (jiansuHosting ? "点击查看详情" : "点击查看详情，按住拖动排布") + undo;
         if (!jiansuHosting && JiansuPresetButtons.Any(JHover)) return "套用阵型会重置手动位置 · Ctrl+Z 撤销上一次排布";
-        return (jiansuHosting ? "拖入空处寄宿 · 拖到剑星上交换" : "拖动剑星排布 · 同族相邻自动成轨") + undo + " · " + JFindHelp +
+        return (jiansuHosting ? "拖入空处寄宿 · 拖到剑星上交换" : "拖动剑星排布 · Shift+拖动交换位置 · 同族相邻自动成轨") + undo + " · " + JFindHelp +
             $" · {JiansuAssignedKey() ?? "F6"} 切回旧界面 · P / Esc 关闭";
     }
 
@@ -205,11 +219,14 @@ public partial class SoulUI
         // 只有自行创建的程序纹理由这里释放，字体图集由加载器托管。
         jSkyTexture?.Dispose();
         jGlowTexture?.Dispose();
-        jSkyTexture = jGlowTexture = null;
+        jDisk?.Dispose();
+        jSpike?.Dispose();
+        jSkyTexture = jGlowTexture = jDisk = jSpike = null;
     }
 
     private static bool HandleJiansuHeader(Point pointer)
     {
+        if (page == SoulUIPages.Weapons && JMotionButton.Contains(pointer)) { ToggleJMotion(); return true; }
         if (HandleJiansuDifficulty(pointer)) return true;
         if (page == SoulUIPages.Weapons && JLegacyButton.Contains(pointer)) return ToggleJiansuPreview();
         if (JCloseButton.Contains(pointer))
@@ -242,6 +259,9 @@ public partial class SoulUI
         return false;
     }
 
+    private static void JActiveTab(int x, int y = 52) => JLine(x - 13, y, x + 13, y, JJade, 2);
+    private static void JActiveTab(Rectangle tab) => JActiveTab(tab.Center.X, tab.Bottom - 1);
+
     private static void DrawJiansuHeader(SoulItem soul)
     {
         JBox(0, 0, JWidth, JTop, JNight * .4f);
@@ -255,7 +275,8 @@ public partial class SoulUI
         {
             int x = JTabBounds(i).Center.X;
             JText(jBody, JTabNames[i], x, 33, 15.5f, JHover(JTabBounds(i)) ? JJade : NavigationPages[i] == page ? JInk : JMuted, .5f);
-            if (NavigationPages[i] == page) JDot(new(x, 52), 2.2f, JCinnabar);
+            if (NavigationPages[i] == page || NavigationPages[i] == SoulUIPages.Memories && TrialPages.Contains(page))
+                JActiveTab(x);
         }
         JLine(656, 23, 656, 43, JGold * .35f);
         for (int i = 0; i < JToolCount; i++)
@@ -264,12 +285,14 @@ public partial class SoulUI
             bool active = JTools[i] == page;
             JText(jBody, JPageName(JTools[i]), bounds.Center.X, 33, 14,
                 JHover(bounds) ? JJade : active ? JInk : JMuted, .5f);
-            if (active) JDot(new(bounds.Center.X, 52), 2.2f, JCinnabar);
+            if (active) JActiveTab(bounds.Center.X);
         }
         if (page != SoulUIPages.Weapons)
             JText(jBody, "返回 · " + JPageName(JParent), JBackButton.Center.X, 33, 14, JHover(JBackButton) ? JJade : JInk, .5f);
         else
         {
+            JText(jKai, jAnimate ? "动效 · 开" : "动效 · 关", JMotionButton.Center.X, 33, 13,
+                JHover(JMotionButton) ? JJade : JMuted, .5f);
             if (JConfirmDifficulty)
             {
                 JText(jBody, jRestoreDifficulty ? "确认恢复" : "确认开启", JArrangeModeButton.Center.X, 33, 13, JHover(JArrangeModeButton) ? JJade : JPale, .5f);
@@ -292,10 +315,10 @@ public partial class SoulUI
 
     private static void DrawJiansuModes()
     {
-        JDot(new(JRight + (jiansuHosting ? 182 : 120), 32), 2, JJade);
+        JActiveTab(JRight + (jiansuHosting ? 200 : 142));
         JText(jKai, "排布", JRight + 128, 32, 14.5f, JHover(JArrangeModeButton) ? JJade : jiansuHosting ? JDim : JInk);
         JLine(JRight + 176, 24, JRight + 176, 40, JGold * .3f);
-        JText(jKai, "寄宿", JRight + (jiansuHosting ? 194 : 186), 32, 14.5f, JHover(JHostModeButton) ? JJade : jiansuHosting ? JInk : JDim);
+        JText(jKai, "寄宿", JRight + 186, 32, 14.5f, JHover(JHostModeButton) ? JJade : jiansuHosting ? JInk : JDim);
     }
 
     private static float JMeasure(SoulInkFont font, string text, float size) => font.Covers(text)
@@ -304,6 +327,7 @@ public partial class SoulUI
 
     private static void JText(SoulInkFont font, string text, float x, float y, float size, Color color, float anchor = 0)
     {
+        color *= jOpacity;
         x -= JMeasure(font, text, size) * anchor;
         if (font.Covers(text))
             font.Draw(Main.spriteBatch, text, new(x, y + size * .36f), color, size);
@@ -316,7 +340,7 @@ public partial class SoulUI
     {
         if (font.Covers(text))
         {
-            font.DrawVertical(Main.spriteBatch, text, new(x, y), y, color, size, step / size);
+            font.DrawVertical(Main.spriteBatch, text, new(x, y), y, color*jOpacity, size, step / size);
             return;
         }
         foreach (var rune in text.EnumerateRunes())
@@ -334,7 +358,7 @@ public partial class SoulUI
     }
 
     private static void JBox(int x, int y, int w, int h, Color color) =>
-        Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(x, y, w, h), new Rectangle(0, 0, 1, 1), color);
+        Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(x, y, w, h), new Rectangle(0, 0, 1, 1), color*jOpacity);
 
     private static void JLine(float x1, float y1, float x2, float y2, Color color, float width = 1) =>
         JLine(new(x1, y1), new(x2, y2), color, width);
@@ -342,15 +366,15 @@ public partial class SoulUI
     private static void JLine(Vector2 a, Vector2 b, Color color, float width = 1)
     {
         Vector2 delta = b - a;
-        Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, a, new Rectangle(0, 0, 1, 1), color,
+        Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, a, new Rectangle(0, 0, 1, 1), color*jOpacity,
             MathF.Atan2(delta.Y, delta.X), new Vector2(0, .5f), new Vector2(delta.Length(), width), SpriteEffects.None, 0);
     }
 
     private static void JDot(Vector2 at, float radius, Color color) =>
-        Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, at, new Rectangle(0, 0, 1, 1), color,
+        Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, at, new Rectangle(0, 0, 1, 1), color*jOpacity,
             0, new Vector2(.5f), radius * 2, SpriteEffects.None, 0);
 
     private static void JDiamond(Vector2 at, float radius, Color color) =>
-        Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, at, new Rectangle(0, 0, 1, 1), color,
+        Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, at, new Rectangle(0, 0, 1, 1), color*jOpacity,
             MathHelper.PiOver4, new Vector2(.5f), radius * 1.414f, SpriteEffects.None, 0);
 }

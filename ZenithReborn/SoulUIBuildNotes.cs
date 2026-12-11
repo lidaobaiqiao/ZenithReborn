@@ -42,13 +42,14 @@ public partial class SoulUI
         {
             var button = new Rectangle(x + index * (buttonWidth + 8), y, buttonWidth, 34);
             bool current = index == buildNoteIndex;
-            string label = $"方案 {index + 1}" + (current ? " · 当前" : "");
+            string label = $"方案 {index + 1}" + (current && !JNavigation ? " · 当前" : "");
             if (InfoAction(button, label, current ? Champagne : InfoQuiet, glyph: SoulGlyph.Book))
             {
                 buildNoteIndex = index;
                 buildNoteScroll = 0;
                 confirmBuildNoteOverwrite = false;
             }
+            if (current && JNavigation) JActiveTab(button);
         }
         y += 42;
 

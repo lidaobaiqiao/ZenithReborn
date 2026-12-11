@@ -1,0 +1,229 @@
+using Microsoft.Xna.Framework;
+using System.IO;
+using Terraria;
+
+namespace ZenithReborn;
+
+// 剑宿只有一个游戏时钟。输入改目标，画面采样当前值，物品与战斗只读已提交的剑位。
+public partial class SoulUI
+{
+    private static bool jAnimate = true;
+    private static double jClock;
+    private static float jFrozenRing;
+    private static float JNow => (float)jClock;
+    private static Rectangle JMotionButton => new(JRight + 8, 14, 90, 38);
+    private static string JMotionPath => Path.Combine(Main.SavePath, "ModConfigs", "ZenithReborn.motion");
+
+    public override void UpdateUI(GameTime gameTime)
+    {
+        if (Main.dedServ || Main.gameMenu || !JNavigation || Main.gamePaused || !Main.instance.IsActive) return;
+        jClock += Math.Min(1d / 30, gameTime.ElapsedGameTime.TotalSeconds);
+    }
+
+    private static void ToggleJMotion()
+    {
+        jAnimate = !jAnimate;
+        jFrozenRing = JNow;
+        ClearJMotion();
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(JMotionPath));
+            File.WriteAllText(JMotionPath, jAnimate ? "on" : "off");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { DomainNote(false, "动效已切换，本次选择未能保存。"); }
+    }
+
+    private static float JUnit(float x) => Math.Clamp(x, 0, 1);
+    private static float JOut(float x) => 1 - MathF.Pow(1 - JUnit(x), 3);
+    private static float JMove(float x)
+    {
+        x = JUnit(x);
+        return x * x * (3 - 2 * x);
+    }
+    private static float JElapsed(float start, float duration) => jAnimate ? JUnit((JNow - start) / duration) : 1;
+
+    // 中断时从当前样本重新起步，退出比进入短。
+    private sealed class JTween
+    {
+        private float from, target, at, span;
+        public float Value => !jAnimate || span <= 0 ? target :
+            MathHelper.Lerp(from, target, target > from ? JOut((JNow-at)/span) : MathF.Pow(JUnit((JNow-at)/span), 2));
+        public void Set(float next, float seconds, float delay = 0)
+        {
+            if (next == target) return;
+            from = Value;
+            target = next;
+            at = JNow + delay;
+            span = jAnimate ? seconds : 0;
+        }
+        public void Snap(float value) { from = target = value; span = 0; }
+    }
+
+    private sealed class JMotionNode
+    {
+        public Item Item;
+        public Vector2 Origin, Target, At;
+        public float Started, Duration, Ripple = -100, Land = -100;
+        public bool Returning, Yielding, Dragged;
+        public readonly JTween Rays = new(), Hover = new(), Lift = new(), Active = new(), Label = new();
+        public readonly Queue<(Vector2 Point, float Time)> Trail = new();
+    }
+
+    private static readonly Dictionary<int, JMotionNode> jNodes = new();
+    private static readonly JTween jQuiet = new();
+    private static int jLastFixed = -1, jLastHover = -1, jLit = -1, jScrollTarget = -1;
+    private static float jBusyUntil, jSwitchAt, jScrollAt, jScrollStart, jFocusAt;
+    private static Color jCloud, jCloudFrom, jCloudTo;
+    private static float jCloudAt;
+    private static float JAmbient => jAnimate ? 1 - .5f * jQuiet.Value : 0;
+    private static void JBusy(float seconds) => jBusyUntil = Math.Max(jBusyUntil, JNow + seconds);
+
+    private static void ClearJMotion()
+    {
+        jNodes.Clear();
+        jLastFixed = jLastHover = jLit = jScrollTarget = -1;
+        jBusyUntil = jSwitchAt = -100;
+        jQuiet.Snap(0);
+        jCloud = jCloudFrom = jCloudTo = Color.Transparent;
+        jOldHint = jHint = null;
+        jFlight = null;
+        jCompare = null;
+        jDetail = jOutgoing = null;
+        jStarStates.Clear();
+        jSegments.Clear();
+        jCommitted.Clear();
+        jSeenTracks = false;
+    }
+
+    private static void ProjectJMotion(JiansuSlot[] stars, JiansuSeat[] seats)
+    {
+        int moving = JPreviewMove ? jiansuDrag.Slot : -1;
+        for (int i = 0; i < stars.Length; i++)
+        {
+            var star = stars[i];
+            if (!jNodes.TryGetValue(star.Id, out var n) || !ReferenceEquals(n.Item, star.Item))
+            {
+                jNodes[star.Id] = n = new() { Item = star.Item, At = star.Position, Target = star.Position };
+                n.Active.Snap(star.Unlocked ? 1 : 0);
+                n.Label.Snap(1);
+            }
+            bool drag = moving == star.Id;
+            bool yield = moving >= 0 && !drag && star.Position != seats[i].Position;
+            if (n.Dragged && !drag) { n.Land = JNow; JBusy(.35f); }
+            if (!jAnimate || drag || yield)
+            {
+                n.Duration = 0;
+                n.At = n.Target = star.Position;
+            }
+            else if (n.Target != star.Position)
+            {
+                float distance = Vector2.Distance(star.Position, n.At);
+                n.Origin = n.At;
+                n.Target = star.Position;
+                n.Returning = n.Yielding || n.Dragged;
+                n.Started = JNow + (n.Returning ? 0 : .038f * JUnit(distance / 900));
+                n.Duration = n.Returning ? .28f : .36f;
+                JBusy(n.Duration + .04f);
+            }
+            if (n.Duration > 0)
+            {
+                float p = JElapsed(n.Started, n.Duration);
+                float f = n.Returning ? 1 + (p - 1) * (p - 1) * (2 * p - 1) : JMove(p);
+                n.At = Vector2.Lerp(n.Origin, n.Target, f);
+                if (p >= 1) n.Duration = 0;
+            }
+            n.Dragged = drag;
+            n.Yielding = yield;
+            n.Active.Set(star.Unlocked ? 1 : 0, star.Unlocked ? .2f : .15f);
+            n.Lift.Set(drag ? 1 : 0, drag ? .08f : .27f);
+            while (n.Trail.TryPeek(out var old) && JNow-old.Time >= .19f) n.Trail.Dequeue();
+            if (jAnimate && star.Unlocked && (drag || n.Duration > 0 && !n.Returning) &&
+                (n.Trail.Count == 0 || n.Trail.Last().Time != JNow)) n.Trail.Enqueue((n.At, JNow));
+            stars[i] = star with { Position = n.At };
+        }
+    }
+
+    private static JiansuSlot JPickDisplayed(JiansuSlot[] stars, Point pointer)
+    {
+        foreach (var star in stars)
+        {
+            Vector2 at = jNodes.TryGetValue(star.Id, out var n) && ReferenceEquals(n.Item, star.Item) &&
+                n.Target == star.Position && n.Duration > 0 ? n.At : star.Position;
+            if (SoulJiansuPlacement.HitBox(at).Contains(pointer)) return star with { Position = at };
+        }
+        return null;
+    }
+
+    private static void FocusJMotion(JiansuSlot[] stars, JiansuSlot fixedStar, JiansuSlot hover, JiansuLink[] tracks)
+    {
+        int pinned = fixedStar?.Id ?? -1, temp = hover?.Id ?? -1;
+        if (pinned != jLastFixed)
+        {
+            jSwitchAt = JNow + (jLastFixed >= 0 ? .075f : 0);
+            jLastFixed = pinned;
+            JBusy(.85f);
+        }
+        if (temp != jLastHover)
+        {
+            jLastHover = temp;
+            if (temp >= 0 && temp != pinned) jNodes[temp].Ripple = JNow;
+            JBusy(.34f);
+        }
+        int lit = temp >= 0 ? temp : pinned;
+        if (lit != jLit) { jFocusAt = JNow; jLit = lit; }
+        if (!JIdle || Main.mouseLeft || Main.keyState != Main.oldKeyState) JBusy(.16f);
+        jQuiet.Set(JNow < jBusyUntil ? 1 : 0, JNow < jBusyUntil ? .06f : .18f);
+        Color tint = fixedStar is { Unlocked: true, Family.Length: > 0 } ? JFamilyColor(fixedStar.Family) : Color.Transparent;
+        if (tint != jCloudTo) { jCloudFrom = jCloud; jCloudTo = tint; jCloudAt = JNow; }
+        jCloud = Color.Lerp(jCloudFrom, jCloudTo, JMove(JElapsed(jCloudAt,.85f)));
+        foreach (var star in stars)
+        {
+            var n = jNodes[star.Id];
+            bool chosen = star.Id == pinned;
+            bool over = star.Id == temp;
+            bool connected = lit < 0 || chosen || over || tracks.Any(t =>
+                t.A.Id == lit && t.B.Id == star.Id || t.B.Id == lit && t.A.Id == star.Id);
+            n.Label.Set(connected ? 1 : .26f, .16f);
+            n.Hover.Set(over ? 1 : 0, over ? .15f : .1f);
+            n.Rays.Set(chosen || over ? 1 : 0, chosen || over ? .17f : .075f,
+                chosen ? Math.Max(0, jSwitchAt-JNow) : 0);
+        }
+    }
+
+    private static void RevealJRow(JiansuLibrary shelf, int id)
+    {
+        var row = shelf.Rows.FirstOrDefault(r => r.Entry.Slot?.Id == id);
+        if (row == null || VisibleJiansuRow(row.Bounds)) { jScrollTarget = -1; return; }
+        int delta = row.Bounds.Top < JiansuLibraryList.Top ? row.Bounds.Top - JiansuLibraryList.Top - 12 :
+            row.Bounds.Bottom - JiansuLibraryList.Bottom + 10;
+        int target = Math.Clamp(shelf.Scroll + delta, 0, shelf.Limit);
+        if (target == jScrollTarget) return;
+        jScrollTarget = target;
+        jScrollAt = JNow;
+        jScrollStart = shelf.Scroll;
+    }
+
+    private static void TickJScroll()
+    {
+        if (jScrollTarget < 0) return;
+        float t = JElapsed(jScrollAt,.25f);
+        jiansuLibraryScroll = (int)MathF.Round(MathHelper.Lerp(jScrollStart,jScrollTarget,JOut(t)));
+        if (t >= 1) jScrollTarget = -1;
+    }
+
+    private static string jHint, jOldHint;
+    private static float jHintAt;
+    private static void DrawJHint(string hint)
+    {
+        if (jHint != hint)
+        {
+            jOldHint = jHint;
+            jHint = hint;
+            jHintAt = JNow;
+        }
+        float p = jOldHint == null ? 1 : JElapsed(jHintAt,.1f);
+        JText(jBody, JFit(jBody, p < .45f ? jOldHint : hint, 13, JWidth-48), 24, JBottom+21, 13,
+            JJade * (p < .45f ? 1-p/.45f : (p-.45f)/.55f));
+    }
+}

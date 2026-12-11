@@ -92,6 +92,8 @@ public partial class SoulUI : ModSystem
     public override void OnWorldUnload()
     {
         editing = null; HoveredSlotRequirement = ""; SoulInput.Reset(); ResetWindowPosition(); SelectPage(0); HeroPrefixCompat.Clear();ResetInformation();ResetArmory();
+        ClearJMotion();
+        jClock = 0;
         jiansuPreview = false;
     }
     public override void PostUpdateInput()

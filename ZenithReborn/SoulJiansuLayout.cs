@@ -60,15 +60,7 @@ internal static class SoulJiansuLayout
         {
             Item item = soul.ItemAt(id);
             if (item.IsAir) continue;
-            int support = SoulItem.SupportOrdinal(id);
-            JiansuRole role = id < 10 ? JiansuRole.Main : support >= 0 ? JiansuRole.Support
-                : id == SoulItem.LegendarySlotId ? JiansuRole.Legendary : JiansuRole.Reward;
-            int ordinal = role switch
-            {
-                JiansuRole.Main => id, JiansuRole.Support => support,
-                JiansuRole.Reward => SoulItem.IsCrownSlot(id) ? id - SoulItem.CrownSlotBase + 2 : id - 15, _ => 0,
-            };
-            if (role == JiansuRole.Support && ordinal >= JSupportAnchors.Length) continue;
+            if (!Describe(id, out var role, out int ordinal)) continue;
             Vector2 position = id == moving ? FromNormalized(target) : CanvasPosition(soul, id, role, ordinal);
             result.Add(new(id, item, slots.IsOpen(id), role, ordinal, position));
         }
@@ -80,6 +72,20 @@ internal static class SoulJiansuLayout
             occupied.Add(position);
         }
         return result.ToArray();
+    }
+
+    // 空的未解锁位只借用锚点供界面绘制，不能作为已有寄宿参与让位或成轨。
+    internal static bool Describe(int id, out JiansuRole role, out int ordinal)
+    {
+        int support = SoulItem.SupportOrdinal(id);
+        role = id < 10 ? JiansuRole.Main : support >= 0 ? JiansuRole.Support
+            : id == SoulItem.LegendarySlotId ? JiansuRole.Legendary : JiansuRole.Reward;
+        ordinal = role switch
+        {
+            JiansuRole.Main => id, JiansuRole.Support => support,
+            JiansuRole.Reward => SoulItem.IsCrownSlot(id) ? id - SoulItem.CrownSlotBase + 2 : id - 15, _ => 0,
+        };
+        return role != JiansuRole.Support || ordinal < JSupportAnchors.Length;
     }
 
     internal static Vector2 CanvasPosition(SoulItem soul, int id, JiansuRole role, int ordinal)

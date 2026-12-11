@@ -115,8 +115,10 @@ public partial class SoulUI
         for (int i = 0; i < TrialPages.Length; i++)
         {
             bool current = page == TrialPages[i];
-            if (!InfoAction(new(x + (i + 1) * step, y + 2, step - 8, 32), TrialNames[i] + (current ? " · 当前" : ""),
-                current ? Champagne : InfoQuiet, glyph: SoulGlyph.Blade) || current) continue;
+            var tab = new Rectangle(x + (i + 1) * step, y + 2, step - 8, 32);
+            bool pressed = InfoAction(tab, TrialNames[i], current ? JJade : InfoQuiet, glyph: SoulGlyph.Blade);
+            if (current) JActiveTab(tab);
+            if (!pressed || current) continue;
             SelectPage(TrialPages[i]);
             return true;
         }

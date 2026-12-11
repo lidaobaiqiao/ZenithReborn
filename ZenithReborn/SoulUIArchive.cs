@@ -46,7 +46,8 @@ public partial class SoulUI
         if(InfoAction(activeMode,"当前生效",activeTraitsOnly?accent:InfoQuiet,true,SoulGlyph.Check))SelectTraitScope(true);
         if(InfoAction(allMode,"全部特性",!activeTraitsOnly?accent:InfoQuiet,true,SoulGlyph.Book))SelectTraitScope(false);
         var chosenMode=activeTraitsOnly?activeMode:allMode;
-        if(SoulUIPixel.Active&&SoulUIPixel.Sprite("Tab")!=null)
+        if(JNavigation) JActiveTab(chosenMode);
+        else if(SoulUIPixel.Active&&SoulUIPixel.Sprite("Tab")!=null)
             CmpTabStrip(new(chosenMode.X+12,chosenMode.Bottom-1,chosenMode.Width-24,2),accent*.8f);
         else
             Box(new(chosenMode.X+12,chosenMode.Bottom-1,chosenMode.Width-24,2),accent*.8f);
@@ -61,7 +62,8 @@ public partial class SoulUI
             if(InfoAction(r,label,catalogFilter==i?accent:InfoQuiet,true,i==0?SoulGlyph.Book:CategoryGlyph((TraitCategory)(i-1))))SelectTraitCategory(i);
             if(catalogFilter==i)
             {
-                if(SoulUIPixel.Active&&SoulUIPixel.Sprite("Tab")!=null)
+                if(JNavigation) JActiveTab(r);
+                else if(SoulUIPixel.Active&&SoulUIPixel.Sprite("Tab")!=null)
                     CmpTabStrip(new(r.X+12,r.Bottom-1,Math.Max(1,r.Width-24),2),accent*.8f);
                 else
                     Box(new(r.X+12,r.Bottom-1,Math.Max(1,r.Width-24),2),accent*.8f);

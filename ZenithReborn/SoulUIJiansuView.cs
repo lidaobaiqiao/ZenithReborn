@@ -47,10 +47,16 @@ public partial class SoulUI
         _ => JMuted,
     };
 
-    private static JiansuSeat[] JiansuDisplaySeats(SoulItem soul) =>
-        JPreviewMove && ReferenceEquals(soul, jiansuDrag.Soul)
-            ? SoulJiansuLayout.PreviewMove(soul, jiansuDrag.Slot, jiansuDrag.Position)
-            : SoulJiansuLayout.Read(soul);
+    private static JiansuSeat[] JiansuDisplaySeats(SoulItem soul)
+    {
+        if (!JPreviewMove || !ReferenceEquals(soul,jiansuDrag.Soul)) return SoulJiansuLayout.Read(soul);
+        if (jiansuDrag.Swap < 0) return SoulJiansuLayout.PreviewMove(soul,jiansuDrag.Slot,jiansuDrag.Position);
+        var seats = SoulJiansuLayout.Read(soul);
+        int a = Array.FindIndex(seats,s=>s.Id==jiansuDrag.Slot), b = Array.FindIndex(seats,s=>s.Id==jiansuDrag.Swap);
+        if (a < 0 || b < 0) return seats;
+        (seats[a],seats[b]) = (seats[a] with {Position=seats[b].Position},seats[b] with {Position=seats[a].Position});
+        return seats;
+    }
 
     private static JiansuSlot[] JiansuSlots(SoulItem soul, bool showDrag = false) =>
         ProjectJiansuSlots(soul, showDrag ? JiansuDisplaySeats(soul) : SoulJiansuLayout.Read(soul), showDrag);
@@ -59,7 +65,7 @@ public partial class SoulUI
     {
         var result = seats.Select(seat => new JiansuSlot(seat.Id, seat.Item, seat.Unlocked,
             seat.Role, seat.Ordinal, seat.Position, JiansuFamily(seat.Item.type))).ToArray();
-        if (showDrag && jiansuDrag is { Moving: true, Inside: true } drag && ReferenceEquals(drag.Soul, soul))
+        if (showDrag && jiansuDrag is { Moving: true, Inside: true, Swap: < 0 } drag && ReferenceEquals(drag.Soul, soul))
         {
             int moving = Array.FindIndex(result, star => star.Id == drag.Slot);
             if (moving >= 0)

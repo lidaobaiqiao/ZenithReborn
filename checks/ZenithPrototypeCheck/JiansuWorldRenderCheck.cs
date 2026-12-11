@@ -12,7 +12,7 @@ using ZenithReborn;
 namespace ZenithPrototypeCheck;
 
 // 用隔离角色和世界进入正常图层，比较旧界面、剑宿和切回结果。
-public sealed class JiansuWorldRenderCheck : ModSystem
+public sealed partial class JiansuWorldRenderCheck : ModSystem
 {
     private const BindingFlags Hidden = BindingFlags.Static | BindingFlags.NonPublic;
     private string output;
@@ -25,7 +25,9 @@ public sealed class JiansuWorldRenderCheck : ModSystem
     private bool offscreen;
     private int actualWidth, actualHeight;
     private string saveRoot;
-    private object arrangement;
+    private object arrangement, firstVisit;
+    private string firstPlayerPath;
+    private bool Fresh => Environment.GetEnvironmentVariable("ZENITH_JIANSU_FIRST") == "1";
     private bool TestArrangement => Environment.GetEnvironmentVariable("ZENITH_JIANSU_ARRANGEMENT") == "1";
     private object hosting, tracks;
     private readonly Dictionary<string, string> trackScreenshots = [];
@@ -74,12 +76,23 @@ public sealed class JiansuWorldRenderCheck : ModSystem
         saveRoot = Path.GetFullPath(Main.SavePath).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
         if (!Path.GetFileName(Path.TrimEndingDirectorySeparator(saveRoot)).StartsWith("jiansu-b1-profile-", StringComparison.Ordinal))
             throw new InvalidOperationException("剑宿夹具需要独立游戏目录。");
+        string name = Fresh ? "剑宿初入" : "测试";
+        if (Fresh)
+        {
+            if (Directory.EnumerateFiles(Path.Combine(saveRoot,"Players")).Any() ||
+                File.Exists(Path.Combine(saveRoot,"ModConfigs","ZenithReborn.interface")))
+                throw new InvalidOperationException("首次进入必须从没有角色和界面偏好的独立目录开始。");
+            var created = new Player { name = name };
+            CreateLoadout(created, TestHosting, TestTracks, TestArrangement);
+            Terraria.IO.PlayerFileData.CreateAndSave(created);
+        }
         Main.LoadPlayers();
         Main.LoadWorlds();
-        var player = Main.PlayerList.FirstOrDefault(file => file.Name == "测试" && !file.IsCloudSave && InProfile(file.Path));
+        var player = Main.PlayerList.FirstOrDefault(file => file.Name == name && !file.IsCloudSave && InProfile(file.Path));
         var world = Main.WorldList.FirstOrDefault(file => Path.GetFileNameWithoutExtension(file.Path) == "测试" && !file.IsCloudSave && InProfile(file.Path));
         if (player == null || world == null)
             throw new InvalidOperationException("隔离测试角色或世界缺失。");
+        firstPlayerPath = player.Path;
         player.SetAsActive();
         world.SetAsActive();
         Main.autoSave = false;
@@ -92,7 +105,8 @@ public sealed class JiansuWorldRenderCheck : ModSystem
 
     private void Prepare(Player player)
     {
-        soul = CreateLoadout(player, TestHosting, TestTracks, TestArrangement);
+        soul = Fresh ? player.inventory[0].ModItem as SoulItem : CreateLoadout(player, TestHosting || TestMotion, TestTracks, TestArrangement);
+        if (soul == null) throw new InvalidOperationException("新角色读回后没有起始剑魂。");
         Main.mouseItem = new Item();
         // tML 首次启动可能按显示器 DPI 覆盖隔离配置，进入世界后使用本次指定的缩放。
         if (Environment.GetEnvironmentVariable("ZENITH_JIANSU_SCALE") is { } scale)
@@ -143,12 +157,31 @@ public sealed class JiansuWorldRenderCheck : ModSystem
         try
         {
             if (!SoulUI.IsEditing(soul)) throw new InvalidOperationException("魂域在截图前已关闭。");
+            if (TestMotion) { MeasureAndCaptureMotion(); return; }
             switch (stage++)
             {
                 case -1:
                     defaultJiansu = (bool)typeof(SoulUI).GetField("jiansuPreview", Hidden).GetValue(null);
                     if (!defaultJiansu) throw new InvalidOperationException("全新客户端没有默认进入剑宿。");
-                    Capture($"B-首次进入剑宿-{requestedWidth}x{requestedHeight}.png");
+                    string first = $"B-首次进入剑宿-{requestedWidth}x{requestedHeight}.png";
+                    string firstHash = Capture(first);
+                    if (Fresh)
+                    {
+                        var data = new Terraria.ModLoader.IO.TagCompound();
+                        soul.SaveData(data);
+                        if (data.ContainsKey("jiansuPositions") || data.ContainsKey("jiansuPreset") ||
+                            (int)typeof(SoulUI).GetField("jTrackFocus", Hidden).GetValue(null) != -1)
+                            throw new InvalidOperationException("首帧含预设、手动坐标或已点选状态。");
+                        var points = JiansuArrangementProbe.Nodes(soul);
+                        firstVisit = new
+                        {
+                            image = first, sha256 = firstHash, preset = JiansuArrangementProbe.Preset(soul),
+                            customPositions = JiansuArrangementProbe.ReadPositions(soul).Length,
+                            newPlayer = true, plr = Hash(firstPlayerPath), tplr = Hash(Path.ChangeExtension(firstPlayerPath,".tplr")),
+                            slots = points.Select(pair => new { id = pair.Key, x = pair.Value.X, y = pair.Value.Y }).ToArray(),
+                            paused = points.Keys.Where(id => !soul.Active.Concat(soul.Supports).Contains(soul.ItemAt(id))).ToArray()
+                        };
+                    }
                     Switch();
                     rememberedLegacy = ReloadPreference(false);
                     delay = 4;
@@ -298,7 +331,7 @@ public sealed class JiansuWorldRenderCheck : ModSystem
             HasCinnabarSeal($"B-首次进入剑宿-{requestedWidth}x{requestedHeight}.png");
         File.WriteAllText(Path.Combine(output, $"B1-{requestedWidth}x{requestedHeight}.json"), JsonSerializer.Serialize(new
         {
-            passed, defaultJiansu, rememberedLegacy, rememberedJiansu, actualGpu = true, actualWorld = true, actualProductionUi = true, switched, readOnly,
+            passed, firstVisit, defaultJiansu, rememberedLegacy, rememberedJiansu, actualGpu = true, actualWorld = true, actualProductionUi = true, switched, readOnly,
             image, requestedWidth, requestedHeight, actualWidth, actualHeight, uiScale = Main.UIScale, offscreen, arrangement, hosting, tracks, trackScreenshots,
             swordSlots = soul.Active.Count(), supportSlots = soul.Supports.Count(), displayedDamage = soul.BladeDamage(Main.LocalPlayer, soul.Hosts[0]),
             simulatedKeyTested = true, physicalKeyTested = false, multiplayerTested = false, screenshotSha256 = preview,

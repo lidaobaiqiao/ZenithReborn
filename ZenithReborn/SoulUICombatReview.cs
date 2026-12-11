@@ -49,11 +49,12 @@ public partial class SoulUI
             var button=new Rectangle(x+index*(buttonWidth+10),y,buttonWidth,32);
             string label=index==0?"最近一阵":"上一阵";
             bool active=combatReviewIndex==index;
-            if(InfoAction(button,label+(active?" · 当前":""),active?Champagne:InfoQuiet,glyph:SoulGlyph.Book))
+            if(InfoAction(button,label+(active && !JNavigation?" · 当前":""),active?Champagne:InfoQuiet,glyph:SoulGlyph.Book))
             {
                 combatReviewIndex=index;
                 combatReviewScroll=combatReviewHeight=0;
             }
+            if (active && JNavigation) JActiveTab(button);
             var result=results[index];
             InfoLines($"均伤 {result.DamagePerSecond:N1}/秒\n有命中的秒数 {result.HitSeconds}/{SoulCombatReview.DurationSeconds}",
                 button.X+4,button.Bottom+5,button.Width-8,InfoWhite,.67f);

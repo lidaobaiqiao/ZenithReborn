@@ -53,12 +53,14 @@ public partial class SoulUI
 
     private static void ResetJiansuInput()
     {
+        ClearJMotion();
         EndJSearch();
         jQueries.Clear();
         CancelJiansuDrag();
         jiansuUndo = null;
         jTargetSlot = -1;
         jHistory.Clear();
+        jTrackFocus = -1;
         locatedBackpackSword = null;
         jPointer = new(-1, -1);
         jiansuHosting = false;
@@ -77,6 +79,8 @@ public partial class SoulUI
         {
             jiansuUndo = null;
             jStarStates.Remove(focus.Item);
+            JStartFlight(focus.Item,focus.Id,jView.Project(focus.Position),JRowOrigin(soul,focus.Item),true);
+            jTrackFocus = -1;
             var next = jiansuLibraryFilter == 3 ? JiansuSlots(soul).FirstOrDefault(s => !s.Unlocked) : null;
             if (next != null) FocusJiansuStar(soul, next.Id);
             else
@@ -104,6 +108,7 @@ public partial class SoulUI
             return;
         }
         if (!ReferenceEquals(player.inventory[entry.BackpackSlot], entry.Item)) return;
+        Vector2 start = JRowOrigin(soul,entry.Item);
         if (!EquipFromInventory(player, entry.BackpackSlot, target, null, out string reason))
         {
             DomainNote(false, reason);
@@ -112,6 +117,7 @@ public partial class SoulUI
         jTargetSlot = -1;
         jiansuUndo = null;
         FocusJiansuStar(soul, target);
+        JStartFlight(entry.Item,target,start,jView.Project(JiansuSlots(soul).First(s=>s.Id==target).Position),false);
         DomainNote(true, $"{entry.Item.Name}已寄宿至{SlotName(target)}。");
     }
 
@@ -136,6 +142,8 @@ public partial class SoulUI
                 if (drop is { Allowed: true })
                 {
                     Vector2? placement = drop.Exchange ? null : SoulJiansuPlacement.ToNormalized(drop.Position);
+                    Vector2 start = JRowOrigin(soul,drag.Item);
+                    Item previous = soul.ItemAt(drop.Slot);
                     bool success = EquipFromInventory(player, drag.InventorySlot, drop.Slot, placement, out string error);
                     if (success)
                     {
@@ -143,6 +151,8 @@ public partial class SoulUI
                         jiansuHosting = true;
                         if (!drop.Exchange) jTargetSlot = -1;
                         SelectSlot(drop.Slot);
+                        JStartFlight(drag.Item,drop.Slot,start,jView.Project(drop.Position),false);
+                        if (drop.Exchange) jCompare = new(previous,drag.Item,JNow+2);
                     }
                     DomainNote(success, success ? drop.Exchange ? "已交换武器，原剑回到这格背包。" : "已寄宿。" : error);
                 }
@@ -153,8 +163,12 @@ public partial class SoulUI
 
         if (!held || !press) return false;
         var stars = JiansuSlots(soul);
-        var target = PickJiansuStar(stars, jView.Unproject(mouse).ToPoint());
-        if (target == null) return false;
+        var target = JPickDisplayed(stars, jView.Unproject(mouse).ToPoint());
+        if (target == null)
+        {
+            if (JDropSky.Contains(pointer)) jTrackFocus = -1;
+            return false;
+        }
         FocusJiansuStar(soul, target.Id);
         return true;
     }
@@ -165,7 +179,7 @@ public partial class SoulUI
     private static JiansuDrop ResolveJiansuDrop(SoulItem soul, Item item, Vector2 mouse)
     {
         var stars = JiansuSlots(soul);
-        var occupied = PickJiansuStar(stars, mouse.ToPoint());
+        var occupied = JPickDisplayed(stars, mouse.ToPoint());
         if (occupied != null)
         {
             bool allowed = SoulArmoryPreview.TrySwapCopy(soul, occupied.Id, item, out var exchanged, out string reason);
@@ -187,7 +201,7 @@ public partial class SoulUI
         if (jiansuHostDrag is not { } drag || !ReferenceEquals(drag.Soul, soul)) return;
         if (drag.Drop is { } drop)
         {
-            Color tint = drop.Allowed ? JJade : JCinnabar;
+            Color tint = drop.Allowed ? JJade : JDim;
             Vector2 at = jView.Project(drop.Position);
             JHalo(at, 72, tint * .48f);
             JRing(at, 46, tint * .70f, 66, true);
@@ -196,7 +210,7 @@ public partial class SoulUI
                 SoulItem.SupportOrdinal(drop.Slot) >= 0 ? "松手，即寄宿为辅星" :
                 drop.Slot < 10 ? "松手，即寄宿为主星" : "松手，即寄宿至特殊剑位";
             JText(jKai, JFit(jKai, label, 13, 286), Math.Clamp(at.X, JLeft + 148, JRight - 148),
-                at.Y + 90 < JBottom ? at.Y + 76 : at.Y - 76, 13, JInk, .5f);
+                at.Y + 90 < JBottom ? at.Y + 76 : at.Y - 76, 13, JJade, .5f);
         }
         Vector2 icon = Vector2.Clamp(drag.Cursor + new Vector2(28, -36), new Vector2(28), new Vector2(JWidth - 28, JHeight - 28));
         icons.Add(new(drag.Item, icon, 52, Color.White));
