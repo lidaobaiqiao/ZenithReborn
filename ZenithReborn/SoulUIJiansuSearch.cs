@@ -14,7 +14,7 @@ public partial class SoulUI
     private static bool JTyping => jSearchPage >= 0;
     private static bool JCanSearch => JNavigation && page is SoulUIPages.Weapons or SoulUIPages.Catalogue
         or SoulUIPages.Traits or SoulUIPages.Environments;
-    private static Rectangle JLibraryFind => new(128, 76, 161, 28);
+    private static Rectangle JLibraryFind => JCompact ? new(128, 69, 161, 56) : new(128, 76, 161, 28);
     private static string JQuery(int id) => JNavigation ? jQueries.GetValueOrDefault(id, "") : "";
     private static bool HasText(string text, string needle) => text.Contains(needle, StringComparison.OrdinalIgnoreCase);
 

@@ -16,7 +16,7 @@ internal static class JiansuArrangementProbe
     private const BindingFlags Hidden = BindingFlags.Static | BindingFlags.NonPublic;
     private const BindingFlags Instance = BindingFlags.Instance | BindingFlags.NonPublic;
     private static readonly MethodInfo ReadNodes = typeof(SoulUI).GetMethod("JiansuSlots", Hidden);
-    private static readonly FieldInfo Buttons = typeof(SoulUI).GetField("JiansuPresetButtons", Hidden);
+    private static readonly PropertyInfo Buttons = typeof(SoulUI).GetProperty("JiansuPresetButtons", Hidden);
     private static readonly Type Placement = typeof(SoulUI).Assembly.GetType("ZenithReborn.SoulJiansuPlacement");
     private static readonly MethodInfo HitBox = Placement.GetMethod("HitBox", Hidden);
     private static readonly MethodInfo Fit = Placement.GetMethod("Fit", Hidden);

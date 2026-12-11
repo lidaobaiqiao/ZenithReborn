@@ -31,8 +31,8 @@ public partial class SoulUI
         Main.spriteBatch.Draw(jSkyTexture,area,Color.White);
         if (jCloud.A > 0)
         {
-            JBox(0,JTop,JWidth,JBottom-JTop,jCloud*.036f);
-            Main.spriteBatch.Draw(jSkyTexture,area,jCloud*.34f);
+            JBox(0,JTop,JWidth,JBottom-JTop,jCloud*.019f);
+            Main.spriteBatch.Draw(jSkyTexture,area,jCloud*.18f);
         }
         for (int i=0; i<JStars.Length; i++)
         {
@@ -75,12 +75,15 @@ public partial class SoulUI
         }
         for (int i=0; i<32; i++)
         {
-            float alpha = .45f*(1-JMove(i/31f));
+            float alpha = .55f*(1-JMove(i/31f));
             JBox(JLeft-64+i*4,JTop,4,JBottom-JTop,JNight*alpha);
             JBox(JRight+60-i*4,JTop,4,JBottom-JTop,JNight*alpha);
         }
-        JBox(0,JTop,JLeft-64,JBottom-JTop,JNight*.45f);
-        JBox(JRight+64,JTop,JWidth-JRight-64,JBottom-JTop,JNight*.45f);
+        JBox(0,JTop,JLeft-64,JBottom-JTop,JNight*.55f);
+        JBox(JRight+64,JTop,JWidth-JRight-64,JBottom-JTop,JNight*.55f);
+        float size = Math.Max(5, 2.7f/JPixelScale);
+        JDiamond(new(JLeft,JCenter.Y),size,JGold);
+        JDiamond(new(JRight,JCenter.Y),size,JGold);
     }
 
     // 一次只让半数星点起伏。两组交替，使用当前的游戏相位而非重置循环。
@@ -111,7 +114,7 @@ public partial class SoulUI
                 float band = Math.Max(upper, lower);
                 float noise = .66f * JNoise(x / 50f, y / 23f) + .24f * JNoise(x / 21f, y / 9f) +
                     .10f * JNoise(x / 7f, y / 4f);
-                shade = Color.Lerp(shade, ink, Math.Clamp((noise - .29f) * band * 1.25f, 0, .65f));
+                shade = Color.Lerp(shade, ink, Math.Clamp((noise - .29f) * band * .94f, 0, .49f));
                 pixels[y * width + x] = shade;
             }
         }
@@ -191,22 +194,33 @@ public partial class SoulUI
 
         if (!jiansuHosting)
         {
-            JText(jKai, "阵型", 324, 98, 12, JDim);
-            for (int i = 0; i < JiansuPresetNames.Length; i++)
+            if (JCompact)
             {
-                string label = JiansuPresetNames[i];
-                float width = JMeasure(jKai, label, 14.5f);
-                float x = JiansuPresetButtons[i].Center.X - width * .5f;
-                bool active = i == (int)preset;
-                JText(jKai, label, x, 98, 14.5f, JHover(JiansuPresetButtons[i]) ? JJade : active ? JInk : JMuted);
-                if (active) JActiveTab(JiansuPresetButtons[i].Center.X, 110);
-                if (i < JiansuPresetNames.Length - 1) JText(jKai, "·", JiansuPresetButtons[i].Right + 1, 98, 13, JDim);
+                for (int i = 0; i < JiansuPresetNames.Length; i++)
+                    JCompactTab(JiansuPresetButtons[i], JiansuPresetNames[i], i == (int)preset);
             }
+            else DrawJWidePresets(preset);
         }
         else DrawJiansuTarget();
         DrawJiansuLegend();
+        if (JCompact) return;
         JVertical(jKai, "列剑为宿，聚星成阵", 340, JCenter.Y - 122, 20, 27, JMuted * .92f);
         JSeal(332, (int)JCenter.Y + 127, "宿", 16);
+    }
+
+    private static void DrawJWidePresets(SoulJiansuPreset preset)
+    {
+        JText(jKai, "阵型", 324, 98, 12, JDim);
+        for (int i = 0; i < JiansuPresetNames.Length; i++)
+        {
+            string label = JiansuPresetNames[i];
+            float width = JMeasure(jKai, label, 14.5f);
+            float x = JiansuPresetButtons[i].Center.X - width * .5f;
+            bool active = i == (int)preset;
+            JText(jKai, label, x, 98, 14.5f, JHover(JiansuPresetButtons[i]) ? JJade : active ? JInk : JMuted);
+            if (active) JActiveTab(JiansuPresetButtons[i].Center.X, 110);
+            if (i < JiansuPresetNames.Length - 1) JText(jKai, "·", JiansuPresetButtons[i].Right + 1, 98, 13, JDim);
+        }
     }
 
     // 职分暂时只是一套轮廓。按现有槽号投影，不写入剑魂、网络数据或战斗判定。
@@ -271,11 +285,12 @@ public partial class SoulUI
         ReadOnlySpan<float> sizes = [5.2f, 8, 3.6f, 4.7f];
         for (int i = 0; i < names.Length; i++)
         {
-            Vector2 p = new(JRight - 80, 89 + 20 * i);
-            if (i < 4) DrawStarBody(p, (JShape)i, sizes[i], i == 0 ? JJade : i == 3 ? JPale : JMuted, JNight, true);
-            else if (i == 4) DrawPauseMark(p, 6.5f);
-            else JRing(p, 6, JMuted * .75f, 14, true);
-            JText(jKai, names[i], p.X + 15, p.Y, 12, JMuted);
+            float scale = JCompact ? JCompactSize / 14 : 1;
+            Vector2 p = JCompact ? new(JLeft + 55 + i * 148, JBottom - 46) : new(JRight - 80, 89 + 20 * i);
+            if (i < 4) DrawStarBody(p, (JShape)i, sizes[i]*scale, i == 0 ? JJade : i == 3 ? JPale : JMuted, JNight, true);
+            else if (i == 4) DrawPauseMark(p, 6.5f*scale);
+            else JRing(p, 6*scale, JMuted * .75f, 14, true);
+            JText(jKai, names[i], p.X + 15*scale, p.Y, 12*scale, JMuted);
         }
     }
 
@@ -311,14 +326,24 @@ public partial class SoulUI
         float wave = .14f * JWave(star.Id,6,12) * active;
         float halo = (1 + wave) * (1 + .3f*n.Hover.Value + .5f*n.Lift.Value);
         float fade = .3f + .7f*active;
-        float bright = selectedStar ? 1 : .78f+.22f*n.Label.Value;
+        float selected = n.Yielding ? 0 : n.Selected.Value * active;
+        float bright = 1 - n.Contrast.Value;
         if (active>0 && !n.Yielding)
-            JHalo(p, (int)(82*unit*halo), tint*(active*(1+wave)*(selectedStar ? .96f : .62f)*bright));
-        Color rim = Color.Lerp(JMuted,JInk,selectedStar ? 1 : .52f)*fade*bright;
-        Color fill = Color.Lerp(JNight,shape==JShape.Strike ? JCinnabar : JMuted, .24f+.16f*n.Rays.Value)*fade;
+        {
+            JHalo(p, (int)(86*unit*halo*(1+.42f*selected)), tint*(active*(1+wave)*(.60f+.40f*selected)*bright));
+            if (selected>0) JHalo(p,(int)(100*unit),new Color(197,255,241)*selected);
+        }
+        Color rim = Color.Lerp(Color.Lerp(JMuted,JInk,.52f),Color.White,selected)*fade*bright;
+        Color baseFill = Color.Lerp(JNight,shape==JShape.Strike ? JCinnabar : JMuted,.24f+.11f*n.Hover.Value);
+        Color fill = Color.Lerp(baseFill,new Color(229,255,247),selected*.94f)*fade*bright;
         float unlock = jAnimate ? JUnit((float)JNewStarAge(star.Item)/.50f) : 1;
         if (unlock<1) JRing(p,extent,JMuted*(1-unlock),32,true);
         DrawStarBody(p, shape, face, rim*(.3f+.7f*unlock), fill);
+        if (selected > .01f)
+        {
+            JHalo(p,(int)(extent*1.55f),Color.White*selected);
+            if (shape == JShape.Fate) JRing(p,extent-2,Color.White*selected,64);
+        }
         icons.Add(new(star.Item, p, size*(1+.15f*n.Lift.Value), Color.White*(fade*bright), !star.Unlocked));
         float burst = jFlight is {Returning:false} f && f.Slot==star.Id ? JFlightAge-JFlightTime : 100;
         float age = Math.Min((float)JNewStarAge(star.Item),burst);
@@ -329,23 +354,30 @@ public partial class SoulUI
             JRipple(p,extent,age,.38f);
             if (burst<1) JRipple(p,extent,burst-.13f,.38f);
             float flash = jAnimate && age>=0 && age<.52f ? MathF.Sin(MathHelper.Pi*age/.52f) : 0;
-            JRays(p,extent, (18*n.Rays.Value+32*flash)*unit, Math.Max(n.Rays.Value,flash));
+            JRays(p,extent,(18*n.Rays.Value+23*selected+32*flash)*unit, Math.Max(n.Rays.Value,flash),selected);
         }
         string name = unlock < .35f ? "未解锁" : star.Unlocked ? star.Item.Name : "暂停 · " + star.Item.Name;
-        float labelWidth = JMeasure(jBody, star.Number, 11), y = p.Y + extent + 17;
-        float textWidth = labelWidth + 8 + JMeasure(jKai, name, 14.5f);
+        float fontSize = JCompact ? JCompactSize*.84f : 14.5f;
+        float labelWidth = JCompact ? 0 : JMeasure(jBody, star.Number, 11);
+        float prefix = JCompact ? 0 : labelWidth + 8;
+        float gap = Math.Max(17, fontSize) + selected*11, y = p.Y + extent + gap;
+        float textWidth = prefix + JMeasure(jKai, name, fontSize);
         float x = Math.Clamp(p.X - textWidth * .5f, JLeft + 4, Math.Max(JLeft + 4, JRight - textWidth - 4));
         // 相邻让位时只翻转相撞的标签，预览与松手沿用同一排版。
-        Rectangle below = new((int)x - 3, (int)y - 10, (int)Math.Ceiling(textWidth) + 6, 21);
+        int half = (int)(fontSize*.7f);
+        Rectangle below = new((int)x - 3, (int)y - half, (int)Math.Ceiling(textWidth) + 6, half*2+1);
         Rectangle above = below;
-        above.Y = (int)(p.Y - extent - 17) - 10;
+        above.Y = (int)(p.Y - extent - gap) - half;
         bool flip = !JLabelFits(below, star, labels, stars) && JLabelFits(above, star, labels, stars);
-        if (flip) y = p.Y - extent - 17;
+        if (flip) y = p.Y - extent - gap;
         float alpha = n.Label.Value;
         Color mark = !star.Unlocked ? JDim : hovered || selectedStar ? JJade : JMuted;
-        JText(jBody, star.Number, x, y, 11, mark*alpha);
-        JLine(x, y + 7, x + labelWidth, y + 7, mark*(.5f*alpha));
-        JText(jKai, name, x + labelWidth + 8, y, 14.5f, (hovered ? JJade : star.Unlocked ? JInk : JDim)*alpha);
+        if (!JCompact)
+        {
+            JText(jBody, star.Number, x, y, 11, mark*alpha);
+            JLine(x, y + 7, x + labelWidth, y + 7, mark*(.5f*alpha));
+        }
+        JText(jKai, name, x + prefix, y, fontSize, (hovered ? JJade : star.Unlocked ? JInk : JDim)*alpha);
         return flip ? above : below;
     }
 

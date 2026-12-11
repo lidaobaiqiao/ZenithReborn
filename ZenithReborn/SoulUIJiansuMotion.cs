@@ -11,7 +11,7 @@ public partial class SoulUI
     private static double jClock;
     private static float jFrozenRing;
     private static float JNow => (float)jClock;
-    private static Rectangle JMotionButton => new(JRight + 8, 14, 90, 38);
+    private static Rectangle JMotionButton => JCompact ? new(JWidth - 441, 6, 90, 52) : new(JRight + 8, 14, 90, 38);
     private static string JMotionPath => Path.Combine(Main.SavePath, "ModConfigs", "ZenithReborn.motion");
 
     public override void UpdateUI(GameTime gameTime)
@@ -66,7 +66,7 @@ public partial class SoulUI
         public Vector2 Origin, Target, At;
         public float Started, Duration, Ripple = -100, Land = -100;
         public bool Returning, Yielding, Dragged;
-        public readonly JTween Rays = new(), Hover = new(), Lift = new(), Active = new(), Label = new();
+        public readonly JTween Selected = new(), Contrast = new(), Rays = new(), Hover = new(), Lift = new(), Active = new(), Label = new();
         public readonly Queue<(Vector2 Point, float Time)> Trail = new();
     }
 
@@ -184,7 +184,10 @@ public partial class SoulUI
             bool over = star.Id == temp;
             bool connected = lit < 0 || chosen || over || tracks.Any(t =>
                 t.A.Id == lit && t.B.Id == star.Id || t.B.Id == lit && t.A.Id == star.Id);
-            n.Label.Set(connected ? 1 : .26f, .16f);
+            n.Selected.Set(chosen && star.Unlocked ? 1 : 0, chosen ? .17f : .075f,
+                chosen ? Math.Max(0,jSwitchAt-JNow) : 0);
+            n.Contrast.Set(pinned>=0 && !chosen ? (over ? .16f : .38f) : 0,.16f);
+            n.Label.Set(connected ? 1 : .38f, .16f);
             n.Hover.Set(over ? 1 : 0, over ? .15f : .1f);
             n.Rays.Set(chosen || over ? 1 : 0, chosen || over ? .17f : .075f,
                 chosen ? Math.Max(0, jSwitchAt-JNow) : 0);
@@ -223,7 +226,8 @@ public partial class SoulUI
             jHintAt = JNow;
         }
         float p = jOldHint == null ? 1 : JElapsed(jHintAt,.1f);
-        JText(jBody, JFit(jBody, p < .45f ? jOldHint : hint, 13, JWidth-48), 24, JBottom+21, 13,
+        float size = JCompact ? JCompactSize : 13;
+        JText(jBody, JFit(jBody, p < .45f ? jOldHint : hint, size, JWidth-48), 24, JBottom+20, size,
             JJade * (p < .45f ? 1-p/.45f : (p-.45f)/.55f));
     }
 }

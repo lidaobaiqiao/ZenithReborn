@@ -306,6 +306,7 @@ SUPPLEMENT_ROWS = [
     ('ZenithReborn/SoulUIJiansu.cs', '剑宿 B1 绘制入口', '界面 / 剑宿', '通过魂域首页切换进入 B1，统一画布坐标、字体批次、像素武器与旧界面回退', 'SoulUI、SoulUIJiansuSky、SoulUIJiansuPanels', '阶段 B'),
     ('ZenithReborn/SoulUIJiansuNavigation.cs', '剑宿跨页导航', '界面 / 剑宿', '共享顶栏、页签切换、工具入口和浏览历史，正文保留各页阅读位置', 'SoulUI、SoulUIJiansu、SoulUIPages、SoulDomainUI', '交互'),
     ('ZenithReborn/SoulUIJiansuView.cs', '剑宿只读剑位视图', '界面 / 剑宿', '映射正式布局和成轨结果，预览拖动让位、双星换位及出剑次序', 'SoulJiansuLayout、SoulJiansuTracks、WeaponFamilyTags', '阶段 B'),
+    ('ZenithReborn/SoulUIJiansuCompact.cs', '剑宿窄屏排版', '界面 / 剑宿', '按实际像素缩放调整页签、剑库、底部提示和详情，保留天幕与剑位投影', 'SoulUIJiansu、SoulUIJiansuLibrary、SoulUIJiansuPanels', '交互语言'),
     ('ZenithReborn/SoulUIJiansuMotion.cs', '剑宿时序和联动', '界面 / 剑宿', '客户端动效偏好、游戏时间、焦点切换、滚动定位与可打断的位置过渡', 'SoulUIJiansu、SoulUIJiansuLibrary', '交互语言'),
     ('ZenithReborn/SoulUIJiansuEvents.cs', '剑宿事件动效', '界面 / 剑宿', '寄宿与取回的物品轨迹、星芒涟漪、成轨和光点传播', 'SoulUIJiansuMotion、SoulUIJiansuHosting', '交互语言'),
     ('ZenithReborn/SoulUIJiansuDetailMotion.cs', '剑宿详情过渡', '界面 / 剑宿', '金丝引线、旧详情淡出、竖排标题、分段出现和换剑对比', 'SoulUIJiansuMotion、SoulUIJiansuPanels', '交互语言'),

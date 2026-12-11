@@ -17,7 +17,7 @@ public partial class SoulUI
     {
         var shelf = ReadJiansuLibrary(JiansuSlots(soul), Main.LocalPlayer);
         var row = shelf.Rows.FirstOrDefault(r => ReferenceEquals(r.Entry.Item, item));
-        return new(95, Math.Clamp(row?.Bounds.Center.Y ?? JiansuLibraryList.Center.Y,
+        return new(JLibraryIconX, Math.Clamp(row?.Bounds.Center.Y ?? JiansuLibraryList.Center.Y,
             JiansuLibraryList.Top + 20, JiansuLibraryList.Bottom - 20));
     }
 
@@ -63,15 +63,22 @@ public partial class SoulUI
         JRing(p, extent * (1+JOut(t)), JJade * (.8f * (1-t)), 48);
     }
 
-    private static void JRays(Vector2 p, float extent, float length, float opacity)
+    private static void JRays(Vector2 p, float extent, float length, float opacity, float selected)
     {
         if (length <= .01f) return;
         for (int i=0;i<4;i++)
         {
             Vector2 dir = JDirection(i*MathHelper.PiOver2);
             Vector2 root = p + dir*(extent+2);
-            float step = length * (i==1 ? .55f : 1) / 5;
-            for (int k=0;k<5;k++) JLine(root+dir*(k*step),root+dir*((k+1)*step), JJade*(opacity*(1-k*.18f)), 1.8f-k*.2f);
+            float step = length * (i==1 ? .52f : 1) / 9;
+            for (int k=0;k<9;k++)
+            {
+                float w=1-k/9f;
+                Vector2 a=root+dir*(k*step), b=a+dir*step;
+                if (selected>0) JLine(a,b,JJade*(selected*.30f*w*w),10*w);
+                JLine(a,b,Color.Lerp(JJade,Color.White,selected*w)*(opacity*w),
+                    Math.Max(.86f/JPixelScale,(1.55f+selected*2.5f)*w));
+            }
         }
     }
 

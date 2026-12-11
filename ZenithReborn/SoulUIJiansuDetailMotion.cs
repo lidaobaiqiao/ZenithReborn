@@ -68,19 +68,51 @@ public partial class SoulUI
     {
         if (progress <= 0) return;
         Vector2 center = jView.Project(star.Position), node = new(JRight,JCenter.Y);
-        // 右栏段沿留白上行，绕过读数、图标和操作区。
-        Vector2 start = center + Vector2.Normalize(node-center) *
-            ((ShapeOf(star) == JShape.Grace ? 18 : 34)*jView.IconScale);
-        Span<Vector2> route = stackalloc Vector2[] {start,node,new(JRight+9,JTop+21),new(JRight+21,JTop+9),new(JRight+144,JTop+9)};
-        float remaining = 0;
-        for (int i=1;i<route.Length;i++) remaining += Vector2.Distance(route[i-1],route[i]);
-        remaining *= progress;
-        for (int i=1;i<route.Length && remaining>0;i++)
+        // 与规格一样按设计像素计算水平距离，先投影到当前天幕，再由 UI 批次缩放。
+        Vector2 title = new(JRight+150,JTop+11);
+        bool near = JRight-center.X <= 260;
+        Vector2 direction = Vector2.Normalize((near ? node : title)-center);
+        float edge = ShapeOf(star) switch
         {
-            float length = Vector2.Distance(route[i-1],route[i]);
-            JLine(route[i-1],Vector2.Lerp(route[i-1],route[i],JUnit(remaining/length)),JGold*.78f,1.2f);
-            remaining -= length;
-            if (i==1 && remaining>=0) JDiamond(node,5,JGold);
+            JShape.Grace => 17,
+            JShape.Fortune => 30,
+            JShape.Strike => 34 / (Math.Max(Math.Abs(direction.X), Math.Abs(direction.Y)) +
+                2.35f * Math.Min(Math.Abs(direction.X), Math.Abs(direction.Y))),
+            _ => 33
+        };
+        Vector2 start = center + direction*((edge+3)*jView.IconScale);
+        float head = JUnit(progress/.38f);
+        float width = Math.Max(1.25f, .96f/JPixelScale);
+        if (near) JLine(start,Vector2.Lerp(start,node,head),JGold*.8f,width);
+        else
+        {
+            for (int i=0;i<16 && i<16*head;i++)
+            {
+                float t = i/16f;
+                JLine(start+direction*(32*t), start+direction*Math.Min(32*head,(i+1)*2),
+                    JGold*(1-t*t),width*1.35f);
+            }
+        }
+        // 只在有选中项时绘制这段弧线，沿标题留白转入，不穿过图标和读数。
+        float tail = JUnit((progress-.38f)/.62f);
+        Vector2 corner = new(JRight+2,JTop+44);
+        Vector2 mid = Vector2.Lerp(node,corner,.5f) - new Vector2(44,0);
+        Vector2 last = node;
+        for (int i=1;i<=40 && tail>0;i++)
+        {
+            float t = Math.Min(i/40f,tail);
+            float u = Math.Min(1,t/.75f);
+            Vector2 next = Vector2.Lerp(Vector2.Lerp(node,mid,u),Vector2.Lerp(mid,corner,u),u);
+            if (t>.75f)
+            {
+                // 绕过图标上沿，再指向首字。
+                u = (t-.75f)*4;
+                Vector2 control = new(JRight+12,JTop-5);
+                next = Vector2.Lerp(Vector2.Lerp(corner,control,u),Vector2.Lerp(control,title,u),u);
+            }
+            JLine(last,next,JGold*.68f,width);
+            last=next;
+            if (t>=tail) break;
         }
     }
 
@@ -90,7 +122,9 @@ public partial class SoulUI
         foreach (var rune in name.EnumerateRunes())
         {
             float a = JSectionAlpha(.28f + index*.05f);
-            JVertical(jTitle,rune.ToString(),x,y+index*step,size,step,JInk*a);
+            if (index >= 20) break;
+            string glyph = index==19 && name.EnumerateRunes().Count()>20 ? "…" : rune.ToString();
+            JVertical(jTitle,glyph,x+index/5*36,y+index%5*step,size,step,JInk*a);
             index++;
         }
     }
@@ -104,15 +138,16 @@ public partial class SoulUI
         {
             int origin = x + i*172;
             Item item = i==0 ? left : right;
-            icons.Add(new(item,new(origin+13,JTop+675),25,Color.White*jOpacity));
-            JText(jKai,JFit(jKai,item.Name,13,130),origin+32,JTop+675,13,JInk);
+            int top = JTop + (JTallDetail ? 1056 : 675);
+            icons.Add(new(item,new(origin+13,top),JTallDetail ? 36 : 25,Color.White*jOpacity));
+            JText(jKai,JFit(jKai,item.Name,JTallDetail ? 26 : 13,130),origin+32,top,JTallDetail ? 26 : 13,JInk);
             for (int k=0;k<3;k++)
             {
-                int y=JTop+704+k*23;
+                int y=top+(JTallDetail ? 52+k*48 : 29+k*23);
                 if (i==1 && MathF.Abs(a[k]-b[k])>.001f) JLine(origin,y-6,origin,y+6,JJade,2);
-                JText(jKai,names[k],origin+10,y,13,JMuted);
+                JText(jKai,names[k],origin+10,y,JTallDetail ? 25 : 13,JMuted);
                 JText(jBody,(i==0 ? a[k] : b[k]).ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)
-                    +(k==1 ? "%" : ""),origin+146,y,14,JInk,1);
+                    +(k==1 ? "%" : ""),origin+146,y,JTallDetail ? 25 : 14,JInk,1);
             }
         }
     }

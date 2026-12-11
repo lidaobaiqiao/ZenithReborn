@@ -19,7 +19,10 @@ public partial class SoulUI
     private static bool JHover(Rectangle bounds) => JIdle && bounds.Contains(jPointer);
     private static bool JPreviewMove => jiansuDrag is { Moving: true, Inside: true };
     private static JiansuDrag jiansuDrag;
-    private static readonly Rectangle[] JiansuPresetButtons =
+    private static readonly Rectangle[] JCompactPresets =
+        [new(318,74,117,56), new(436,74,94,56), new(532,74,94,56), new(628,74,94,56)];
+    private static Rectangle[] JiansuPresetButtons => JCompact ? JCompactPresets : JWidePresets;
+    private static readonly Rectangle[] JWidePresets =
     [
         new(369, 84, 60, 31), new(435, 84, 48, 31), new(489, 84, 48, 31), new(543, 84, 48, 31),
     ];

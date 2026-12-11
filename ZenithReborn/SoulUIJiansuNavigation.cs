@@ -14,7 +14,7 @@ public partial class SoulUI
     private static bool JNavigation => DomainMode && jiansuPreview && editing != null;
     private static Rectangle JToolBounds(int index) => new(678 + 98 * index, 12, 94, 42);
     private static Rectangle JBackButton => new(JRight + 65, 12, 176, 42);
-    private static Rectangle JDifficultyButton => new(JWidth - 134, 12, 72, 42);
+    private static Rectangle JDifficultyButton => JCompact ? new(JWidth - 154, 6, 90, 52) : new(JWidth - 134, 12, 72, 42);
     private static double jDifficultyUntil;
     private static bool jRestoreDifficulty;
     private static bool JConfirmDifficulty => page == SoulUIPages.Weapons && UiTime < jDifficultyUntil;
@@ -65,7 +65,7 @@ public partial class SoulUI
             : "开启传奇将改变整个世界的难度和种子规则（大师＋For the worthy） · 不会重新生成地图";
     }
 
-    private static Rectangle JSourceButton => new(JRight - 178, 12, 172, 42);
+    private static Rectangle JSourceButton => JCompact ? new(JWidth - 552, 6, 106, 52) : new(JRight - 178, 12, 172, 42);
     private static bool JHasSource => page == SoulUIPages.Weapons && jHistory.Count > 0 && JParent != SoulUIPages.Weapons;
     private static int JParent => jHistory.Count == 0 ? SoulUIPages.Weapons : jHistory[^1];
     private static int JToolCount => editing?.HasLegacyExpansion == true ? JTools.Length : JTools.Length - 1;

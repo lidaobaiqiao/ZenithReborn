@@ -6,8 +6,8 @@ namespace ZenithReborn;
 // 剑库拖拽只持有背包槽和原物品引用；松手才使用现有的背包交换入口。
 public partial class SoulUI
 {
-    private static Rectangle JArrangeModeButton => new(JRight + 105, 16, 70, 34);
-    private static Rectangle JHostModeButton => new(JRight + 176, 16, 68, 34);
+    private static Rectangle JArrangeModeButton => JCompact ? new(JWidth - 345,6,90,52) : new(JRight + 105, 16, 70, 34);
+    private static Rectangle JHostModeButton => JCompact ? new(JWidth - 250,6,90,52) : new(JRight + 176, 16, 68, 34);
     private static Rectangle JReturnButton => new(JRight + 22, JBottom - 64, 336, 42);
     private static Rectangle JDropSky => new(JLeft, JTop, JRight - JLeft, JBottom - JTop);
     private sealed record JiansuHostDrag(SoulItem Soul, int InventorySlot, Item Item, int Type, Vector2 Cursor, JiansuDrop Drop, bool WasHosting);
@@ -15,7 +15,7 @@ public partial class SoulUI
     private sealed record JiansuDrop(int Slot, Vector2 Position, bool Exchange, bool Allowed, string Reason, SoulItem Preview = null);
     private static bool jiansuHosting;
     private static int jTargetSlot = -1;
-    private static Rectangle JTargetButton => new(JLeft + 16, JTop + 14, 228, 38);
+    private static Rectangle JTargetButton => JCompact ? new(JLeft+16,JTop+10,438,56) : new(JLeft + 16, JTop + 14, 228, 38);
 
     private static bool JEmptySlot(SoulItem soul, int id) => id >= 0 && soul.VisibleSlotIds.Contains(id) &&
         Available(soul, id) && soul.ItemAt(id).IsAir;
@@ -37,7 +37,7 @@ public partial class SoulUI
     private static void DrawJiansuTarget()
     {
         string choice = jTargetSlot < 0 ? "自动" : SlotName(jTargetSlot);
-        JText(jBody, "寄宿空位 · " + choice, JTargetButton.X + 8, JTargetButton.Center.Y, 14,
+        JText(jBody, "寄宿空位 · " + choice, JTargetButton.X + 8, JTargetButton.Center.Y, JCompact ? JCompactSize : 14,
             JHover(JTargetButton) || jTargetSlot >= 0 ? JJade : JMuted);
     }
     private static JiansuHostDrag jiansuHostDrag;

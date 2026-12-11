@@ -67,7 +67,7 @@ public sealed partial class JiansuWorldRenderCheck
             JiansuArrangementProbe.Input(point,w,h,held,press,sky);
         void Tap(Vector2 p,bool sky=false) { Move(p,true,true,sky); Move(p,false,false,sky); }
         void Click(string name) => Tap(Button(name).Center.ToVector2());
-        void Away() => Move(new(650,48));
+        void Away() => Move(new(670,2));
         void Render(string path=null) => CaptureAtRequestedSize(device,path);
         void Wait(float seconds) { MotionClock+=seconds; Render(); }
         void Series(string key,int ms,Action<int> input=null)
@@ -108,9 +108,8 @@ public sealed partial class JiansuWorldRenderCheck
             throw new InvalidOperationException($"未找到名牌 {id}，背包 {bag}");
         }
 
-        // 窄窗口的虚拟画布很高，补足真实背包行，让首行确实滚出可见区。
-        if (w == 640)
-            for (int i=12;i<38;i++) Main.LocalPlayer.inventory[i]=new Item(Terraria.ID.ItemID.WoodenSword);
+        Rectangle[] Buttons(string name) => (Rectangle[])typeof(SoulUI).GetProperty(name,Hidden).GetValue(null);
+        void Preset(int index) => Tap(Buttons("JiansuPresetButtons")[index].Center.ToVector2());
         Away();
         Render();
         var nodes=JiansuArrangementProbe.Nodes(soul);
@@ -134,7 +133,7 @@ public sealed partial class JiansuWorldRenderCheck
         if ((int)Field("jTrackFocus")!=0 || (int)Field("jLastHover")!=2)
             throw new InvalidOperationException("固定焦点被悬停覆盖");
         Away();
-        Tap(new(450,97));
+        Preset(1);
         Series("07-北斗飞位",60);
         nodes=JiansuArrangementProbe.Nodes(soul);
         var destination=nodes[1]+new Vector2(9,0);
@@ -143,9 +142,9 @@ public sealed partial class JiansuWorldRenderCheck
         Move(destination,false,false,true);
         Away();
         Series("09-落位回弹",50);
-        Tap(new(396,97));
+        Preset(0);
         Series("10-同心环飞位",60);
-        var filters=(Rectangle[])Field("JiansuLibraryFilters");
+        var filters=Buttons("JiansuLibraryFilters");
         Click("JHostModeButton"); Tap(filters[1].Center.ToVector2());
         Vector2 origin=Row(4,true), end=new(1150,780);
         var item=Main.LocalPlayer.inventory[4];
@@ -200,19 +199,19 @@ public sealed partial class JiansuWorldRenderCheck
             !JiansuArrangementProbe.SameNodes(nodes,JiansuArrangementProbe.Nodes(soul)))
             throw new InvalidOperationException("换位撤销未恢复两个剑位");
         Wait(.5f); Wait(.5f);
-        Tap(new(512,97));
+        Preset(2);
         Series("20-剑锋成轨",65);
-        Tap(new(396,97)); Wait(.5f); Wait(.5f);
+        Preset(0); Wait(.5f); Wait(.5f);
         nodes=JiansuArrangementProbe.Nodes(soul);
         Move(nodes[2],true,true,true);
         Vector2 near=nodes[11]-new Vector2(0,105);
         Move(near,true,false,true);
         Move(near,false,false,true); Away();
         Series("21-同族成轨依次点亮",65);
-        Tap(new(566,97)); Away();
+        Preset(3); Away();
         Series("23-归位与尾迹",60);
-        Tap(new(450,97));
-        Series("24-阵型中断转向",60,i=>{ if(i==2) Tap(new(512,97)); });
+        Preset(1);
+        Series("24-阵型中断转向",60,i=>{ if(i==2) Preset(2); });
         Click("JMotionButton"); Away();
         if ((bool)Field("jAnimate")) throw new InvalidOperationException("动效开关未关闭");
         Series("22-关闭动效静止对照",100);

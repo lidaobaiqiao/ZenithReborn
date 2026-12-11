@@ -23,10 +23,10 @@ public partial class SoulUI
     private static readonly Color JNight = new(5, 7, 10), JInk = new(236, 229, 211), JMuted = new(170, 164, 148),
         JDim = new(119, 117, 107), JCinnabar = new(193, 67, 44), JGold = new(185, 154, 88),
         JPale = new(201, 171, 104), JJade = new(111, 216, 192);
-    private static Rectangle JLegacyButton => new(209, 12, 80, 42);
+    private static Rectangle JLegacyButton => JCompact ? new(79, 5, 126, 54) : new(209, 12, 80, 42);
     private static Rectangle JCloseButton => new(JWidth - 59, 13, 40, 40);
     private static readonly string[] JTabNames = ["剑阵", "特性", "成长", "环境", "图鉴"];
-    private static Rectangle JTabBounds(int index) => new(JLeft + index * 67, 12, 66, 42);
+    private static Rectangle JTabBounds(int index) => JCompact ? new(210 + 92 * index, 5, 91, 54) : new(JLeft + index * 67, 12, 66, 42);
     private static bool jiansuPreview;
     private static SoulInkFont jTitle, jBody, jKai;
     private static Texture2D jSkyTexture, jGlowTexture;
@@ -206,6 +206,9 @@ public partial class SoulUI
         if (hovered != null) return $"{hovered.Item.Name} · {SlotName(hovered.Id)} · " +
             (jiansuHosting ? "点击查看详情" : "点击查看详情，按住拖动排布") + undo;
         if (!jiansuHosting && JiansuPresetButtons.Any(JHover)) return "套用阵型会重置手动位置 · Ctrl+Z 撤销上一次排布";
+        if (JCompact)
+            return (jiansuHosting ? "拖入空处寄宿 · 拖到剑星上交换" : "拖动排布 · Shift+拖动换位 · 同族相邻成轨") +
+                $" · Ctrl+F 查找 · {JiansuAssignedKey() ?? "F6"} 旧界面 · Esc 关闭";
         return (jiansuHosting ? "拖入空处寄宿 · 拖到剑星上交换" : "拖动剑星排布 · Shift+拖动交换位置 · 同族相邻自动成轨") + undo + " · " + JFindHelp +
             $" · {JiansuAssignedKey() ?? "F6"} 切回旧界面 · P / Esc 关闭";
     }
@@ -266,6 +269,7 @@ public partial class SoulUI
     {
         JBox(0, 0, JWidth, JTop, JNight * .4f);
         JLine(0, JTop, JWidth, JTop, JGold * .14f);
+        if (JCompact) { DrawJCompactHeader(); return; }
         JSeal(24, 15, "剑宿", 34);
         JText(jTitle, "天顶剑魂", 76, 28, 23, JInk);
         JText(jKai, "列剑为宿 · 聚星成阵", 78, 50, 12, JDim);

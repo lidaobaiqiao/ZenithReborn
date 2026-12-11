@@ -14,7 +14,7 @@
 |---|---|---|
 | 目标框架 | `net8.0`，`LangVersion 12`，`BuildMod=false` | `ZenithReborn/ZenithReborn.csproj` |
 | tML 版本 | Terraria 1.4.4，现验证 tModLoader 2026.9.3.1，生产无额外模组依赖 | `tMLMod.targets`、`ZenithReborn/build.txt` |
-| 代码规模 | `ZenithReborn/*.cs` = **256** 个，平铺在根目录（无子命名空间分层） | `ls ZenithReborn/*.cs \| wc -l` |
+| 代码规模 | `ZenithReborn/*.cs` = **257** 个，平铺在根目录（无子命名空间分层） | `ls ZenithReborn/*.cs \| wc -l` |
 | 着色器 | 3 个 `.fx`（`ZRSwordFlow` / `ZRGlassScreen` / `ZRMaterialSurface`）+ 3 个同名 `.fxc` 对照产物 | `ZenithReborn/Assets/Effects/` |
 | 资产 | 52 张 PNG（矿石剑身图集 21 / 材质贴图 12 / Boss 立绘 19）+ `SwordSpark.png` + `ZoneMask.zrdata` | 见 §15 |
 | 本地化 | `zh-Hans.hjson` / `en-US.hjson`，各 141 行，仅覆盖 `Items/Buffs/NPCs/Projectiles/Keybinds` | `ZenithReborn/Localization/` |
@@ -38,7 +38,7 @@
 
 | 路径 | 规模 | 职责 | 是否进成品包 |
 |---|---|---|---|
-| `ZenithReborn/` | 256 `.cs` + Assets + Localization | 主模组全部运行时代码；文件平铺，靠文件名前缀表达归属（`Soul*`=剑魂核心/UI，`Wood*`/`Ore*`/`FlyingBlade*`/`HolyHeaven*`/`Living*`/`Environment*`=各族，`Vfx*`/`Sword*`=渲染） | 是 |
+| `ZenithReborn/` | 257 `.cs` + Assets + Localization | 主模组全部运行时代码；文件平铺，靠文件名前缀表达归属（`Soul*`=剑魂核心/UI，`Wood*`/`Ore*`/`FlyingBlade*`/`HolyHeaven*`/`Living*`/`Environment*`=各族，`Vfx*`/`Sword*`=渲染） | 是 |
 | `ZenithReborn/Assets/Effects/` | 3 `.fx` + 3 `.fxc` + 4 `.fxh` + `build-manifest.json` | 着色器与编译对照。4 个 `.fxh` 是**双重孤儿**（无 `#include`，且被 `buildIgnore` 排除） | 是（`.fxh` 被排除） |
 | `ZenithReborn/Assets/Vfx/` | `SwordBody/*.png` 21 张、`Materials/SwordFlow/*` 13 个 | 运行时贴图源（`ModContent.Request` 直接读） | 是 |
 | `ZenithReborn/Assets/UI/BossPortraits/` | 19 张 PNG + `sources.json` | Boss 动态头像图集 | 是 |
@@ -543,6 +543,7 @@ SoulItem.CanUseItem → SoulSwingPlayer.Begin
 | `SoulInkFont` 离线烘焙字形 | `SoulInkFont.cs` / `Assets/UI/Ink/`（来源与许可见 `SOURCES.md`；生成器 `checks/build_ink_font_atlas.js` + `build_ink_charset.py`；图形夹具 `InkFontRenderCheck.cs` + `run_ink_font_gpu.ps1`） | 绘制时逐字贴图，字形与武器图标分别使用线性与点采样。全量检查核对分字集、度量及 16 MiB 预算。B1 已接入，运行时名称遇到图集外字符时用原版字体 |
 | 剑宿查找和界面偏好 | `SoulUIJiansuSearch.cs` / `SoulInput.cs` / `SoulUIJiansu.cs` | 首次进世界默认剑宿，往后读取客户端 `ModConfigs/ZenithReborn.interface` 的选择。剑库、图鉴、特性、环境可以点击查找或按 Ctrl+F，每页独立保留关键词，回车保留、Esc 撤销输入、右键清空。跳转至指定物品时清除会挡住目标的查询。 |
 | 剑宿跨页交互 | `SoulUIJiansuNavigation.cs` / `SoulUIInformation.cs` / `SoulUIBuildGuide.cs` / `SoulUIBuildNotes.cs` | 共用顶栏与返回历史，Ctrl+Tab 切换主页面，Backspace 返回来源页。剑库、列表和详情支持拖动滑块。剑星详情的下一目标进入成长记忆，三种试炼可互切并返回成长记忆。构筑推荐在页内预览、取消或确认背包寄宿。配阵笔记能筛选未就位项，根据武器标识定位背包、实际剑位或获取途径。从工具页定位到剑阵后可返回原页。首页世界难度经独立确认后调用 `SoulDifficulty.Toggle`，真实物品从暂停恢复时由 `SoulUIJiansuSky` 显示 B4 金环。族阶位可进入同族图鉴，族筛选与阶段和持有范围可叠加，多族武器分别直达对应特性。环境可反查图鉴，成长可定位个人封印，实战记录可查阅当时的武器。旧物逐件归还，最后一件可寄宿时定位到剑库。`run_jiansu_world_render.ps1 -Hosting` 覆盖跨页输入与交易。 |
+| 剑宿窄屏排版 | `SoulUIJiansuCompact.cs` / `SoulUIJiansuLibrary.cs` / `SoulUIJiansuPanels.cs` | 画布缩放乘 UI 缩放低于 0.75 时使用紧凑页签、剑库和底栏，按可用高度重排读数。绘制和输入共用矩形，剑位投影不变 |
 | 剑宿动效与联动 | `SoulUIJiansuMotion.cs` / `SoulUIJiansuEvents.cs` / `SoulUIJiansuDetailMotion.cs` | [交互规格](剑宿界面-交互语言.md)。游戏时间驱动，顶栏开关只写客户端偏好。天幕与名牌共用焦点，星轨、寄宿与取回根据真实事件绘制，右栏分段显示。用 `run_jiansu_world_render.ps1 -Motion -Size Both` 采集静置帧率和连续帧 |
 | 剑宿画面与排布 | `SoulUIJiansu.cs` / `SoulUIJiansuView.cs` / `SoulUIJiansuSky.cs` / `SoulUIJiansuPanels.cs` / `SoulUIJiansuArrangement.cs` / `SoulJiansuPlacement.cs` | 魂域剑阵首页可点“进入剑宿”和“旧界面”往返，也可按 F6。顶栏复用已有四个信息页，从武器寄宿返回剑宿。详情栏成轨图标可定位相邻剑星。顶栏、底栏与两侧面板按游戏界面缩放贴边，天幕按剩余空间换算剑星位置。绘制与命中共用投影，存档和成轨仍按基准坐标计算。拖动预览让位后的实际落点与成轨变化，Shift＋拖动可交换两个位置，松手提交，右键或移出天幕取消，Ctrl+Z 撤销最近一次排布。支持同心环、北斗、剑锋及恢复当前预设的归位。`SoulUIJiansuSky` 按悬停和主动选中状态 `jTrackFocus` 提亮相连星轨，四种职分轮廓仅用于显示。`run_jiansu_world_render.ps1 -FirstVisit` 新建隔离角色并在读档首次进入时截图，`-Arrangement` 默认读取本机游戏分辨率和缩放，`-Size Wide/QHD/Laptop` 分别复核 1920×1080、2560×1440、1920×1200，`-Size Narrow` 保留 640×720 边界检查 |
 | 剑宿坐标存档和同步 | `SoulItemJiansuPositions.cs` / `SoulItem.cs` / `SoulUIJiansuView.cs` | 按槽号保存归一化位置和当前阵型，旧档回落同心环。克隆、重铸和前缀重建保留不可变快照。布局附在剑魂装备同步中，`run_flying_multiplayer.ps1 -Jiansu` 验证专服与两客户端同包位置 |

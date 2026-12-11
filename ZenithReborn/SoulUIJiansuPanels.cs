@@ -9,10 +9,11 @@ namespace ZenithReborn;
 public partial class SoulUI
 {
 
-    private static Rectangle JFamilyButton => new(JRight + 22, JTop + 556, 336, 92);
-    private static Rectangle JObjectiveButton => new(JRight + 22, JTop + 655, 336, 92);
+    private static int JLinkedY => JTop + (JTallDetail ? 687 : 490);
+    private static Rectangle JFamilyButton => JTallDetail ? new(JRight+22,JTop+791,336,177) : new(JRight + 22, JTop + 556, 336, 92);
+    private static Rectangle JObjectiveButton => JTallDetail ? new(JRight+22,JTop+989,336,249) : new(JRight + 22, JTop + 655, 336, 92);
     private static Rectangle JInspectWeapon => new(JRight + 22, JTop + 137, 92, 34);
-    private static Vector2 LinkedSwordCenter(int index) => new(JRight + 43 + index * 52, JTop + 490);
+    private static Vector2 LinkedSwordCenter(int index) => new(JRight + 43 + index * 52, JLinkedY);
 
     private static JiansuSlot[] LinkedSwords(JiansuSlot focus, JiansuLink[] tracks) =>
         tracks.Where(track => !track.Sequence && (track.A.Id == focus.Id || track.B.Id == focus.Id))
@@ -29,7 +30,7 @@ public partial class SoulUI
             return true;
         }
         bool returning = JReturnButton.Contains(pointer);
-        if (!returning && !JFamilyButton.Contains(pointer) && !JInspectWeapon.Contains(pointer) && (pointer.X < JRight + 22 || pointer.Y < JTop + 469 || pointer.Y > JTop + 511)) return false;
+        if (!returning && !JFamilyButton.Contains(pointer) && !JInspectWeapon.Contains(pointer) && (pointer.X < JRight + 22 || Math.Abs(pointer.Y-JLinkedY) > 21)) return false;
         var seats = SoulJiansuLayout.Read(soul);
         var stars = ProjectJiansuSlots(soul, seats, false);
         var focus = FocusJiansuSlot(stars);
@@ -88,21 +89,22 @@ public partial class SoulUI
         JRing(icon, 46, family * .42f, 56);
         icons.Add(new(weapon, icon, 74, Color.White*jOpacity));
         if (comparing)
-            JText(jKai, drop.Exchange ? "交换预览" : "寄宿预览", JInspectWeapon.Center.X, JInspectWeapon.Center.Y, 14, JJade, .5f);
+            JText(jKai, drop.Exchange ? "交换预览" : "寄宿预览", JInspectWeapon.Center.X, JInspectWeapon.Center.Y, JCompact ? 22 : 14, JJade, .5f);
         else if (WeaponCatalogue.TryGet(weapon.type, out _))
-            JText(jKai, "查看图鉴", JInspectWeapon.Center.X, JInspectWeapon.Center.Y, 14, JHover(JInspectWeapon) ? JJade : JPale, .5f);
+            JText(jKai, JCompact ? "图鉴" : "查看图鉴", JInspectWeapon.Center.X, JInspectWeapon.Center.Y, JCompact ? 22 : 14, JHover(JInspectWeapon) ? JJade : JPale, .5f);
         int length = Math.Max(1, weapon.Name.EnumerateRunes().Count());
-        float step = Math.Min(36, 190f / length), size = step * 30 / 36;
+        const float size = 30, step = 36;
+        int column = (Math.Min(length,20)-1)/5, rows = (length-1)%5+1;
         DrawJName(weapon.Name, x + 130, JTop + 20, size, step);
-        float numbersAt = .33f + length*.05f;
+        float numbersAt = .33f + Math.Min(length,20)*.05f;
         jOpacity = opacity * JSectionAlpha(numbersAt-.05f);
-        JSeal(x + 118, JTop + 36 + (int)(step * length), "剑宿", 24);
+        JSeal(x + 118 + column*36, JTop + 36 + (int)(step * rows), "剑宿", 24);
         string familyNames = WeaponFamilyTags.Of(weapon.type);
         if (familyNames.Length > 0)
-            JVertical(jKai, familyNames, x + 176, JTop + 24, 14, Math.Min(19, 215f / familyNames.Length), JMuted);
+            JVertical(jKai, familyNames, x + 176 + column*36, JTop + 24, JTallDetail ? 26 : 14, Math.Min(JTallDetail ? 32 : 19, 215f / familyNames.Length), JMuted);
         string order = focus.Ordinal < 10 ? "一二三四五六七八九十"[focus.Ordinal].ToString() :
             (focus.Ordinal + 1).ToString(CultureInfo.InvariantCulture);
-        JVertical(jKai, $"{focus.RoleName}其{order}", x + 198, JTop + 24, 14, 19, JMuted);
+        JVertical(jKai, $"{focus.RoleName}其{order}", x + (JTallDetail ? 212 : 198) + column*36, JTop + 24, JTallDetail ? 26 : 14, JTallDetail ? 32 : 19, JMuted);
 
         JLine(x, JTop + 262, x + w, JTop + 262, JGold * .22f);
         float[] numbers = [soul.BladeDamage(player, weapon),player.GetWeaponCrit(weapon),player.GetWeaponKnockback(weapon)];
@@ -114,19 +116,20 @@ public partial class SoulUI
             jOpacity = opacity*p;
             string value = (numbers[i]*p).ToString(i==0 ? "0" : i==1 ? "0.#" : "0.##",CultureInfo.InvariantCulture);
             JText(jBody, value + (i==1 ? "%" : ""), cx, JTop + 294, 30, JInk, .5f);
-            JText(jKai, stats[i], cx, JTop + 320, 12, JDim, .5f);
+            JText(jKai, stats[i], cx, JTop + (JTallDetail ? 341 : 320), JTallDetail ? 27 : 12, JTallDetail ? JMuted : JDim, .5f);
         }
 
         jOpacity = opacity*JSectionAlpha(numbersAt+.18f);
-        JSection(comparing ? "松手后" : "在阵中", x, JTop + 350, w);
-        JText(jBody, $"{focus.RoleName} · {focus.Number}", x, JTop + 380, 14, JInk);
+        JSection(comparing ? "松手后" : "在阵中", x, JTop + (JTallDetail ? 406 : 350), w);
+        JText(jBody, $"{focus.RoleName} · {focus.Number}", x, JTop + (JTallDetail ? 459 : 380), JTallDetail ? 30 : 14, JInk);
         string roleDescription = !focus.Unlocked ? "剑位已暂停，原剑保留，可取回。" :
             focus.Role == JiansuRole.Support ? "支援位提供武器特性。" : "此剑使用自己的攻击与伤害。";
-        JText(jKai, roleDescription, x, JTop + 406, 13, JMuted);
+        if (JTallDetail) DrawJiansuObjective(roleDescription.TrimEnd('。'),x,JTop+509,w,26,37,2);
+        else JText(jKai, roleDescription, x, JTop + 406, 13, JMuted);
 
         jOpacity = opacity*JSectionAlpha(numbersAt+.24f);
         var linked = LinkedSwords(focus, tracks);
-        JSection(JPreviewMove || comparing ? "成轨预览" : "成轨", x, JTop + 440, w, linked.Length.ToString(CultureInfo.InvariantCulture));
+        JSection(JPreviewMove || comparing ? "成轨预览" : "成轨", x, JTop + (JTallDetail ? 610 : 440), w, linked.Length.ToString(CultureInfo.InvariantCulture));
         for (int i = 0; i < Math.Min(6, linked.Length); i++)
         {
             Vector2 center = LinkedSwordCenter(i);
@@ -137,45 +140,48 @@ public partial class SoulUI
         string trackEffect = comparing ? $"剑魂攻速 +{SoulJiansuTracks.Read(original).SpeedPercent}% → +{speedPercent}%" :
             JPreviewMove ? $"松手后 · 剑魂攻速 +{speedPercent}%" : speedPercent > 0 ? $"同族星轨 · 剑魂攻速 +{speedPercent}%" :
             linked.Length > 0 ? "同族星轨 · 邻接主攻剑位可提速" : "靠近同族剑星可成轨";
-        JText(jBody, trackEffect, x, JTop + 520, 13, JMuted);
+        if (JTallDetail) DrawJiansuObjective(trackEffect,x,JTop+738,w,26,35,2);
+        else JText(jBody, trackEffect, x, JTop + 520, 13, JMuted);
 
         jOpacity = opacity*JSectionAlpha(numbersAt+.30f);
-        JSection("族阶位", x, JTop + 573, w, !comparing && focus.Family.Length > 0
+        JSection("族阶位", x, JFamilyButton.Y + (JTallDetail ? 37 : 17), w, !comparing && focus.Family.Length > 0
             ? JHover(JFamilyButton) ? "查看同族武器" : "同族图鉴" : "");
         var growth = JiansuGrowth(soul, focus.Family);
-        JBox(x, JTop + 603, w, 2, JDim * .25f);
+        JBox(x, JFamilyButton.Y + (JTallDetail ? 76 : 47), w, 2, JDim * .25f);
         if (growth.Progress > 0)
         {
             int fill = (int)(w * growth.Progress);
-            JBox(x, JTop + 602, fill, 4, family * .9f);
-            JDiamond(new(x + fill, JTop + 604), 4, family);
+            JBox(x, JFamilyButton.Y + (JTallDetail ? 75 : 46), fill, 4, family * .9f);
+            JDiamond(new(x + fill, JFamilyButton.Y + (JTallDetail ? 77 : 48)), 4, family);
         }
-        JText(jBody, growth.Label, x, JTop + 627, 12.5f, JMuted);
+        if (JTallDetail) DrawJiansuObjective(growth.Label,x,JTop+912,w,25,34,3);
+        else JText(jBody, growth.Label, x, JTop + 627, 12.5f, JMuted);
 
         jOpacity = opacity*JSectionAlpha(numbersAt+.36f);
         if (comparing && drop.Exchange)
         {
             DrawJComparison(player, original, original.ItemAt(drop.Slot), weapon, x, icons);
-            JText(jKai,"松手确认 · 右键取消",x+w*.5f,JReturnButton.Center.Y,14,JJade,.5f);
+            JText(jKai,"松手确认 · 右键取消",x+w*.5f,JReturnButton.Center.Y,JTallDetail ? 27 : 14,JJade,.5f);
             return;
         }
         if (comparing)
         {
-            JSection("武器面板对比", x, JTop + 665, w);
-            JText(jBody, $"移入{SlotName(drop.Slot)}", x, JTop + 696, 14, JInk);
-            JText(jBody, $"伤害 {weapon.damage} · 暴击 {weapon.crit}%", x, JTop + 722, 14, JInk);
-            JText(jKai, $"主攻 {soul.Active.Count()} 把 · 支援容量 {soul.SupportCapacity} 格", x, JTop + 750, 13, JMuted);
-            JText(jKai, "松手确认 · 右键取消", x + w * .5f, JReturnButton.Center.Y, 14, JJade, .5f);
+            JSection("武器面板对比", x, JTop + (JTallDetail ? 1040 : 665), w);
+            JText(jBody, $"移入{SlotName(drop.Slot)}", x, JTop + (JTallDetail ? 1090 : 696), JTallDetail ? 28 : 14, JInk);
+            JText(jBody, $"伤害 {weapon.damage} · 暴击 {weapon.crit}%", x, JTop + (JTallDetail ? 1140 : 722), JTallDetail ? 26 : 14, JInk);
+            JText(jKai, $"主攻 {soul.Active.Count()} 把 · 支援容量 {soul.SupportCapacity} 格", x, JTop + (JTallDetail ? 1190 : 750), JTallDetail ? 22 : 13, JMuted);
+            JText(jKai, "松手确认 · 右键取消", x + w * .5f, JReturnButton.Center.Y, JTallDetail ? 27 : 14, JJade, .5f);
             return;
         }
 
         if (jCompare == null)
         {
-            JSection(focus.Unlocked ? "下一目标" : "如何重新启用", x, JTop + 665, w, JHover(JObjectiveButton) ? "查看成长记忆" : "");
-            JBox(x, JTop + 686, 3, 46, JCinnabar);
+            JSection(focus.Unlocked ? "下一目标" : "如何重新启用", x, JTop + (JTallDetail ? 1040 : 665), w, JHover(JObjectiveButton) ? "查看成长记忆" : "");
+            JBox(x, JTop + (JTallDetail ? 1070 : 686), 3, JTallDetail ? 90 : 46, JCinnabar);
             string objective = focus.Unlocked ? SoulProgress.Next(soul) :
                 string.Join(" · ", SoulProgress.SlotHint(soul, focus.Id).Split('\n').Skip(1).Take(2));
-            DrawJiansuObjective(objective, x + 16, JTop + 698, w - 16);
+            if (JTallDetail) DrawJiansuObjective(objective,x+16,JTop+1091,w-16,28,42,3);
+            else DrawJiansuObjective(objective, x + 16, JTop + 698, w - 16);
         }
         int by = JReturnButton.Y;
         Vector2[] border =
@@ -185,7 +191,7 @@ public partial class SoulUI
         ];
         Color edge = JHover(JReturnButton) ? JJade : JGold * .6f;
         for (int i = 0; i < border.Length; i++) JLine(border[i], border[(i + 1) % border.Length], edge);
-        JText(jKai, "取回剑库", x + w * .5f, by + 22, 14, JInk, .5f);
+        JText(jKai, "取回剑库", x + w * .5f, by + 22, JCompact ? JCompactSize : 14, JInk, .5f);
     }
 
     private static (string Label, float Progress) JiansuGrowth(SoulItem soul, string family)
@@ -217,32 +223,33 @@ public partial class SoulUI
 
     private static void JSection(string title, int x, int y, int width, string extra = "")
     {
-        JText(jKai, title, x, y, 12.5f, JDim);
-        float start = x + JMeasure(jKai, title, 12.5f) + 14;
+        float size = JTallDetail ? 27 : 12.5f;
+        JText(jKai, title, x, y, size, JTallDetail ? JPale : JDim);
+        float start = x + JMeasure(jKai, title, size) + 14;
         if (extra.Length > 0)
         {
-            JText(jBody, extra, start, y, 12.5f, JMuted);
-            start += JMeasure(jBody, extra, 12.5f) + 14;
+            JText(jBody, extra, start, y, size, JMuted);
+            start += JMeasure(jBody, extra, size) + 14;
         }
-        JLine(start, y - 1, x + width, y - 1, JGold * .20f);
+        if (start < x + width) JLine(start, y - 1, x + width, y - 1, JGold * .20f);
     }
 
-    private static void DrawJiansuObjective(string description, int x, int y, int width)
+    private static void DrawJiansuObjective(string description, int x, int y, int width, float size = 14, int lineHeight = 22, int rows = 3)
     {
         string line = "";
         int row = 0;
         foreach (var rune in description.EnumerateRunes())
         {
             string next = line + rune;
-            if (line.Length > 0 && JMeasure(jBody, next, 14) > width)
+            if (line.Length > 0 && JMeasure(jBody, next, size) > width)
             {
-                JText(jBody, row == 2 ? JFit(jBody, next, 14, width) : line, x, y + row * 22, 14, row == 0 ? JInk : JMuted);
-                if (++row > 2) return;
+                JText(jBody, row == rows-1 ? JFit(jBody, next, size, width) : line, x, y + row * lineHeight, size, row == 0 ? JInk : JMuted);
+                if (++row >= rows) return;
                 line = rune.ToString();
             }
             else line = next;
         }
-        JText(jBody, line, x, y + row * 22, 14, row == 0 ? JInk : JMuted);
+        JText(jBody, line, x, y + row * lineHeight, size, row == 0 ? JInk : JMuted);
     }
 
     private static string JFit(SoulInkFont font, string text, float size, int width)

@@ -76,16 +76,18 @@ internal static class JiansuHostingProbe
                 }
                 return values.Count > 2 && values.SequenceEqual(values.OrderByDescending(n => n));
             }
-            var filters = (Rectangle[])typeof(SoulUI).GetField("JiansuLibraryFilters", Hidden).GetValue(null);
+            Move(new Vector2(670,2),false); // 先按本轮视口计算布局。
+            var filters = (Rectangle[])typeof(SoulUI).GetProperty("JiansuLibraryFilters", Hidden).GetValue(null);
             Tap(filters[2]);
             results["arrangeFilter"] = !TrySource(4, out _);
             Tap(filters[0]);
-            Tap(new Rectangle(Button("JReturnButton").X, 533, 42, 42));
+            var linkedCenter = (Vector2)typeof(SoulUI).GetMethod("LinkedSwordCenter",Hidden).Invoke(null,[0]);
+            Tap(new Rectangle((int)linkedCenter.X-21, (int)linkedCenter.Y-21, 42, 42));
             results["linkedSword"] = SoulUI.SelectedSlot == 2;
             foreach (int destination in SoulUI.NavigationPages.Skip(1))
             {
                 int index = SoulUIPages.Index(destination);
-                Tap(new Rectangle(300 + 67 * index, 12, 66, 42));
+                Tap((Rectangle)typeof(SoulUI).GetMethod("JTabBounds", Hidden).Invoke(null,[index]));
                 bool opened = (int)page.GetValue(null) == destination;
                 if (opened) capture(SoulUIPages.Name(destination));
                 Tap(Button("JBackButton"));
@@ -597,7 +599,7 @@ internal static class JiansuHostingProbe
             soul.RefreshStats();
             SoulUI.SelectSlot(0);
             Tap(Button("JArrangeModeButton"));
-            Tap(((Rectangle[])typeof(SoulUI).GetField("JiansuLibraryFilters", Hidden).GetValue(null))[0]);
+            Tap(((Rectangle[])typeof(SoulUI).GetProperty("JiansuLibraryFilters", Hidden).GetValue(null))[0]);
         }
 
         foreach (var result in results) check?.Invoke(result.Value, $"剑宿 {width}×{height} {result.Key}");
@@ -623,7 +625,7 @@ internal static class JiansuHostingProbe
                 int previous = PlayerInput.ScrollWheelDelta;
                 try
                 {
-                    PlayerInput.ScrollWheelDelta = center.Y < 151 ? 120 : -120;
+                    PlayerInput.ScrollWheelDelta = center.Y < Button("JiansuLibraryList").Center.Y ? 120 : -120;
                     Move(new Vector2(160, 550), false);
                 }
                 finally { PlayerInput.ScrollWheelDelta = previous; }
