@@ -67,12 +67,14 @@ public partial class SoulUI
                     Box(new(r.X+12,r.Bottom-1,Math.Max(1,r.Width-24),2),accent*.8f);
             }
         }
-        y+=((7+columns-1)/columns)*38+10;
+        y+=((8+columns-1)/columns)*38+10;
         var panes=SoulInfoLayout.MasterDetail(new(b.X+14,y,b.Width-28,Math.Max(1,b.Bottom-y-12)));
-        var entries=TraitEntries(soul).ToArray();
+        string query = JQuery(SoulUIPages.Traits).Trim();
+        var entries=TraitEntries(soul).Where(t => query.Length == 0 || HasText(t.Title,query) ||
+            HasText(t.Description,query) || HasText(t.Requirement,query)).ToArray();
         if(entries.Length==0)
         {
-            InfoBlock("暂无匹配特性","切换分类或查看全部特性，可以查阅对应激活条件。",panes.List.X,panes.List.Y,panes.List.Width,accent,SoulGlyph.Book);
+            InfoBlock("暂无匹配特性",query.Length > 0 ? "右键清空查找，或切换分类和生效范围。" : "切换分类或查看全部特性，可以查阅对应激活条件。",panes.List.X,panes.List.Y,panes.List.Width,accent,SoulGlyph.Book);
             return b.Bottom;
         }
         if(!entries.Any(t=>t.Key==traitSelection))traitSelection=entries[0].Key;
@@ -115,7 +117,20 @@ public partial class SoulUI
                 Line(new(viewport.X,top+69),new(viewport.Right,top+69),color*.18f);
             }
             int bottom=InfoLines(selectedTrait.Description,viewport.X+3,top+88,viewport.Width-6,Ink*DetailReveal,.78f,draw:render)+24;
-            if(unlocks!=null)bottom=DrawBossUnlocks(unlocks,viewport.X+3,bottom,viewport.Width-6,render);
+            if(unlocks!=null)
+            {
+                if (JNavigation)
+                {
+                    if (render && InfoAction(new(viewport.X+3,bottom,Math.Min(300,viewport.Width-12),34),
+                        "查看个人封印铭刻", color, glyph:SoulGlyph.Lock))
+                    {
+                        SelectPage(SoulUIPages.Memories);
+                        FocusSealMemory((int)selectedCurse);
+                    }
+                    bottom += 46;
+                }
+                bottom=DrawBossUnlocks(unlocks,viewport.X+3,bottom,viewport.Width-6,render);
+            }
             else
             {
                 if(render)Text("激活条件",new(viewport.X+3,bottom),color,.82f);
@@ -123,10 +138,17 @@ public partial class SoulUI
             }
             if(selectedTrait.Category==TraitCategory.Living)
                 bottom+=DrawLivingPanel(soul,viewport.X+3,bottom,viewport.Width-6,render)+12;
+            int type = TraitItem(selectedTrait);
+            if (type > 0 && WeaponCatalogue.TryGet(type, out var source))
+            {
+                if (render && InfoAction(new(viewport.X+3,bottom,Math.Min(300,viewport.Width-12),34),
+                    "查看图鉴 · " + source.Name, color, glyph:SoulGlyph.Book)) OpenWeaponCatalogue(type);
+                bottom += 46;
+            }
             content=bottom-top;
         }
         Detail(false);traitDetailScroll=InfoScroll(viewport,traitDetailScroll,content);
-        InfoClip(viewport,()=>Detail(true));InfoScrollMark(panes.Detail,traitDetailScroll,content,color);
+        InfoClip(viewport,()=>Detail(true));InfoScrollMark(viewport,traitDetailScroll,content,color);
         return b.Bottom;
     }
 }

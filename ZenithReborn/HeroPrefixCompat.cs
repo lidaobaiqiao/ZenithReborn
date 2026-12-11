@@ -1,4 +1,6 @@
+using System.Collections.Immutable;
 using System.Linq;
+using Microsoft.Xna.Framework;
 using Terraria;
 
 namespace ZenithReborn;
@@ -14,6 +16,8 @@ internal static class HeroPrefixCompat
     private static Item[] supports, forest, crown;
     private static List<Item> additional;
     private static Item legendary;
+    private static ImmutableSortedDictionary<int, Vector2> jiansuPositions = ImmutableSortedDictionary<int, Vector2>.Empty;
+    private static SoulJiansuPreset jiansuPreset;
     private static bool awakened;
     private static string soulId;
     private static int kills, cores, oreCollection;
@@ -34,6 +38,8 @@ internal static class HeroPrefixCompat
         crown = soul.CrownHosts.Select(i => i.Clone()).ToArray();
         additional=soul.AdditionalSupports.Select(i=>i.Clone()).ToList();
         legendary=soul.LegendaryHost.Clone();
+        jiansuPositions = soul.JiansuPositions;
+        jiansuPreset = soul.JiansuPreset;
         awakened = soul.Awakened;
         soulId = soul.SoulId;
         kills = soul.Kills;
@@ -49,7 +55,7 @@ internal static class HeroPrefixCompat
     {
         if (!has) return false;
         // 只恢复刚重建的空剑魂，不能覆盖已有数据。
-        if (soul.Stored.Any(h => !h.IsAir) || soul.Kills != 0 || soul.Cores != 0 || soul.OreCollectionMask!=0 || soul.Seals!=0 || soul.EnvironmentCollection!=0) return false;
+        if (soul.Stored.Any(h => !h.IsAir) || soul.Kills != 0 || soul.Cores != 0 || soul.OreCollectionMask!=0 || soul.Seals!=0 || soul.EnvironmentCollection!=0 || !soul.JiansuPositions.IsEmpty || soul.JiansuPreset != SoulJiansuPreset.Ring) return false;
         for (int i = 0; i < soul.Hosts.Length && i < hosts.Length; i++)
             if (soul.Hosts[i].IsAir && !hosts[i].IsAir)
                 soul.Hosts[i] = hosts[i].Clone();
@@ -62,6 +68,8 @@ internal static class HeroPrefixCompat
         soul.CrownHosts = crown.Select(i => i.Clone()).ToArray();
         soul.AdditionalSupports=additional.Select(i=>i.Clone()).ToList();
         soul.LegendaryHost=legendary.Clone();
+        soul.JiansuPositions = jiansuPositions;
+        soul.JiansuPreset = jiansuPreset;
         soul.AwakeningMemory = awakened;
         soul.OreCollectionMask=oreCollection & OreFamily.AllMaterials;
         soul.Seals=seals;soul.LegacyReleased=legacy;soul.YujianCharge=yujian;
@@ -76,6 +84,7 @@ internal static class HeroPrefixCompat
         supports = forest = crown = null;
         additional=null;
         legendary=null;
+        jiansuPositions = jiansuPositions.Clear();
         soulId = null;
         has = false;
     }

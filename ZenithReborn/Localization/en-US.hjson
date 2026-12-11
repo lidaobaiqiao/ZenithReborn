@@ -149,6 +149,7 @@ Mods: {
 		Keybinds: {
 			ActivateYujian.DisplayName: Activate Yujian burst
 			OpenSoul.DisplayName: Open soul hosting interface
+			ToggleJiansu.DisplayName: Toggle Jiansu preview and classic interface
 		}
 	}
 }

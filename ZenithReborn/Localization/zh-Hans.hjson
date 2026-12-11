@@ -149,6 +149,7 @@ Mods: {
 		Keybinds: {
 			ActivateYujian.DisplayName: 手动开启御剑祝福
 			OpenSoul.DisplayName: 打开剑魂寄宿界面
+			ToggleJiansu.DisplayName: 切换剑宿预览与旧界面
 		}
 	}
 }

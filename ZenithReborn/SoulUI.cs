@@ -38,11 +38,22 @@ public partial class SoulUI : ModSystem
     }
     public static void SelectPage(int value)
     {
-        page=SoulUIPages.Resolve(value,editing?.HasLegacyExpansion==true);scroll=0;contentHeight=0;
+        EndJSearch();
+        int destination = SoulUIPages.Resolve(value, editing?.HasLegacyExpansion == true);
+        if (JNavigation)
+        {
+            CancelJiansuDrag();
+            RememberJiansuPage(destination);
+        }
+        else ResetJiansuInput();
+        infoDrag = null;
+        guidePlacement = null;
+        page=destination;scroll=0;contentHeight=0;
         confirmBuildNoteOverwrite=false;
         buildGuideReturnPage=-1;
         pageStarted=UiTime;
-        if (page == RecoveryPage && selected is not (>=17 and <25)) selected = 17;
+        if (page == RecoveryPage && selected is not (>=17 and <25))
+            selected = JNavigation ? FirstLegacySlot(editing) : 17;
         if (page != RecoveryPage && selected is >=17 and <25) selected = 0;
         HoveredSlotRequirement = "";
     }
@@ -50,8 +61,10 @@ public partial class SoulUI : ModSystem
     {
         HoveredSlotRequirement = "";
         WindowDragging=false;
+        ResetJiansuInput();
         if (ReferenceEquals(editing, soul)) { Sync(editing); editing = null; ResetArmory(); return; }
         if (editing != null) Sync(editing);
+        page = SoulUIPages.Weapons;
         editing = soul; selected = 0; catalogFilter = 0; feedback = ""; SelectPage(0);
         openedAt=UiTime;libraryScroll=0;ResetInformation();ResetArmory();growthFocus=sealFocus=-1; Array.Fill(lastSlotType,-1); Array.Fill(slotLit,0f); Main.playerInventory = true;
         SoundEngine.PlaySound(SoundID.MenuOpen);
@@ -68,6 +81,7 @@ public partial class SoulUI : ModSystem
     {
         editing = null; HoveredSlotRequirement = ""; SoulInput.Reset(); ResetWindowPosition();ResetInformation();ResetArmory();
         clipState?.Dispose(); clipState = null;
+        UnloadJiansuPreview();
         glowTexture?.Dispose(); glowTexture=null; shardTexture?.Dispose(); shardTexture=null;
         // 这三处都是 tML 托管资产的引用，只清空引用，绝不 Dispose。
         glowSkin=null; shardSkin=null;
@@ -78,12 +92,13 @@ public partial class SoulUI : ModSystem
     public override void OnWorldUnload()
     {
         editing = null; HoveredSlotRequirement = ""; SoulInput.Reset(); ResetWindowPosition(); SelectPage(0); HeroPrefixCompat.Clear();ResetInformation();ResetArmory();
+        jiansuPreview = false;
     }
     public override void PostUpdateInput()
     {
         HoveredSlotRequirement = "";
         if (Main.gameMenu || Main.dedServ) return;
-        if (ZenithReborn.OpenSoul?.JustPressed == true && !Main.drawingPlayerChat)
+        if (!JTyping && ZenithReborn.OpenSoul?.JustPressed == true && !Main.drawingPlayerChat)
         {
             if (editing != null) Toggle(editing);
             else
@@ -97,12 +112,16 @@ public partial class SoulUI : ModSystem
             !Main.LocalPlayer.inventory.Any(i => ReferenceEquals(i.ModItem, editing))))
         { Sync(editing); editing = null; WindowDragging=false; }
         bool visible=editing != null && !Main.hideUI && !Main.mapFullscreen;
+        if (!visible || Main.drawingPlayerChat || !Main.mouseItem.IsAir) EndJSearch();
+        if (visible && !JTyping && !Main.drawingPlayerChat && JiansuShortcutPressed())
+            ToggleJiansuPreview();
         bool inside=visible && ContainsScreenPoint(Main.mouseX,Main.mouseY,Main.screenWidth,Main.screenHeight,Main.UIScale);
         bool dragCapture=false;
         if(visible) dragCapture=HandleWindowDrag(Main.mouseX,Main.mouseY,Main.screenWidth,Main.screenHeight,
             Main.UIScale,Main.mouseLeft,Main.mouseLeftRelease);
         else WindowDragging=false;
-        SoulInput.Capture(inside || dragCapture || visible &&
+        bool jiansuCapture = UpdateJiansuInput(visible);
+        SoulInput.Capture(inside || dragCapture || jiansuCapture || visible &&
             ContainsScreenPoint(Main.mouseX,Main.mouseY,Main.screenWidth,Main.screenHeight,Main.UIScale));
     }
     public override void PostDrawInterface(SpriteBatch spriteBatch) => SoulInput.RestoreAfterInterface();
@@ -151,7 +170,7 @@ public partial class SoulUI : ModSystem
     }
     private static void Text(string text, Vector2 at, Color color, float scale = .78f)
     {
-        Color ink=color*(.35f+.65f*PageFade);
+        Color ink=JNavigation ? color : color*(.35f+.65f*PageFade);
         // 文字按布局计算的原字号绘制，避免字号与测量不一致而产生拥挤或截断。
         if(SoulUIPixel.Active)at=SoulUIPixel.Snap(at);
         // 魂域已有稳定暗底，直接绘字保留细节；旧浮窗保留描边。
@@ -219,6 +238,7 @@ public partial class SoulUI : ModSystem
     public static Rectangle TabBounds(int tab)
     {
         int ordinal=SoulUIPages.Index(tab);if(ordinal<0)return Rectangle.Empty;
+        if (JNavigation) return JLogicalBounds(JTabBounds(ordinal));
         if(DomainMode)
         {
             if(page==0){int homeStep=(Main.screenWidth-48)/TabCount;return new(24+ordinal*homeStep,66,Math.Max(1,homeStep-8),32);}
@@ -335,6 +355,20 @@ public partial class SoulUI : ModSystem
     {
         if(editing==null || !Main.mouseLeft || !Main.mouseLeftRelease) return false;
         Point mouse=new(Main.mouseX,Main.mouseY);
+        if (JNavigation)
+        {
+            if (Main.drawingPlayerChat || !Main.mouseItem.IsAir || !JIdle) return false;
+            jView = SoulJiansuPlacement.Fit(Main.screenWidth, Main.screenHeight);
+            if (!HandleJiansuHeader((mouse.ToVector2() / jView.Scale).ToPoint())) return false;
+            Main.mouseLeftRelease = false;
+            return true;
+        }
+        if (DomainMode && page == SoulUIPages.Weapons && JiansuEntry.Contains(mouse) &&
+            !Main.drawingPlayerChat && Main.mouseItem.IsAir)
+        {
+            Main.mouseLeftRelease = false;
+            return ToggleJiansuPreview();
+        }
         if(CloseBounds().Contains(mouse))
         { Main.mouseLeftRelease=false; Toggle(editing); return true; }
         foreach(int i in NavigationPages) if(TabBounds(i).Contains(mouse) && (DomainMode || page!=0 || ContentBounds().Contains(mouse)))
@@ -371,16 +405,13 @@ public partial class SoulUI : ModSystem
         Box(new(x,y+3,3,16),color); Text(Fit(title,width-14,.82f),new(x+10,y),color,.82f);
         return Paragraph(body,x+10,y+28,width-14,Ink)+18;
     }
-    private static bool Available(SoulItem soul,int i) => i==SoulItem.LegendarySlotId ? soul.LegendaryOn :
-        SoulItem.IsCrownSlot(i) ? i-SoulItem.CrownSlotBase<soul.CrownCapacity :
-        i<10 ? i<Math.Max(1,soul.Capacity) :
-        i<15 ? i-10<soul.SupportCapacity : i<17 ? i-15<soul.BonusCapacity :
-        i>=25 && SoulItem.SupportOrdinal(i)<soul.SupportCapacity;
+    private static bool Available(SoulItem soul,int i) => soul.SlotAvailability.IsOpen(i);
     private static string SlotName(int i) => i==SoulItem.LegendarySlotId?"传奇剑位":SoulItem.IsCrownSlot(i)?$"圣林之冠剑位 C{i-SoulItem.CrownSlotBase+1:00}":
         i<10?$"普通剑位 {i+1:00}":i<15?$"支援剑位 S{i-9:00}":
         i<17?$"矿石奖励剑位 R{i-14:00}":i<19?$"旧普通扩展 {i-16:00} · 仅可取回":i<25?$"旧支援扩展 {i-18:00} · 仅可取回":$"支援剑位 S{SoulItem.SupportOrdinal(i)+1:00}";
     private static void Draw()
     {
+        ReadJSearch();
         var soul=editing;if(SoulUIPages.Resolve(page,soul.HasLegacyExpansion)!=page)SelectPage(0);
         var panel=PanelBounds(); var body=ContentBounds();
         Point mouse=new(Main.mouseX,Main.mouseY);
@@ -390,6 +421,8 @@ public partial class SoulUI : ModSystem
             Main.LocalPlayer.mouseInterface=true; PlayerInput.LockVanillaMouseScroll("ZenithReborn: Soul");
             Main.HoverItem=new Item(); Main.hoverItemName="";
         }
+        if (DomainMode && page == SoulUIPages.Weapons && jiansuPreview && DrawJiansuPreview(soul, Main.LocalPlayer, panel))
+            return;
         if(DomainMode){DrawDomainBackdrop(panel);DrawDomainHeader(mouse);if(page==RecoveryPage)DrawLibrary(soul);}
         else
         {
@@ -400,12 +433,21 @@ public partial class SoulUI : ModSystem
                 "尚未附着 · 第一剑位仅供预览",new(panel.X+18,panel.Y+43),Accent,panel.Width<430?.61f:.73f);
         }
         var close=CloseBounds();
-        if(close.Contains(mouse)) RoundedBox(close,SoulPalette.Warn*.5f,8);
-        Text("×",new(close.X+10,close.Y+4),Ink,.88f);
-        HandleNavigation(); if(editing==null) return;
+        if (!JNavigation)
+        {
+            if(close.Contains(mouse)) RoundedBox(close,SoulPalette.Warn*.5f,8);
+            Text("×",new(close.X+10,close.Y+4),Ink,.88f);
+        }
+        if (HandleNavigation() && (editing == null || DomainMode && jiansuPreview && page == SoulUIPages.Weapons))
+        {
+            if (editing != null) DrawJiansuPreview(soul, Main.LocalPlayer, panel);
+            return;
+        }
         body=ContentBounds();
         if(page!=0 && !DomainMode) DrawNavigation(false);
-        if(!(DomainMode&&page==0)&&page!=TraitsPage&&page!=2&&page!=EnvironmentPage&&page!=SoulUIPages.Catalogue&&page!=SoulUIPages.BuildNotes&&page!=SoulUIPages.BuildGuide&&page!=SoulUIPages.CombatReview&&body.Contains(mouse) && PlayerInput.ScrollWheelDelta!=0)
+        bool pageScroll = page is RecoveryPage or SoulUIPages.SurvivalTrial or SoulUIPages.GauntletTrial or SoulUIPages.PrecisionTrial;
+        if (pageScroll) scroll = InfoScroll(body,scroll,contentHeight);
+        else if (!DomainMode && page == 0 && body.Contains(mouse) && PlayerInput.ScrollWheelDelta != 0)
             scroll=Math.Clamp(scroll-PlayerInput.ScrollWheelDelta/120*48,0,Math.Max(0,contentHeight-body.Height));
         // 只裁剪可滚动主体；标题、页脚与原版提示继续使用普通批次，结束后恢复裁剪状态。
         GraphicsDevice device=Main.graphics.GraphicsDevice;
@@ -435,7 +477,13 @@ public partial class SoulUI : ModSystem
             Main.spriteBatch.Begin(SpriteSortMode.Deferred,BlendState.AlphaBlend,SoulUIPixel.Sampler,DepthStencilState.None,oldRasterizer,null,Main.UIScaleMatrix);
         }
         scroll=Math.Clamp(scroll,0,Math.Max(0,contentHeight-body.Height));
-        if(contentHeight>body.Height)
+        if (JTyping)
+        {
+            int x = body.Right - 324 - (page == SoulUIPages.Traits && body.Width >= 850 ? 328 : 0);
+            Main.instance.DrawWindowsIMEPanel(new Vector2(Math.Max(body.X,x), body.Y+46), .8f);
+        }
+        if (pageScroll) InfoScrollMark(body,scroll,contentHeight,Accent);
+        else if(contentHeight>body.Height)
         {
             var track=new Rectangle(panel.Right-12,body.Y+8,2,Math.Max(1,body.Height-16));
             // 主滚动条与信息页统一：轨道铺 Plate 像素织纹、拇指走 Progress 九宫格贴图；
@@ -452,6 +500,11 @@ public partial class SoulUI : ModSystem
 
         string message=Main.GameUpdateCount<feedbackUntil?feedback:DomainMode && HoveredSlotRequirement.Length>0?HoveredSlotRequirement.Split('\n')[0]:
             DomainMode?page==0?"选择剑位 → 剑库预览 → 确认寄宿   ·   滚轮浏览当前区域   ·   P / Esc 关闭":page==RecoveryPage?"选择旧物 → 取回背包 · P / Esc 关闭":"选择条目查看详情 · 滚轮浏览当前区域 · P / Esc 关闭":"左键交换 · 拖动标题栏移动窗口 · P 关闭";
+        if (JNavigation && Main.GameUpdateCount >= feedbackUntil)
+            message = page == RecoveryPage ? "选中旧物后取回背包 · 取回后自动选中下一件 · Backspace 返回" :
+                "滚轮或拖动滚动条浏览 · Ctrl+Tab 切页 · Backspace 返回 · P / Esc 关闭";
+        if (JCanSearch && (JTyping || Main.GameUpdateCount >= feedbackUntil))
+            message = JTyping ? JFindHelp : JFindHelp + " · " + message;
         Paragraph(message,panel.X+16,fy+4,panel.Width-32,Main.GameUpdateCount<feedbackUntil?Color.LightSalmon:Muted,panel.Width<430?.60f:.68f);
         if(contentHeight>body.Height) Text("滚轮浏览",new(panel.Right-84,panel.Bottom-20),Muted,.60f);
     }
@@ -493,7 +546,7 @@ public partial class SoulUI : ModSystem
     }
     private static int DrawExtended(SoulItem soul,Rectangle b,int y)
     {
-        if(Button(new(b.X+4,y,b.Width-8,30),"← 返回武器寄宿"))SelectPage(0);
+        if(Button(new(b.X+4,y,b.Width-8,30),"← 返回武器寄宿")) { SelectPage(0); return b.Bottom; }
         y+=38;
         Text("旧扩展物品 · 仅可空手取回",new(b.X+4,y+3),Color.Gold,.84f);
         Text("支援按当前激活奖励扩展；此页旧物仍不生效，只可取回",new(b.X+4,y+24),Muted,.63f);
@@ -527,7 +580,8 @@ public partial class SoulUI : ModSystem
         if(TryClickHost(soul,out string error))
         { Sync(soul); SoundEngine.PlaySound(SoundID.Grab); feedback="已交换 · "+SlotName(selected); feedbackUntil=Main.GameUpdateCount+180; }
         else if(error.Length>0){feedback=error;feedbackUntil=Main.GameUpdateCount+240;}
-        int dx=b.X+4,dy=y+2*(size+10)+40;
+        int dx=b.X+4,dy=ExtendedSlotBounds(7).Bottom+16;
+        if (JNavigation) return DrawLegacyPickup(soul, b, dy);
         dy=Section(SlotName(selected),Available(soul,selected)?"可用":"未解锁 / 暂停 · 可空手取回",dx,dy,b.Width-8,Color.Gold);
         dy=Section("解锁条件",SoulProgress.SlotHint(soul,selected),dx,dy,b.Width-8,Accent);
         if(DomainMode)dy=DrawDomainReturn(b,dy);

@@ -1,29 +1,52 @@
-﻿$ErrorActionPreference='Stop'
-$taskRoot=Split-Path $PSScriptRoot -Parent
-$version=((Get-Content "$taskRoot/ZenithReborn/build.txt" | Where-Object {$_ -match '^version\s*='}) -split '=',2)[1].Trim()
-$profile=Join-Path $taskRoot "artifacts/ink-font-profile-$version"
-# 输出目录默认按版本命名；也可用环境变量 ZENITH_GPU_OUTPUT 指定本次任务的专用目录
-$output=if($env:ZENITH_GPU_OUTPUT){ $env:ZENITH_GPU_OUTPUT } else { Join-Path $taskRoot "artifacts/ink-font-gpu" }
-New-Item -ItemType Directory -Force -Path "$profile/Mods",$output | Out-Null
-# 清空旧的输出，避免把上一次结果误当成本次结果；个别日志句柄可能短暂未释放，跳过即可
-Get-ChildItem $output -ErrorAction SilentlyContinue | Remove-Item -Force -Recurse -ErrorAction SilentlyContinue
-foreach($name in @('ZenithReborn','ZenithPrototypeCheck')){
-    Copy-Item -LiteralPath "$taskRoot/build-profile/Mods/$name.tmod" -Destination "$profile/Mods/$name.tmod" -Force
+param(
+    [string]$OutputDirectory = $env:ZENITH_GPU_OUTPUT,
+    [string]$LoaderRoot = $env:ZENITH_TML_ROOT
+)
+$ErrorActionPreference = 'Stop'
+$taskRoot = Split-Path $PSScriptRoot -Parent
+if (-not $LoaderRoot -and (Test-Path -LiteralPath "$taskRoot/local.props")) {
+    [xml]$localProps = Get-Content -LiteralPath "$taskRoot/local.props" -Raw
+    $LoaderRoot = ([string]($localProps.Project.PropertyGroup.TmlRoot | Select-Object -Last 1)).Trim()
+}
+if (-not $LoaderRoot) { $LoaderRoot = 'E:/SteamLibrary/steamapps/common/tModLoader' }
+$runId = [Guid]::NewGuid().ToString('N').Substring(0, 12)
+if (-not $OutputDirectory) { $OutputDirectory = "$taskRoot/artifacts/jiansu-review/A-$runId" }
+$output = [IO.Path]::GetFullPath($OutputDirectory)
+if ((Test-Path -LiteralPath $output) -and (Get-ChildItem -LiteralPath $output -Force)) {
+    throw "输出目录已有内容，请使用新目录：$output"
+}
+$profile = "$taskRoot/artifacts/ink-font-profile-$runId"
+New-Item -ItemType Directory -Force -Path "$profile/Mods", $output | Out-Null
+foreach ($name in @('ZenithReborn', 'ZenithPrototypeCheck')) {
+    Copy-Item -LiteralPath "$taskRoot/build-profile/Mods/$name.tmod" -Destination "$profile/Mods/$name.tmod"
 }
 '["ZenithReborn","ZenithPrototypeCheck"]' | Set-Content -Encoding utf8 "$profile/Mods/enabled.json"
-@{Language='en-US';Fullscreen=$false;WindowBorderless=$false;DisplayWidth=1280;DisplayHeight=720;
-  AutoSave=$false;VolumeMusic=0;VolumeSound=0;VolumeAmbient=0;LastLaunchedVersion=279;
-  LastLaunchedTModLoaderVersion='2026.8.3.0';SeenFirstLaunchModderWelcomeMessage=$true} |
-    ConvertTo-Json | Set-Content -Encoding utf8 "$profile/config.json"
-# 清掉其他夹具的环境变量，避免它们误触发自动进世界
-foreach($key in @('ZENITH_SOUL_FLIGHT_WORLD','ZENITH_SOUL_TRAIL_RENDER','ZENITH_WOOD','ZENITH_SOUL_INPUT_CHECK',
-    'ZENITH_AIRFLOW_WORLD','ZENITH_SURFACE_WORLD','ZENITH_HYBRID_GPU','ZENITH_WORLD_LIGHT_PRESET')){
-    [Environment]::SetEnvironmentVariable($key,$null,'Process')
+@{
+    Language='en-US'; Fullscreen=$false; WindowBorderless=$false; DisplayWidth=1280; DisplayHeight=720
+    AutoSave=$false; VolumeMusic=0; VolumeSound=0; VolumeAmbient=0; LastLaunchedVersion=279
+    LastLaunchedTModLoaderVersion='2026.9.3.1'; SeenFirstLaunchModderWelcomeMessage=$true
+} | ConvertTo-Json | Set-Content -Encoding utf8 "$profile/config.json"
+
+# 单独构造子进程环境，调用者的设置保持原样。
+$gpuEnvironment = @{
+    ZENITH_INK_FONT_GPU=$output; SDL_WINDOW_ACTIVATE_WHEN_SHOWN='0'
 }
-$env:ZENITH_INK_FONT_GPU=$output
-# 窗口不抢前台，避免被壁纸层干扰，也不打断用户
-$env:SDL_WINDOW_ACTIVATE_WHEN_SHOWN='0'
-$process=Start-Process -FilePath 'C:/Program Files/dotnet/dotnet.exe' -ArgumentList @('tModLoader.dll','-nosteam','-tmlsavedirectory',('"{0}"' -f $profile)) `
-    -WorkingDirectory 'E:/SteamLibrary/steamapps/common/tModLoader' -WindowStyle Hidden -PassThru `
+foreach ($key in @('ZENITH_SOUL_FLIGHT_WORLD','ZENITH_SOUL_TRAIL_RENDER','ZENITH_WOOD','ZENITH_SOUL_INPUT_CHECK',
+    'ZENITH_AIRFLOW_WORLD','ZENITH_SURFACE_WORLD','ZENITH_HYBRID_GPU','ZENITH_WORLD_LIGHT_PRESET')) {
+    $gpuEnvironment[$key] = $null
+}
+$dotnet = Join-Path $LoaderRoot 'dotnet/dotnet.exe'
+if (-not (Test-Path -LiteralPath $dotnet)) { $dotnet = (Get-Command dotnet -ErrorAction Stop).Source }
+$process = Start-Process -FilePath $dotnet -ArgumentList @('tModLoader.dll','-nosteam','-tmlsavedirectory',('"{0}"' -f $profile)) `
+    -WorkingDirectory $LoaderRoot -WindowStyle Hidden -PassThru -Environment $gpuEnvironment `
     -RedirectStandardOutput "$output/stdout.log" -RedirectStandardError "$output/stderr.log"
-Write-Output "字形图集图形验证已启动，PID $($process.Id)；输出 $output"
+Write-Output "字形验证客户端 PID $($process.Id)，结果目录 $output"
+if (-not $process.WaitForExit(120000)) { throw "等待图形验证超时：$output" }
+$reportPath = Join-Path $output 'gpu.json'
+if (-not (Test-Path -LiteralPath $reportPath)) { throw "图形客户端未生成回执，请查看 $output" }
+$report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
+$hash = (Get-FileHash -LiteralPath "$profile/Mods/ZenithReborn.tmod").Hash
+if (-not $report.passed -or $report.testedPackageSha256 -ne $hash -or $process.ExitCode -ne 0) {
+    throw "图形验证失败，请查看 $reportPath"
+}
+Write-Output "PASS：$($report.textureBytes) 字节；$($report.frames.Image -join '、')"

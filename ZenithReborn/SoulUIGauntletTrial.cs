@@ -8,11 +8,7 @@ public partial class SoulUI
     private static int DrawGauntletTrial(SoulItem soul, Rectangle body, int y)
     {
         int x = body.X + 14, width = body.Width - 28;
-        if (InfoAction(new(x, y + 2, width, 32), "返回成长记忆", Accent, glyph: SoulGlyph.Return))
-        {
-            SelectPage(SoulUIPages.Memories);
-            return body.Bottom;
-        }
+        if (DrawTrialNavigation(x, y, width)) return body.Bottom;
         y += 45;
         y = InfoBlock("魂域试炼 · 连战", $"在开阔处开始，依次击败 2、3、4 个魂影。每波限时{SoulGauntletTrial.WaveFrames / 60}秒，波间休整{SoulGauntletTrial.RestFrames / 60}秒。留在起点{SoulGauntletTrial.Radius / 16}格内，并继续持用同一枚剑魂。",
             x, y, width, Champagne, SoulGlyph.Blade);

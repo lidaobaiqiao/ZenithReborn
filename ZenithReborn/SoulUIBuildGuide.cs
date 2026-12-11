@@ -6,6 +6,8 @@ namespace ZenithReborn;
 public partial class SoulUI
 {
     private static int buildGuideIndex, buildGuideScroll, buildGuideContentHeight, buildGuideReturnPage = -1;
+    private sealed record GuidePlacement(int BagSlot, int Target, Item Incoming, Item Outgoing, int Type, bool Lead);
+    private static GuidePlacement guidePlacement;
     private static readonly string[] buildGuideTabs = ["续航", "清场", "追击"];
 
     private static void ResetBuildGuide()
@@ -33,6 +35,7 @@ public partial class SoulUI
             bool current=index==buildGuideIndex;
             string label=buildGuideTabs[index]+(current?" · 当前":"");
             if(!InfoAction(new(x+index*(tabWidth+8),y,tabWidth,32),label,current?Champagne:InfoQuiet,glyph:SoulGlyph.Blade))continue;
+            guidePlacement = null;
             buildGuideIndex=index;
             buildGuideScroll=buildGuideContentHeight=0;
         }
@@ -87,6 +90,17 @@ public partial class SoulUI
             buildGuideReturnPage=SoulUIPages.Catalogue;
             return true;
         }
+        if (JNavigation && weapon.Status is BuildWeaponStatus.Effective or BuildWeaponStatus.NeedsMainSlot or BuildWeaponStatus.WaitingForMain or BuildWeaponStatus.StoredHere)
+        {
+            var present = JiansuSlots(soul).FirstOrDefault(star => star.Item.type == weapon.Type);
+            if (present != null && InfoAction(new(x + 12 + actionWidth, y, actionWidth, 30), "定位剑星", Accent, glyph:SoulGlyph.Blade))
+            {
+                LocateInJiansu();
+                jiansuLibraryFilter = 0;
+                FocusJiansuStar(soul, present.Id);
+                return true;
+            }
+        }
         if (weapon.Status == BuildWeaponStatus.Backpack &&
             InfoAction(new(x + 12 + actionWidth, y, actionWidth, 30), DomainMode ? "预览寄宿" : "定位寄宿位",
                 Accent, soul.Attached && (lead || leadReady), SoulGlyph.Blade))
@@ -95,10 +109,17 @@ public partial class SoulUI
             int slot = item.type == weapon.Type ? SoulBuildGuide.FindPlacement(soul, item, lead, leadType) : -1;
             if (slot >= 0)
             {
+                if (JNavigation)
+                {
+                    guidePlacement = new(weapon.BackpackSlot, slot, item, soul.ItemAt(slot), item.type, lead);
+                    return true;
+                }
                 SelectPage(SoulUIPages.Weapons);
                 SelectSlot(slot);
                 if (DomainMode)
                 {
+                    // 推荐页的确认与取消由原有候选预览处理。
+                    jiansuPreview = false;
                     SelectArmoryCandidate(weapon.BackpackSlot);
                     buildGuideReturnPage=SoulUIPages.Weapons;
                 }
@@ -108,6 +129,33 @@ public partial class SoulUI
             feedbackUntil = Main.GameUpdateCount + 240;
         }
         y += 42;
+        if (guidePlacement is not { } plan || plan.Type != weapon.Type || plan.Lead != lead) return false;
+        if (weapon.Status != BuildWeaponStatus.Backpack || !ReferenceEquals(plan.Incoming, Main.LocalPlayer.inventory[plan.BagSlot]) ||
+            plan.Incoming.type != plan.Type || !soul.VisibleSlotIds.Contains(plan.Target) ||
+            (plan.Outgoing.IsAir ? !soul.ItemAt(plan.Target).IsAir : !ReferenceEquals(soul.ItemAt(plan.Target), plan.Outgoing)))
+        {
+            guidePlacement = null;
+            DomainNote(false, "背包或剑位已变化，请重新预览。");
+            return false;
+        }
+        string result = plan.Outgoing.IsAir ? "移入空位" : $"换下{plan.Outgoing.Name}，原剑回到背包";
+        y = InfoLines($"{SlotName(plan.Target)} · {plan.Incoming.Name} · {result}", x+6, y, width-12, Champagne, .72f) + 8;
+        if (InfoAction(new(x+6,y,actionWidth,32), "确认寄宿", Accent, glyph:SoulGlyph.Check))
+        {
+            guidePlacement = null;
+            if (SoulBuildGuide.FindPlacement(soul, plan.Incoming, lead, leadType) != plan.Target)
+                DomainNote(false, "可用剑位已变化，请重新预览。");
+            else
+            {
+                bool done = EquipFromInventory(Main.LocalPlayer, plan.BagSlot, plan.Target, null, out string error);
+                if (done) { jiansuUndo = null; SelectSlot(plan.Target); }
+                DomainNote(done, done ? "已寄宿 · " + SlotName(plan.Target) : error);
+            }
+            return true;
+        }
+        if (InfoAction(new(x+12+actionWidth,y,actionWidth,32), "取消预览", InfoQuiet, glyph:SoulGlyph.Return))
+            guidePlacement = null;
+        y += 44;
         return false;
     }
 }

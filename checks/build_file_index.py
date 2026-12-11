@@ -38,11 +38,18 @@
 
 五、覆盖口径与排除规则
     排除口径与 checks/map_audit.py 保持同一套（见下方 EXCLUDE_ANY_DIRS /
-    EXCLUDE_FILE_SUFFIXES）：*/__pycache__/ 与 *.pyc 这类 Python 运行时缓存不收进索引。
+    EXCLUDE_FILE_SUFFIXES / EXCLUDE_TOOL_ROOTS / EXCLUDE_HISTORY_PATHS）：*/__pycache__/
+    与 *.pyc 这类 Python 运行时缓存不收进索引。
     本脚本不扫描全盘做分母，只从报告表格与补写行按磁盘现实生成；glob 展开出的成员
     会先过一遍排除，避免把运行时缓存混进来。
     VfxLibrary/、artifacts/、*-profile/、*-playtest/、bin/、obj/、tools/{ilspy,xnbcli,xnbcli-binary}
     不进审计分母；报告里针对这些目录的分组/统计行仍照实收录（不影响覆盖率，只影响可读性）。
+    工具与本地产物不进分母：.agent-teams/（本机代理团队状态）、.claude/ 与 .idea/（编辑器配置）、
+    artifacts-清单.csv（根目录临时清单导出）、*.miora（代理生成的记忆文件），它们由工具随时生成或重写。
+    历史回退点不进分母：docs/魂域UI重做方案.md 是 11-27 那次界面方向的稿子，已被用户否定，
+    由 fd61dcee 作为回退点保存；它不描述现行模块，写进索引会让人沿着被否定的方向做。
+    注意 ZenithReborn/SoulPalette.cs 虽然同样来自 fd61dcee，但它是**现行**界面统一调色板的真源
+    （SoulUI* 与 SoulDomainUI 等 17 个文件从这里取色），因此照常进索引，不当历史文件隐藏。
 
 六、如何更新
     改完源码 / 改完调查报告后：
@@ -106,12 +113,27 @@ CURRENT_DUTY_OVERRIDES = {
 # __pycache__/*.pyc 之类的缓存文件混进 docs/FILE_INDEX.md。
 EXCLUDE_ANY_DIRS = {"__pycache__"}
 EXCLUDE_FILE_SUFFIXES = (".pyc",)
+# 工具与本地产物：由代理/编辑器随时生成或重写，不是项目资产（口径见 checks/map_audit.py 同名表）。
+EXCLUDE_TOOL_ROOTS = (".agent-teams/", ".claude/", ".idea/")
+EXCLUDE_TOOL_FILES = ("artifacts-清单.csv",)
+EXCLUDE_TOOL_SUFFIXES = (".miora",)
+# 历史回退点：fd61dcee 保存的 11-27 旧方向稿子，已被用户否定（见交接文档第 3 节末）。
+# 它不描述现行模块，写进索引会让人沿着被否定的方向继续做。
+# 注意 ZenithReborn/SoulPalette.cs 虽然同样出自 fd61dcee，但它是现行统一调色板的真源、
+# 被 17 个 SoulUI* 与 SoulDomainUI 取色，属于现行模块，不在此列。
+EXCLUDE_HISTORY_PATHS = ("docs/魂域UI重做方案.md",)
 
 
 def is_excluded_rel(rel: str) -> bool:
-    """判断相对路径是否属于运行时缓存，命中则不应写进索引。"""
+    """判断相对路径是否属于运行时缓存、工具产物或历史回退点，命中则不应写进索引。"""
     parts = rel.split("/")
     if any(name in EXCLUDE_ANY_DIRS for name in parts[:-1]):
+        return True
+    if rel.startswith(EXCLUDE_TOOL_ROOTS):
+        return True
+    if parts[-1] in EXCLUDE_TOOL_FILES or parts[-1].endswith(EXCLUDE_TOOL_SUFFIXES):
+        return True
+    if rel in EXCLUDE_HISTORY_PATHS:
         return True
     return parts[-1].endswith(EXCLUDE_FILE_SUFFIXES)
 
@@ -266,17 +288,43 @@ SURVEY_ARCHIVE_ROWS = [
 # 报告没有覆盖、由人工核对补写的条目（每一条都按源码/正文核过，不是占位符）。
 # 补写条目在状态列标 `人工补写`，方便与报告来源的条目区分。
 SUPPLEMENT_ROWS = [
+    ('ZenithReborn/SoulPalette.cs', '剑魂界面统一调色板', '界面 / 主题', '极简高对比主题的唯一真源：底色、面板、三档文字、青金主色、传奇暖金与各族/羁绊保留色；只集中颜色常量，不参与布局与绘制', 'SoulUI、SoulDomainUI、SoulUIStyle、SoulUIArmory、SoulUIInformation', '现行（17 个 SoulUI* 与 SoulDomainUI 取色）'),
+    ('ZenithReborn/SoulUIJiansuSearch.cs', '剑宿页内查找', '界面 / 剑宿', '接收游戏文字输入，按页保留剑库、武器图鉴、特性和环境查询，切页或关闭释放键盘焦点', 'SoulUIJiansuLibrary、SoulUIWeaponCatalogue、SoulUIArchive、EnvironmentUI', '交互'),
+    ('ZenithReborn/SoulUIJiansuLibrary.cs', '剑宿剑库布局', '界面 / 剑宿', '共用分组、行高与可见范围处理背包列表绘制、筛选和滚动', 'SoulUIJiansu、SoulUIJiansuHosting、SoulArmoryPreview', '阶段 E'),
+    ('ZenithReborn/SoulUIJiansuHosting.cs', '剑宿寄宿输入', '界面 / 剑宿', '预览天幕落点与剑星交换，锁定原背包物品，复用真实寄宿和取回流程', 'SoulUIJiansuLibrary、SoulDomainUI、SoulJiansuPlacement', '阶段 E'),
+    ('checks/ZenithPrototypeCheck/JiansuHostingProbe.cs', '剑宿寄宿实机检查', '验证体系 / 界面', '按实际输入测试寄宿、交换、取回、满背包、锁槽、重复剑及陈旧拖拽', 'JiansuWorldRenderCheck、run_jiansu_world_render.ps1', '阶段 E'),
+    ('ZenithReborn/SoulJiansuLayout.cs', '剑宿正式剑位布局', '剑魂 / 剑宿', '按真实武器、合法槽位、默认锚点、存档坐标和避让求解剑星的稳定位置', 'SoulItemJiansuPositions、SoulJiansuPlacement、SoulJiansuTracks', '阶段 D'),
+    ('ZenithReborn/SoulJiansuTracks.cs', '剑宿成轨与战斗攻速', '剑魂 / 剑宿', '建立有效同族近邻连线，汇总直接成轨的主攻剑位并接入原版攻速', 'SoulJiansuLayout、WeaponFamilyTags、SoulCadence、SoulUIJiansu', '阶段 F'),
+    ('checks/ZenithPrototypeCheck/JiansuTrackCheck.cs', '剑宿成轨回归', '验证体系 / 剑宿', '同族、距离、支援、槽位、封顶、原生发射及图形端拖拽提交的检查', 'SwingCheck、JiansuWorldRenderCheck、JiansuMultiplayerCheck', '阶段 F'),
+    ('ZenithReborn/SoulJiansuPlacement.cs', '剑宿画布与排布几何', '界面 / 剑宿', '按游戏界面缩放换算天幕与存档坐标，处理星位命中框、天幕边界、非重叠落点和临时让位', 'SoulUIJiansu、SoulUIJiansuArrangement', '阶段 D'),
+    ('ZenithReborn/SoulUIJiansuArrangement.cs', '剑宿排布输入', '界面 / 剑宿', '屏蔽游戏输入前处理选星、拖动、预设和归位，松手提交单星坐标', 'SoulJiansuPlacement、SoulItemJiansuPositions、SoulInput', '阶段 D'),
+    ('checks/ZenithPrototypeCheck/JiansuArrangementProbe.cs', '剑宿多分辨率排布夹具', '验证体系 / 界面', '模拟正式输入逐星点击、核对命中框、拖动与临时让位，并原生保存后读回坐标', 'JiansuWorldRenderCheck、SoulUIJiansuArrangement', '阶段 D'),
+    ('checks/ZenithPrototypeCheck/JiansuMultiplayerCheck.cs', '剑宿三端星轨同步夹具', '验证体系 / 联机', '核验默认与拖动后的坐标、同族星轨、攻速及同一主攻弹体在三端的身份', 'MultiplayerFixtureSession、run_flying_multiplayer.ps1', '阶段 D'),
+    ('ZenithReborn/SoulItemJiansuPositions.cs', '剑宿阵型存档和装备同步', '剑魂 / 存档', '按稳定编号记录天幕坐标与阵型，兼容无坐标旧档、克隆、重铸和前缀重建，随正式装备更新三端同步', 'SoulItem、SoulUIJiansuView、HeroPrefixCompat', '阶段 D'),
+    ('checks/ZenithPrototypeCheck/JiansuPositionCheck.cs', '剑宿坐标回归', '验证体系 / 存档', '核对全部真实剑位、原生物品往返、旧档默认、坏数据回落和复制独立性', 'SoulItemJiansuPositions、SoulUIJiansuView', '阶段 C'),
+    ('checks/ZenithSaveRoundTrip/JiansuSaveProbe.cs', '剑宿跨包存档探针', '验证体系 / 存档', '真实角色档写入两魂坐标，摘要对照旧字段并核对新档读取、旧版重存与备份恢复', 'SaveRoundTripProbe、run_save_roundtrip.ps1', '阶段 C'),
+    ('ZenithReborn/SoulUIJiansu.cs', '剑宿 B1 绘制入口', '界面 / 剑宿', '通过魂域首页切换进入 B1，统一画布坐标、字体批次、像素武器与旧界面回退', 'SoulUI、SoulUIJiansuSky、SoulUIJiansuPanels', '阶段 B'),
+    ('ZenithReborn/SoulUIJiansuNavigation.cs', '剑宿跨页导航', '界面 / 剑宿', '共享顶栏、页签切换、工具入口和浏览历史，正文保留各页阅读位置', 'SoulUI、SoulUIJiansu、SoulUIPages、SoulDomainUI', '交互'),
+    ('ZenithReborn/SoulUIJiansuView.cs', '剑宿只读剑位视图', '界面 / 剑宿', '映射正式布局和成轨结果，显示临时拖动及出剑次序', 'SoulJiansuLayout、SoulJiansuTracks、WeaponFamilyTags', '阶段 B'),
+    ('ZenithReborn/SoulUIJiansuSky.cs', '剑宿天幕绘制', '界面 / 剑宿', '绘制稳定墨气、星点、宿环、剑星、选中标记及星轨', 'SoulUIJiansuView、SoulInkFont', '阶段 B'),
+    ('ZenithReborn/SoulUIJiansuPanels.cs', '剑宿详情栏', '界面 / 剑宿', '展示有效寄宿、逐剑数值、族阶位、下一目标和取回按钮', 'SoulUIJiansuHosting、BondSnapshot、SoulProgress', '阶段 E'),
+    ('checks/ZenithPrototypeCheck/JiansuWorldRenderCheck.cs', '剑宿实机隔离夹具', '验证体系 / 界面', '从真实世界图层回放剑宿和旧界面切换，核对数据只读与截图摘要', 'SoulUIJiansu、run_jiansu_world_render.ps1', '阶段 B'),
+    ('checks/run_jiansu_world_render.ps1', '剑宿实机回放入口', '验证体系 / 界面', '默认沿用本机分辨率和游戏界面缩放，在隔离图形客户端核对缩放、受测包和截图', 'JiansuWorldRenderCheck', '阶段 B'),
     ('ZenithReborn/SoulInkFont.cs', '离线烘焙字形绘制器', '界面 / 字体', '加载 Assets/UI/Ink 下的字形图集与度量，逐字贴图绘制横排与竖排文字；不经过游戏字体，未烘焙字符跳过', 'SoulUI、InkFontRenderCheck', '图形客户端最小验证通过'),
-    ('checks/build_ink_charset.py', '字形字符集汇总', '验证体系 / 界面', '汇总源码字符串字面量与本地化文件中的非 ASCII 字符，写出 artifacts/ink-charset.txt', 'build_ink_font_atlas.js', '已使用'),
+    ('checks/build_ink_charset.py', '剑宿分字集与缺字检查', '验证体系 / 界面', '汇总图鉴、界面文案与本地化，生成各图集字集；全量检查核对度量有效、缺字与 16 MiB 预算', 'build_ink_font_atlas.js、run_wood_checks.ps1', '阶段 A'),
     ('ZenithReborn/Assets/UI/Ink/InkTitle.png', '标题字形图集', '界面 / 字体', '思源宋体 Heavy 72px 字形贴图，供 SoulInkFont 逐字贴图', 'SoulInkFont、build_ink_font_atlas.js', '图形客户端最小验证通过'),
-    ('ZenithReborn/Assets/UI/Ink/InkBody.png', '正文字形图集', '界面 / 字体', 'Noto Serif SC 字重 500、56px 字形贴图', 'SoulInkFont、build_ink_font_atlas.js', '图形客户端最小验证通过'),
-    ('ZenithReborn/Assets/UI/Ink/InkKai.png', '楷体字形图集', '界面 / 字体', '楷体 56px 字形贴图', 'SoulInkFont、build_ink_font_atlas.js', '图形客户端最小验证通过；待换开源字体后重烘'),
+    ('ZenithReborn/Assets/UI/Ink/InkBody.png', '正文字形图集', '界面 / 字体', 'Noto Serif SC 2.003-H1、字重 500、38px 字形贴图', 'SoulInkFont、build_ink_font_atlas.js', '阶段 A'),
+    ('ZenithReborn/Assets/UI/Ink/InkKai.png', '楷体字形图集', '界面 / 字体', '霞鹜文楷 Regular 1.521、38px 字形贴图', 'SoulInkFont、build_ink_font_atlas.js', '阶段 A'),
+    ('ZenithReborn/Assets/UI/Ink/SOURCES.md', '字形来源与复烘命令', '界面 / 字体', '记录图集所用上游字体、版本、SHA-256、许可证与烘焙命令', 'build_ink_charset.py、build_ink_font_atlas.js', '阶段 A'),
+    ('ZenithReborn/Assets/UI/Ink/SourceHanSerif-OFL.txt', '思源宋体许可', '界面 / 字体', '思源宋体的 SIL OFL 1.1 正文', 'SOURCES.md、InkTitle.png', '阶段 A'),
+    ('ZenithReborn/Assets/UI/Ink/NotoSerifSC-OFL.txt', 'Noto Serif SC 许可', '界面 / 字体', 'Noto Serif SC 的版权声明和 SIL OFL 1.1 正文', 'SOURCES.md、InkBody.png', '阶段 A'),
+    ('ZenithReborn/Assets/UI/Ink/LXGWWenKai-OFL.txt', '霞鹜文楷许可', '界面 / 字体', '霞鹜文楷的版权声明和 SIL OFL 1.1 正文', 'SOURCES.md、InkKai.png', '阶段 A'),
     ('ZenithReborn/Assets/UI/Ink/InkTitle.bin', '标题字形度量', '界面 / 字体', 'InkTitle 的字号、字位、前进宽度与基线偏移，文件头 INKF1', 'SoulInkFont、build_ink_font_atlas.js', '图形客户端最小验证通过'),
     ('ZenithReborn/Assets/UI/Ink/InkBody.bin', '正文字形度量', '界面 / 字体', 'InkBody 的字号、字位、前进宽度与基线偏移，文件头 INKF1', 'SoulInkFont、build_ink_font_atlas.js', '图形客户端最小验证通过'),
     ('ZenithReborn/Assets/UI/Ink/InkKai.bin', '楷体字形度量', '界面 / 字体', 'InkKai 的字号、字位、前进宽度与基线偏移，文件头 INKF1', 'SoulInkFont、build_ink_font_atlas.js', '图形客户端最小验证通过'),
     ('checks/build_ink_font_atlas.js', '字形图集烘焙脚本', '验证体系 / 界面', '用 fontkit 取字形轮廓并按非零环绕规则光栅化，写出 PNG 图集与 .bin 度量；fontkit 位置由环境变量 FONTKIT_DIR 指定', 'build_ink_charset.py、fontkit', '已使用'),
-    ('checks/ZenithPrototypeCheck/InkFontRenderCheck.cs', '字形图形验证夹具', '验证体系 / 界面', '加载真实打包的三套图集，在主菜单离屏绘制横排、竖排与多档缩放，并与原版字体并排截图', 'SoulInkFont、run_ink_font_gpu.ps1', '图形客户端最小验证通过'),
-    ('docs/剑宿界面-实现交接.md', '剑宿界面实现交接', '文档 / 界面', '界面重做「剑宿」的交接入口：分工、设计规格、分阶段工作与已知问题；设计方 wk，实现方 GPT', 'SoulInkFont、SoulUI*', '现行'),
+    ('checks/ZenithPrototypeCheck/InkFontRenderCheck.cs', '字形图形验证夹具', '验证体系 / 界面', '加载真实打包的三套图集，在游戏 GPU 上绘制两种分辨率的横排、竖排和小字号样张，记录纹理规格及包摘要', 'SoulInkFont、run_ink_font_gpu.ps1', '阶段 A'),
+    ('docs/剑宿界面-实现交接.md', '剑宿界面实现交接', '文档 / 界面', '界面重做「剑宿」的交接入口：分工、设计规格、分阶段工作与已知问题；设计方 wk，实现方 GPT 6.2 Sol', 'SoulInkFont、SoulUI*', '现行'),
     ('checks/run_ink_font_gpu.ps1', '字形图集图形验证', '验证体系 / 界面', '起隔离图形客户端，在主菜单离屏绘制烘焙字形并与原版字体对照截图', 'InkFontRenderCheck', '候选验证中'),
     ('ZenithReborn/SoulCadence.cs', '单调攻速成长', '战斗 / 攻速', '按个人三组机械铭刻从0.65恢复至1.00，三组齐后Flow最高1.20；保留森林和迅捷支援乘区', 'SoulProgress、SoulItem、SoulCurseDescriptions', '真实ItemCheck单调时钟与全量回归验证'),
     ('ZenithReborn/LivingArmamentProgression.cs', '剑灵成长规则', '剑灵 / 成长', '8成员按1/2/4/6/8计数、索敌/跟随/攻速/分敌/阵型及下一档说明；不增加伤害倍率', 'LivingArmamentFamily、LivingArmament、SoulUILivingPanel', '127项专项与固定90帧矩阵通过'),
@@ -1064,7 +1112,10 @@ def build(root: Path) -> tuple[str, dict]:
     out.append("数据来源 : %s/ 下 %d 份分组调查报告（A~I）的六列索引表" % (src_dir.relative_to(root).as_posix(), len(reports)))
     out.append("索引条目 : %d 条（去重合并 %d 次重复出现；报告未覆盖的人工补写 %d 条）" % (total_rows, dup, added))
     out.append("覆盖口径 : 仓库内全部自有文件，与 checks/map_audit.py 的分母一致")
-    out.append("排除目录 : artifacts/  bin/  obj/  */__pycache__/  *.pyc  *-profile/  *-playtest/  .git/  编辑器配置目录")
+    out.append("排除目录 : artifacts/  bin/  obj/  */__pycache__/  *.pyc  *-profile/  *-playtest/  .git/")
+    out.append("           编辑器与代理本机配置 .idea/  .claude/  .codebuddy/  .workbuddy/  .agent-teams/  workbuddy-proxy/")
+    out.append("           工具产物 artifacts-清单.csv  *.miora  *.props")
+    out.append("历史回退点 : docs/魂域UI重做方案.md（fd61dcee 保存的 11-27 旧方向，已被用户否定，不进索引）")
     out.append("整体记录 : VfxLibrary/（11756 个原版素材，按第六节单独核对）")
     out.append("           tools/ilspy/  tools/xnbcli/  tools/xnbcli-binary/（第三方，记“第三方-未深入”）")
     out.append("如何更新 : 改完源码或调查报告后跑  python checks/build_file_index.py && python checks/map_audit.py")

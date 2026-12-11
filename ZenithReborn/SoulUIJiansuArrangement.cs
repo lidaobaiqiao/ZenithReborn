@@ -1,0 +1,159 @@
+using System.Collections.Immutable;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
+using Terraria;
+
+namespace ZenithReborn;
+
+// 拖动预览只改变这一帧的画面；松手才保存被拖的剑位并同步物品。
+public partial class SoulUI
+{
+    private sealed record JiansuDrag(SoulItem Soul, int Slot, Item Item, Vector2 Start, Vector2 Offset,
+        Vector2 Position, bool Moving, bool Inside);
+    private sealed record JiansuUndo(SoulItem Soul, SoulJiansuPreset Preset, ImmutableSortedDictionary<int, Vector2> Positions,
+        SoulJiansuPreset AppliedPreset, ImmutableSortedDictionary<int, Vector2> AppliedPositions);
+    private static JiansuUndo jiansuUndo;
+    private static Point jPointer = new(-1, -1);
+    private static bool JIdle => jiansuDrag == null && jiansuHostDrag == null && jLibraryGrab < 0;
+    private static bool JHover(Rectangle bounds) => JIdle && bounds.Contains(jPointer);
+    private static bool JPreviewMove => jiansuDrag is { Moving: true, Inside: true };
+    private static JiansuDrag jiansuDrag;
+    private static readonly Rectangle[] JiansuPresetButtons =
+    [
+        new(369, 84, 60, 31), new(435, 84, 48, 31), new(489, 84, 48, 31), new(543, 84, 48, 31),
+    ];
+    private static readonly string[] JiansuPresetNames = ["同心环", "北斗", "剑锋", "归位"];
+
+    private static void CancelJiansuArrangement() => jiansuDrag = null;
+
+    private static bool CanUndoJiansu(SoulItem soul) => jiansuUndo is { } step && ReferenceEquals(step.Soul, soul) &&
+        step.AppliedPreset == soul.JiansuPreset && ReferenceEquals(step.AppliedPositions, soul.JiansuPositions);
+
+    private static void CommitJiansuLayout(SoulItem soul, SoulJiansuPreset preset, int slot = -1, Vector2 point = default)
+    {
+        var previous = soul.JiansuPositions;
+        var previousPreset = soul.JiansuPreset;
+        if (slot < 0) soul.ApplyJiansuPreset(preset);
+        else if (!soul.TrySetJiansuPosition(slot, SoulJiansuPlacement.ToNormalized(point))) return;
+        if (previousPreset == soul.JiansuPreset && ReferenceEquals(previous, soul.JiansuPositions)) return;
+        jiansuUndo = new(soul, previousPreset, previous, soul.JiansuPreset, soul.JiansuPositions);
+        feedbackUntil = 0;
+        Sync(soul);
+    }
+
+    private static bool UndoJiansuLayout(SoulItem soul)
+    {
+        if (!CanUndoJiansu(soul)) return false;
+        soul.JiansuPreset = jiansuUndo.Preset;
+        soul.JiansuPositions = jiansuUndo.Positions;
+        jiansuUndo = null;
+        Sync(soul);
+        DomainNote(true, "已撤销上一次排布。");
+        return true;
+    }
+
+    private static bool UpdateJiansuInput(bool visible)
+    {
+        jPointer = new(-1, -1);
+        if (!visible || !JNavigation || Main.drawingPlayerChat ||
+            !Main.mouseItem.IsAir)
+        {
+            CancelJiansuDrag();
+            return false;
+        }
+        float uiScale = Main.UIScale;
+        jView = SoulJiansuPlacement.Fit((int)(Main.screenWidth / uiScale), (int)(Main.screenHeight / uiScale));
+        var mouse = new Vector2(Main.mouseX, Main.mouseY) / (uiScale * jView.Scale);
+        jPointer = mouse.ToPoint();
+        if (jLibraryGrab >= 0)
+        {
+            if (!Main.mouseLeft || Main.mouseRight) jLibraryGrab = -1;
+            else ScrubLibrary(ReadJiansuLibrary(JiansuSlots(editing), Main.LocalPlayer), jPointer.Y);
+            return true;
+        }
+        if (JConfirmDifficulty && Main.mouseRight && Main.mouseRightRelease)
+        {
+            jDifficultyUntil = 0;
+            Main.mouseRightRelease = false;
+            return true;
+        }
+        if (JSearchKeys() || JiansuPageKeys()) return true;
+        bool pressed = Main.mouseLeft && Main.mouseLeftRelease;
+        if (jiansuDrag != null || jiansuHostDrag != null)
+        {
+            if (Main.mouseRight && Main.mouseRightRelease)
+            {
+                CancelJiansuDrag();
+                return true;
+            }
+        }
+        else
+        {
+            if (page == SoulUIPages.Weapons && !jiansuHosting && !Main.mouseLeft && (Main.keyState.IsKeyDown(Keys.LeftControl) || Main.keyState.IsKeyDown(Keys.RightControl)) &&
+                Main.keyState.IsKeyDown(Keys.Z) && !Main.oldKeyState.IsKeyDown(Keys.Z) && UndoJiansuLayout(editing)) return true;
+            Point pointer = jPointer;
+            if (pressed && HandleJiansuHeader(pointer))
+            {
+                // 切页的同一次按下不能再触发目标页的按钮。
+                Main.mouseLeftRelease = false;
+                return true;
+            }
+            if (page != SoulUIPages.Weapons) return false;
+            if (jTargetSlot >= 0 && !JEmptySlot(editing, jTargetSlot)) jTargetSlot = -1;
+            if (HandleJiansuTarget(editing, pressed)) return true;
+            if (HandleJiansuLibrary(editing, Main.LocalPlayer, mouse, pressed)) return true;
+            if (pressed && HandleJiansuDetail(editing, Main.LocalPlayer, pointer))
+            {
+                Main.mouseLeftRelease = false;
+                return true;
+            }
+        }
+        if (jiansuHosting)
+            return HandleJiansuHosting(editing, Main.LocalPlayer, mouse, Main.mouseLeft, Main.mouseLeftRelease);
+        return HandleJiansuArrangement(editing, mouse, Main.mouseLeft, Main.mouseLeftRelease);
+    }
+
+    private static bool HandleJiansuArrangement(SoulItem soul, Vector2 mouse, bool held, bool press)
+    {
+        if (jiansuDrag is { } drag)
+        {
+            if (!ReferenceEquals(drag.Soul, soul) || !soul.VisibleSlotIds.Contains(drag.Slot) ||
+                !ReferenceEquals(soul.ItemAt(drag.Slot), drag.Item) || drag.Item.IsAir)
+            {
+                CancelJiansuArrangement();
+                return false;
+            }
+            bool inside = JDropSky.Contains(mouse.ToPoint());
+            mouse = jView.Unproject(mouse);
+            bool moved = drag.Moving || Vector2.DistanceSquared(mouse, drag.Start) >= 16;
+            Vector2 destination = drag.Position;
+            if (inside && moved)
+            {
+                var others = SoulJiansuLayout.Read(soul).Where(seat => seat.Id != drag.Slot).Select(seat => seat.Position).ToArray();
+                destination = SoulJiansuPlacement.Place(mouse + drag.Offset, others);
+            }
+            if (held)
+                jiansuDrag = drag with { Position = destination, Moving = moved, Inside = inside };
+            else
+            {
+                CancelJiansuArrangement();
+                if (inside && moved) CommitJiansuLayout(soul, soul.JiansuPreset, drag.Slot, destination);
+            }
+            return true;
+        }
+        if (!held || !press) return false;
+
+        for (int i = 0; i < JiansuPresetButtons.Length; i++)
+        {
+            if (!JiansuPresetButtons[i].Contains(mouse.ToPoint())) continue;
+            CommitJiansuLayout(soul, i == 3 ? soul.JiansuPreset : (SoulJiansuPreset)i);
+            return true;
+        }
+        mouse = jView.Unproject(mouse);
+        var hit = PickJiansuStar(JiansuSlots(soul), mouse.ToPoint());
+        if (hit == null) return false;
+        FocusJiansuStar(soul, hit.Id);
+        jiansuDrag = new(soul, hit.Id, hit.Item, mouse, hit.Position - mouse, hit.Position, false, true);
+        return true;
+    }
+}

@@ -4,11 +4,14 @@
 
 ```text
 生成命令 : python checks/build_file_index.py      （配套审计：python checks/map_audit.py）
-生成时间 : 2026-12-10 22:07:51
+生成时间 : 2026-12-11 13:56:47
 数据来源 : docs/archive/codebase-map-survey-2026-11-03/ 下 9 份分组调查报告（A~I）的六列索引表
-索引条目 : 1061 条（去重合并 4 次重复出现；报告未覆盖的人工补写 349 条）
+索引条目 : 1087 条（去重合并 4 次重复出现；报告未覆盖的人工补写 375 条）
 覆盖口径 : 仓库内全部自有文件，与 checks/map_audit.py 的分母一致
-排除目录 : artifacts/  bin/  obj/  */__pycache__/  *.pyc  *-profile/  *-playtest/  .git/  编辑器配置目录
+排除目录 : artifacts/  bin/  obj/  */__pycache__/  *.pyc  *-profile/  *-playtest/  .git/
+           编辑器与代理本机配置 .idea/  .claude/  .codebuddy/  .workbuddy/  .agent-teams/  workbuddy-proxy/
+           工具产物 artifacts-清单.csv  *.miora  *.props
+历史回退点 : docs/魂域UI重做方案.md（fd61dcee 保存的 11-27 旧方向，已被用户否定，不进索引）
 整体记录 : VfxLibrary/（11756 个原版素材，按第六节单独核对）
            tools/ilspy/  tools/xnbcli/  tools/xnbcli-binary/（第三方，记“第三方-未深入”）
 如何更新 : 改完源码或调查报告后跑  python checks/build_file_index.py && python checks/map_audit.py
@@ -192,10 +195,15 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/SoulInkFont.cs` | 离线烘焙字形绘制器 | 界面 / 字体 | 加载 Assets/UI/Ink 下的字形图集与度量，逐字贴图绘制横排与竖排文字；不经过游戏字体，未烘焙字符跳过 | SoulUI、InkFontRenderCheck | 图形客户端最小验证通过 |
 | `ZenithReborn/SoulInput.cs` | 静态类 + ModPlayer | UI 基础设施 | 鼠标捕获/屏蔽/还原时序，阻止点击穿透到世界；`SetControls` 禁使用键 | `SoulUI`（Capture/Begin/End/Restore） | 已验证 |
 | `ZenithReborn/SoulItem.cs` | ModItem（partial 主分部） | 数据模型 | 剑魂物品本体：5 组槽位数组、槽号映射、容量/效力/射程、`TrySwapHost`、存读档与网络 | `SoulSupport`、`SoulProgress`、`SoulCurses`、`SoulDifficulty`、`SoulUI`、`SoulArmoryLayout` | 已验证 |
+| `ZenithReborn/SoulItemJiansuPositions.cs` | 剑宿阵型存档和装备同步 | 剑魂 / 存档 | 按稳定编号记录天幕坐标与阵型，兼容无坐标旧档、克隆、重铸和前缀重建，随正式装备更新三端同步 | SoulItem、SoulUIJiansuView、HeroPrefixCompat | 阶段 D |
+| `ZenithReborn/SoulJiansuLayout.cs` | 剑宿正式剑位布局 | 剑魂 / 剑宿 | 按真实武器、合法槽位、默认锚点、存档坐标和避让求解剑星的稳定位置 | SoulItemJiansuPositions、SoulJiansuPlacement、SoulJiansuTracks | 阶段 D |
+| `ZenithReborn/SoulJiansuPlacement.cs` | 剑宿画布与排布几何 | 界面 / 剑宿 | 按游戏界面缩放换算天幕与存档坐标，处理星位命中框、天幕边界、非重叠落点和临时让位 | SoulUIJiansu、SoulUIJiansuArrangement | 阶段 D |
+| `ZenithReborn/SoulJiansuTracks.cs` | 剑宿成轨与战斗攻速 | 剑魂 / 剑宿 | 建立有效同族近邻连线，汇总直接成轨的主攻剑位并接入原版攻速 | SoulJiansuLayout、WeaponFamilyTags、SoulCadence、SoulUIJiansu | 阶段 F |
 | `ZenithReborn/SoulJourney.cs` | 旅程模型 | 成长 / 引导 | 基于当前剑魂事实组织可执行目标，真实主攻、魂芯、主线、复生缺项与探索续接，不保存额外任务进度 | SoulProgress、SoulItem、EnvironmentRules | 候选验证中 |
 | `ZenithReborn/SoulLegacyMartialData.cs` | `SoulItem` 分部 | 存档兼容 | 旧版武技字段（充能/阶位）的存档与网络字段，注释明确不参与玩法 | `SoulItem.SaveData/LoadData/NetSend/NetReceive` | 已验证 |
 | `ZenithReborn/SoulMaterialTrail.cs` | C# 几何 | 拖尾 | 60 帧历史 → 3 步 × 4 行带面顶点；`Visibility`/`Dissolve` 曲线 | `SwordFlowMaterial.Draw`、`SoulBlade`、`SoulTrailEnding` | 已验证 |
 | `ZenithReborn/SoulMemoryStories.cs` | 六章叙事 | 成长 / 封印记忆 | 按真实个人铭刻阶段提供回忆，旧档解咒能力与叙事进度分离 | SoulBossUnlockView | 候选验证中 |
+| `ZenithReborn/SoulPalette.cs` | 剑魂界面统一调色板 | 界面 / 主题 | 极简高对比主题的唯一真源：底色、面板、三档文字、青金主色、传奇暖金与各族/羁绊保留色；只集中颜色常量，不参与布局与绘制 | SoulUI、SoulDomainUI、SoulUIStyle、SoulUIArmory、SoulUIInformation | 现行（17 个 SoulUI* 与 SoulDomainUI 取色） |
 | `ZenithReborn/SoulPrecisionShot.cs` | 精确御剑弹体步骤 | 终局 / 试炼 | 实体剑与飞刃首包绑定场次、步骤和准星，阻止旧剑、改靶及旁靶误计 | SoulPrecisionTrial、SoulPrimaryCombat | 161开发中 |
 | `ZenithReborn/SoulPrecisionSnapshot.cs` | 精确御剑个人快照 | 终局 / 网络 | 校验步骤、标记、误击、时间和结算的短消息格式 | SoulPrecisionTrial、SoulTrialNetwork | 161开发中 |
 | `ZenithReborn/SoulPrecisionTarget.cs` | 精确御剑剑靶 | 终局 / 试炼 | 同步场次和靶号、本人目标标记、限幅受击与断线清靶 | SoulPrecisionTrial、SoulTrialCombat | 161开发中 |
@@ -238,6 +246,15 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/SoulUIGauntletTrial.cs` | 连战入口和成绩页 | 终局 / 界面 | 查看规则、发起或退出连战，查看个人最快成绩及称号 | SoulUIMemories、SoulGauntletTrial | 157开发中 |
 | `ZenithReborn/SoulUIGlyphs.cs` | partial 分部 + enum | 公共图标 | 16 种矢量徽记 `Glyph`，以及页面/特性分类/诅咒三张映射 | `SoulUIPages`、`TraitCategory`、`SoulCurse` | 已验证 |
 | `ZenithReborn/SoulUIInformation.cs` | partial 分部 | 信息页组件 | `InfoClip/InfoScroll/InfoSurface/InfoLines/InfoAction/InfoBlock/InfoTitle/InfoBadge`、`DrawInformationNavigation`、动效缓存 `infoMotion` | 所有信息页、`ContentBounds`、`clipState` | 已验证 |
+| `ZenithReborn/SoulUIJiansu.cs` | 剑宿 B1 绘制入口 | 界面 / 剑宿 | 通过魂域首页切换进入 B1，统一画布坐标、字体批次、像素武器与旧界面回退 | SoulUI、SoulUIJiansuSky、SoulUIJiansuPanels | 阶段 B |
+| `ZenithReborn/SoulUIJiansuArrangement.cs` | 剑宿排布输入 | 界面 / 剑宿 | 屏蔽游戏输入前处理选星、拖动、预设和归位，松手提交单星坐标 | SoulJiansuPlacement、SoulItemJiansuPositions、SoulInput | 阶段 D |
+| `ZenithReborn/SoulUIJiansuHosting.cs` | 剑宿寄宿输入 | 界面 / 剑宿 | 预览天幕落点与剑星交换，锁定原背包物品，复用真实寄宿和取回流程 | SoulUIJiansuLibrary、SoulDomainUI、SoulJiansuPlacement | 阶段 E |
+| `ZenithReborn/SoulUIJiansuLibrary.cs` | 剑宿剑库布局 | 界面 / 剑宿 | 共用分组、行高与可见范围处理背包列表绘制、筛选和滚动 | SoulUIJiansu、SoulUIJiansuHosting、SoulArmoryPreview | 阶段 E |
+| `ZenithReborn/SoulUIJiansuNavigation.cs` | 剑宿跨页导航 | 界面 / 剑宿 | 共享顶栏、页签切换、工具入口和浏览历史，正文保留各页阅读位置 | SoulUI、SoulUIJiansu、SoulUIPages、SoulDomainUI | 交互 |
+| `ZenithReborn/SoulUIJiansuPanels.cs` | 剑宿详情栏 | 界面 / 剑宿 | 展示有效寄宿、逐剑数值、族阶位、下一目标和取回按钮 | SoulUIJiansuHosting、BondSnapshot、SoulProgress | 阶段 E |
+| `ZenithReborn/SoulUIJiansuSearch.cs` | 剑宿页内查找 | 界面 / 剑宿 | 接收游戏文字输入，按页保留剑库、武器图鉴、特性和环境查询，切页或关闭释放键盘焦点 | SoulUIJiansuLibrary、SoulUIWeaponCatalogue、SoulUIArchive、EnvironmentUI | 交互 |
+| `ZenithReborn/SoulUIJiansuSky.cs` | 剑宿天幕绘制 | 界面 / 剑宿 | 绘制稳定墨气、星点、宿环、剑星、选中标记及星轨 | SoulUIJiansuView、SoulInkFont | 阶段 B |
+| `ZenithReborn/SoulUIJiansuView.cs` | 剑宿只读剑位视图 | 界面 / 剑宿 | 映射正式布局和成轨结果，显示临时拖动及出剑次序 | SoulJiansuLayout、SoulJiansuTracks、WeaponFamilyTags | 阶段 B |
 | `ZenithReborn/SoulUIJourney.cs` | UI partial | 成长 / 操作 | 旅程卡导航/原魂芯入口、共享章节排版；封印焦点延迟到新分组完成测量后定位，不用旧路线高度裁剪 | SoulJourney、SoulMemoryStories、SoulUIMemories | 候选验证中 |
 | `ZenithReborn/SoulUILibrary.cs` | partial 分部 | 军械库列表 | `LibraryBounds`、`ArmoryLibraryItems`（筛选/排序）、`DrawArmoryLibrary`、旧物 `DrawLibrary` | `SoulItem.CanHost`、`SelectArmoryCandidate`、`SoulVisuals.Tint` | 已验证 |
 | `ZenithReborn/SoulUILivingPanel.cs` | 剑灵成长面板 | 界面 / 剑灵 | 只读展示名册、五档成长、有效剑灵数量及下一档说明 | LivingArmamentProgression、SoulUIArchive | living-panel-04实际GPU通过 |
@@ -283,7 +300,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/WoodPlayer.cs` | ModPlayer + ModBuff ×2 | 木质族 | 成长字段与同步（action 4）、生命/防御/减伤/回复、治疗预算、`Ready` 冷却 | `ForestPower`、`WoodCombat`、`EnvironmentPlayer` | 已验证 |
 | `ZenithReborn/WoodTypes.cs` | 静态表 + GlobalItem | 木质族 | 8 把名册、`WoodLoadout`（S/生命）、掩码、`Evaluate`、八条特性文案、tooltip | `SoulSupport.FamilyItems`、`WoodCrown`、`HardOreTypes`/`WeaponFamilies` 兜底文案 | 已验证 |
 | `ZenithReborn/ZenithReborn.cs` | Mod 入口类 | 装配/网络 | 注册 P/O 键位；`HandlePacket` 分发 action 1-12 到 9 个业务模块 | `AttachmentStory`、`SoulProgress`、`SoulBossCredit`、`BlessingPlayer`、`LunarSummonRecovery`、`WoodCombat`、`EnvironmentPlayer` | 已验证 |
-| (合计) | 239 条 |  |  |  |  |
+| (合计) | 253 条 |  |  |  |  |
 
 ---
 
@@ -344,11 +361,15 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/Assets/UI/Decor/OrnateTopV2.png` | PNG 贴图 | UI 装饰资产 | 镜像拼接的可循环面板水平边条 | SoulUIDecor.DrawOrnateFrame | 人工补写 |
 | `ZenithReborn/Assets/UI/Decor/SoulCrestV2.png` | PNG 透明贴图 | UI 装饰资产 | 本地像素生成流产出的剑徽候选，经透明背景处理后用于宽屏标题 | SoulUIDecor.DrawHeader | 人工补写 |
 | `ZenithReborn/Assets/UI/Ink/InkBody.bin` | 正文字形度量 | 界面 / 字体 | InkBody 的字号、字位、前进宽度与基线偏移，文件头 INKF1 | SoulInkFont、build_ink_font_atlas.js | 图形客户端最小验证通过 |
-| `ZenithReborn/Assets/UI/Ink/InkBody.png` | 正文字形图集 | 界面 / 字体 | Noto Serif SC 字重 500、56px 字形贴图 | SoulInkFont、build_ink_font_atlas.js | 图形客户端最小验证通过 |
+| `ZenithReborn/Assets/UI/Ink/InkBody.png` | 正文字形图集 | 界面 / 字体 | Noto Serif SC 2.003-H1、字重 500、38px 字形贴图 | SoulInkFont、build_ink_font_atlas.js | 阶段 A |
 | `ZenithReborn/Assets/UI/Ink/InkKai.bin` | 楷体字形度量 | 界面 / 字体 | InkKai 的字号、字位、前进宽度与基线偏移，文件头 INKF1 | SoulInkFont、build_ink_font_atlas.js | 图形客户端最小验证通过 |
-| `ZenithReborn/Assets/UI/Ink/InkKai.png` | 楷体字形图集 | 界面 / 字体 | 楷体 56px 字形贴图 | SoulInkFont、build_ink_font_atlas.js | 图形客户端最小验证通过；待换开源字体后重烘 |
+| `ZenithReborn/Assets/UI/Ink/InkKai.png` | 楷体字形图集 | 界面 / 字体 | 霞鹜文楷 Regular 1.521、38px 字形贴图 | SoulInkFont、build_ink_font_atlas.js | 阶段 A |
 | `ZenithReborn/Assets/UI/Ink/InkTitle.bin` | 标题字形度量 | 界面 / 字体 | InkTitle 的字号、字位、前进宽度与基线偏移，文件头 INKF1 | SoulInkFont、build_ink_font_atlas.js | 图形客户端最小验证通过 |
 | `ZenithReborn/Assets/UI/Ink/InkTitle.png` | 标题字形图集 | 界面 / 字体 | 思源宋体 Heavy 72px 字形贴图，供 SoulInkFont 逐字贴图 | SoulInkFont、build_ink_font_atlas.js | 图形客户端最小验证通过 |
+| `ZenithReborn/Assets/UI/Ink/LXGWWenKai-OFL.txt` | 霞鹜文楷许可 | 界面 / 字体 | 霞鹜文楷的版权声明和 SIL OFL 1.1 正文 | SOURCES.md、InkKai.png | 阶段 A |
+| `ZenithReborn/Assets/UI/Ink/NotoSerifSC-OFL.txt` | Noto Serif SC 许可 | 界面 / 字体 | Noto Serif SC 的版权声明和 SIL OFL 1.1 正文 | SOURCES.md、InkBody.png | 阶段 A |
+| `ZenithReborn/Assets/UI/Ink/SOURCES.md` | 字形来源与复烘命令 | 界面 / 字体 | 记录图集所用上游字体、版本、SHA-256、许可证与烘焙命令 | build_ink_charset.py、build_ink_font_atlas.js | 阶段 A |
+| `ZenithReborn/Assets/UI/Ink/SourceHanSerif-OFL.txt` | 思源宋体许可 | 界面 / 字体 | 思源宋体的 SIL OFL 1.1 正文 | SOURCES.md、InkTitle.png | 阶段 A |
 | `ZenithReborn/Assets/UI/Pixel/Backdrop.png` | PNG 贴图 | UI 面板主体资产 | 32×32 可平铺深色像素颗粒；大面板内芯与整页底层均由 TileFill 平铺 | SoulUIPixel.Backdrop、SoulUIStyle.RoundedBox / DrawPageSurface | 人工补写 |
 | `ZenithReborn/Assets/UI/Pixel/Emblem.png` | PNG 贴图 | UI 旧候选资产 | 保留的剑徽候选，当前生产绘制路径未使用（标题栏读取 SoulCrestV2） | SoulUIPixel.Emblem | 人工补写 |
 | `ZenithReborn/Assets/UI/Pixel/Footer.png` | PNG 贴图 | UI 面板主体资产 | 页脚装饰横条，StretchH 横向三切片后叠细分隔纹 | SoulUIPixel.FooterBar、SoulUIDecor.DrawFooterRule | 人工补写 |
@@ -405,7 +426,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/ZenithReborn.csproj` | 构建配置 | 配置 | net8.0 / LangVersion12 / `BuildMod=false` / 引 Luminance | 构建 | 已验证 |
 | `ZenithReborn/build.txt` | 构建配置 | 配置 | `buildIgnore = bin/*, obj/*, *.csproj, Assets/Effects/*.fxh` | 打包 | 已验证 |
 | `ZenithReborn/description.txt` | tModLoader 模组描述 | 工程元数据 | 模组列表的当前产品说明与中英文基础操作，0.3.137替换过时的玻璃研究说明 | ZenithReborn/build.txt（版本号在此）、README.md | 人工补写 |
-| (合计) | 112 条 |  |  |  |  |
+| (合计) | 116 条 |  |  |  |  |
 
 ---
 
@@ -495,7 +516,13 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/ZenithPrototypeCheck/HolyHeavenCheck.cs` | 静态断言套件 | G 神圣/星辰 | 神圣与星辰族（15 条）：名册边界、有效主槽激活族特性、界面显示有效族特性、独立种族筛选能找到落星特性、有效星辰支援可激活、取下唯一族成员立即失效、有效命中生成一颗落星、基础 1000 伤且从上方真实坠落、同一剑魂冷却阻止连续生成、真实弹幕直击产生伤害并转入冲击、冲击不重复伤害直击目标但命中范围内其他敌人、同一冲击不重复伤害目标、范围与初始冷却一致、世界清理后可再触发、方块撞击产生冲击 | `HolyHeaven` 族、落星弹幕、冲击波 | 已验证 |
 | `checks/ZenithPrototypeCheck/InformationUiCheck.cs` | 静态断言套件 | I UI | 信息页布局（11 条）：信息卡在窄/宽屏保持实际可读宽度、多列卡片独立命中框不互覆、入场与悬停不改卡片命中区、信息页用完整工作区不被旧剑库边栏挤占、四个任务入口在信息页可见、主导航只有四项且旧物回收不常驻、旧图鉴页已删除（回收只在有旧物时可进）、列表与详情各自固定在工作区内不互覆、窄屏上下排列宽屏左右分栏、悬停动画单调收敛不闪烁不越界、短动画半秒内收敛端点固定 | `SoulUI` 信息页/图鉴页 | 已验证 |
 | `checks/ZenithPrototypeCheck/InformationUiRenderCheck.cs` | GPU 渲染 ModSystem | K 渲染 | 生产信息UI离屏GPU绘制与合成输入，覆盖既有工作区及武器图鉴宽/窄屏和筛选，不写入人物或世界 | 调用 `ArmoryInteractionRenderCheck`/`ArmoryUiRenderCheck`/`BossUnlockUiRenderCheck` | 部分待核实 |
-| `checks/ZenithPrototypeCheck/InkFontRenderCheck.cs` | 字形图形验证夹具 | 验证体系 / 界面 | 加载真实打包的三套图集，在主菜单离屏绘制横排、竖排与多档缩放，并与原版字体并排截图 | SoulInkFont、run_ink_font_gpu.ps1 | 图形客户端最小验证通过 |
+| `checks/ZenithPrototypeCheck/InkFontRenderCheck.cs` | 字形图形验证夹具 | 验证体系 / 界面 | 加载真实打包的三套图集，在游戏 GPU 上绘制两种分辨率的横排、竖排和小字号样张，记录纹理规格及包摘要 | SoulInkFont、run_ink_font_gpu.ps1 | 阶段 A |
+| `checks/ZenithPrototypeCheck/JiansuArrangementProbe.cs` | 剑宿多分辨率排布夹具 | 验证体系 / 界面 | 模拟正式输入逐星点击、核对命中框、拖动与临时让位，并原生保存后读回坐标 | JiansuWorldRenderCheck、SoulUIJiansuArrangement | 阶段 D |
+| `checks/ZenithPrototypeCheck/JiansuHostingProbe.cs` | 剑宿寄宿实机检查 | 验证体系 / 界面 | 按实际输入测试寄宿、交换、取回、满背包、锁槽、重复剑及陈旧拖拽 | JiansuWorldRenderCheck、run_jiansu_world_render.ps1 | 阶段 E |
+| `checks/ZenithPrototypeCheck/JiansuMultiplayerCheck.cs` | 剑宿三端星轨同步夹具 | 验证体系 / 联机 | 核验默认与拖动后的坐标、同族星轨、攻速及同一主攻弹体在三端的身份 | MultiplayerFixtureSession、run_flying_multiplayer.ps1 | 阶段 D |
+| `checks/ZenithPrototypeCheck/JiansuPositionCheck.cs` | 剑宿坐标回归 | 验证体系 / 存档 | 核对全部真实剑位、原生物品往返、旧档默认、坏数据回落和复制独立性 | SoulItemJiansuPositions、SoulUIJiansuView | 阶段 C |
+| `checks/ZenithPrototypeCheck/JiansuTrackCheck.cs` | 剑宿成轨回归 | 验证体系 / 剑宿 | 同族、距离、支援、槽位、封顶、原生发射及图形端拖拽提交的检查 | SwingCheck、JiansuWorldRenderCheck、JiansuMultiplayerCheck | 阶段 F |
+| `checks/ZenithPrototypeCheck/JiansuWorldRenderCheck.cs` | 剑宿实机隔离夹具 | 验证体系 / 界面 | 从真实世界图层回放剑宿和旧界面切换，核对数据只读与截图摘要 | SoulUIJiansu、run_jiansu_world_render.ps1 | 阶段 B |
 | `checks/ZenithPrototypeCheck/JourneyUiRenderCheck.cs` | 生产UI回放 | 验证体系 / 成长 | 捕获生产命中框后点击五类旅程入口；10个临时场景及窄屏末组连续帧目标可见性，读取快照不变 | InformationUiRenderCheck | 候选验证中 |
 | `checks/ZenithPrototypeCheck/LegendaryCheck.cs` | 静态断言套件 | B 核心 | 传奇位：仅在真实传奇模式可见、不被当作支援槽寻址、接受主武器、计入活跃主武器、过存读档、过网络往返、退出传奇后暂停槽仍可见可取回、暂停态拒绝插入、空手可取回 | `SoulItem.Legendary` 索引；与 `WoodV2Check` 的传奇 34 号槽交叉 | 已验证 |
 | `checks/ZenithPrototypeCheck/LiquidGlassGpuTimer.cs` | GPU 计时工具 | L 工具 | `IDisposable`，通过 P/Invoke 读 FNA 的 D3D11 设备做时间戳查询测显卡命令；不改图形状态、不释放借来的设备/上下文 | 独有消费方 `LiquidGlassPerfCheck` | 部分待核实 |
@@ -594,6 +621,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/ZenithPrototypeCheck/WorldRefractionProbe.cs` | 世界折射探针 | L 探针 | 在实机世界里采剑魂飞行时的原生折射数据，写 `native-probe.json` 到 `ZENITH_SOUL_FLIGHT_WORLD` | 与 `SoulFlightWorldCheck` 共用输出目录 | 部分待核实 |
 | `checks/ZenithPrototypeCheck/ZenithPrototypeCheck.csproj` | csproj | 夹具项目 | net8.0、`BuildMod=false`、导入 tMLMod.targets、引用主模组 bin/Release DLL（Private=false） | 所有 `-eac` 打包路径 | 已验证 |
 | `checks/ZenithPrototypeCheck/build.txt` | txt | 夹具项目 | displayName "Zenith Prototype Check (isolated)"、version 0.1、`modReferences=ZenithReborn`、`buildIgnore` | 打包时需先有 ZenithReborn.tmod | 已验证 |
+| `checks/ZenithSaveRoundTrip/JiansuSaveProbe.cs` | 剑宿跨包存档探针 | 验证体系 / 存档 | 真实角色档写入两魂坐标，摘要对照旧字段并核对新档读取、旧版重存与备份恢复 | SaveRoundTripProbe、run_save_roundtrip.ps1 | 阶段 C |
 | `checks/ZenithSaveRoundTrip/SaveRoundTripProbe.cs` | 原生存档跨版探针 | 验证体系 / 存档兼容 | 隔离专服驱动角色与世界读写，并核对寄宿物品、暂停槽、个人和世界进度 | SoulItem、SoulDifficulty、LunarSummonRecovery | 172旧档补验 |
 | `checks/ZenithSaveRoundTrip/build.txt` | 旧档探针模组描述 | 验证体系 / 存档兼容 | 以正式归档作为原生构建依赖，两个版本共用探针包 | SaveRoundTripProbe、run_save_roundtrip.ps1 | 172旧档补验 |
 | `checks/antlion_evidence.py` | 颌骨剑多人证据 | 验证体系 / 肉前武器 | 核对真实三端共同砂牙身份、实际命中、来源和截图摘要 | EarlySwordMultiplayerCheck、release_evidence | 146开发中 |
@@ -618,7 +646,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/archived-removed-systems/0.3.123/SpiritFamilyCheck.cs` | 历史归档夹具 | 剑灵族·断言 | 剑灵族断言 **16 条**：任一武器不得同时属于两个 spirit 成员身份、已发布成员资格不可被消费者改写 | 现役无等价"跨族互斥"断言 | 已扫描 |
 | `checks/audit_material_assets.py` | py | C 静态审计 | 材质贴图预算、shader 参数声明vs提交、源码与安装包身份 | artifacts/install-result.json、Assets/Vfx/Materials/SwordFlow | 已验证 |
 | `checks/build_file_index.py` | 构建脚本（Python 标准库） | 索引 | 抽取 9 份报告的六列索引表 → 去重合并 → 按前缀分 6 节 → 写 docs/FILE_INDEX.md；输入目录优先 docs/archive/codebase-map-survey-2026-11-03/，缺失时回退 artifacts/codebase-map/；支持 --check 只报差异 | docs/archive/codebase-map-survey-2026-11-03/*.md、docs/FILE_INDEX.md | 已验证 |
-| `checks/build_ink_charset.py` | 字形字符集汇总 | 验证体系 / 界面 | 汇总源码字符串字面量与本地化文件中的非 ASCII 字符，写出 artifacts/ink-charset.txt | build_ink_font_atlas.js | 已使用 |
+| `checks/build_ink_charset.py` | 剑宿分字集与缺字检查 | 验证体系 / 界面 | 汇总图鉴、界面文案与本地化，生成各图集字集；全量检查核对度量有效、缺字与 16 MiB 预算 | build_ink_font_atlas.js、run_wood_checks.ps1 | 阶段 A |
 | `checks/build_ink_font_atlas.js` | 字形图集烘焙脚本 | 验证体系 / 界面 | 用 fontkit 取字形轮廓并按非零环绕规则光栅化，写出 PNG 图集与 .bin 度量；fontkit 位置由环境变量 FONTKIT_DIR 指定 | build_ink_charset.py、fontkit | 已使用 |
 | `checks/build_material_lab.ps1` | ps1 | D 打包 | 先跑主回归，再打包 tools/ZenithMaterialLab 到 build-profile | run_wood_checks.ps1:6 | 已验证 |
 | `checks/catalogue_evidence.py` | 图鉴图片证据 | 验证体系 / 发布 | 逐剑图鉴布局矩阵与真实PNG解码/尺寸/摘要共用检查 | early_sword_evidence、cavern_sword_evidence | 141开发中 |
@@ -702,6 +730,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/run_information_ui_render.ps1` | ps1 | B 图形夹具 | 界面截屏+模拟输入，断言报告绑定包哈希 | gpu.json、client.pid | 已验证 |
 | `checks/run_ingame_preview.ps1` | ps1 | B 已撤下 | 文件即一句 throw（随 0.3.60 旧材质撤下） | — | 已验证 |
 | `checks/run_ink_font_gpu.ps1` | 字形图集图形验证 | 验证体系 / 界面 | 起隔离图形客户端，在主菜单离屏绘制烘焙字形并与原版字体对照截图 | InkFontRenderCheck | 候选验证中 |
+| `checks/run_jiansu_world_render.ps1` | 剑宿实机回放入口 | 验证体系 / 界面 | 默认沿用本机分辨率和游戏界面缩放，在隔离图形客户端核对缩放、受测包和截图 | JiansuWorldRenderCheck | 阶段 B |
 | `checks/run_liquid_glass.ps1` | ps1 | B 图形夹具 | 编译 3 个原型 shader→打包夹具→断言 GPU 报告 | compile_liquid_glass*.py、shader-hashes.json | 已验证 |
 | `checks/run_liquid_glass_perf.ps1` | ps1 | B 图形夹具 | GPU 计时基线（识别 Steam 登录失败） | liquid-performance.json | 已验证 |
 | `checks/run_liquid_glass_trail.ps1` | ps1 | B 图形夹具 | 刀光网格原型 | liquid-trail.json | 已验证 |
@@ -734,7 +763,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/vfx_library.py` | py | C 编目校验 | validate：id/类别/目录层级/引用环/清单齐全；search 检索 | VfxLibrary/library.json、run_swordbody_batch 收尾 | 已验证 |
 | `checks/volcano_flash_evidence.py` | 火山短闪多人证据 | 验证体系 / 肉前武器 | 区分实际火山命中和三端无伤短闪身份、来源与截图 | EarlyVolcanoFlash、release_evidence | 146开发中 |
 | (分组) checks/archived-oneoff/（20 个 .py） | 历史归档脚本 | 归档·一次性 | 20 个扁平存放的一次性取证/生成脚本：14 个 `make_*_evidence.py`/`make_*_preview.py`（截图与取证图）、3 个 `make_*`（mask/colorfields/gif 工具）、1 个 `extract_`（从 Calamity 抄剑弧）、1 个 `localize_`（批量改注释语言）。**无一条断言**，只产 png/json 供人看；无 csproj、无执行入口，`run_*.ps1`/`*.py` 全文检索零命中 | 成员清单 `artifacts/codebase-map/archived-oneoff-manifest.txt`；目录成因见 `artifacts/codebase-map/F-checks-fixtures.md` 5.1~5.2 | 已扫描（分组索引） |
-| (合计) | 318 条 |  |  |  |  |
+| (合计) | 326 条 |  |  |  |  |
 
 ---
 
@@ -967,7 +996,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `docs/archive/需求-天顶飞剑拖尾与剑影形态.md` | 历史归档 | 需求 / 特效 | 面向外部模型的需求书：只写现状与期望、不给实现建议，含 116 行现状描述 | SoulTrailUnits.cs | 已扫描 |
 | `docs/archive/验证记录-v0.3.11.md` | 历史归档 | 验证 | 0.3.11 的编译/夹具证据清单（零警告、生产与检查项目） | checks/ | 已扫描 |
 | `docs/六祝福-机制定稿与御剑爆发.md` | 设计定稿 | 战斗/祝福 | 六祝福机制表 + 御剑蓄条爆发定稿 | SoulCurses.cs, SoulBlessings.cs, BlessingCamera.cs | 已验证 |
-| `docs/剑宿界面-实现交接.md` | 剑宿界面实现交接 | 文档 / 界面 | 界面重做「剑宿」的交接入口：分工、设计规格、分阶段工作与已知问题；设计方 wk，实现方 GPT | SoulInkFont、SoulUI* | 现行 |
+| `docs/剑宿界面-实现交接.md` | 剑宿界面实现交接 | 文档 / 界面 | 界面重做「剑宿」的交接入口：分工、设计规格、分阶段工作与已知问题；设计方 wk，实现方 GPT 6.2 Sol | SoulInkFont、SoulUI* | 现行 |
 | `docs/剑灵衍生弹幕视线修复-开发记录.md` | Markdown 开发记录（候选） | 版本记录 / 剑灵 | 剑灵代理发射原版 933 衍生剑气的视线判定修复记录：LivingChannelProjectile 拆分 Origin/Proxy 身份、伤害回调期间建立可嵌套来源上下文、CanHitWithMeleeWeapon 检查时临时切到代理；文档自述为开发候选，未打包安装、未经自然游玩验收 | ZenithReborn/LivingChannelProjectile.cs、checks/ZenithPrototypeCheck/LivingChildSightCheck.cs | 人工补写 |
 | `docs/剑魂UI贴图制作与替换手册.md` | Markdown 文档 | UI 资产文档 | UI 贴图职责、尺寸、替换、生成和验证步骤，以及统一风格规格（16 色调色板 / 2×2 硬像素 / 二值 alpha / 无抗锯齿无渐变）与资产族切片约束的单一真源 | SoulUIDecor.cs、tools/ui_texture_tiles.py | 人工补写 |
 | `docs/协作开发指南.md` | Markdown 流程文档 | 协作与上手 | 两人及以上共写时的同步流程：权限开放方式、首次上手、分支 + PR 节奏、冲突高发点与处理、不可提交清单、换行符与证据分级约定 | CODEBUDDY.md、checks/dev_setup.ps1、.gitignore | 人工补写 |

@@ -21,7 +21,9 @@ const PAD = 2; // 图集中字形之间的留白，避免线性采样时串色
 let font = fontkit.openSync(fontPath);
 if (weightText) font = font.getVariation({ wght: Number(weightText) });
 const scale = bakePx / font.unitsPerEm;
-const chars = [...new Set(fs.readFileSync(charsetPath, 'utf8') + ' !#%&()*+,-./0123456789:;<>?ABCDEFGHIJKLMNOPQRSTUVWXYZ[]abcdefghijklmnopqrstuvwxyz{}')].filter((c) => c.trim() !== '');
+const chars = [...new Set(fs.readFileSync(charsetPath, 'utf8'))].filter((c) => c.trim() !== '');
+const missing = chars.filter((ch) => !font.hasGlyphForCodePoint(ch.codePointAt(0)));
+if (missing.length) throw new Error(`${outName} 源字体缺字：${missing.join(' ')}`);
 
 // 取字形轮廓：折线顶点（字体单位，y 向上）与前进宽度
 function outline(ch) {
@@ -50,7 +52,7 @@ function outline(ch) {
   return { adv: run.positions[0].xAdvance, contours };
 }
 
-// 扫描线光栅化：奇偶规则填充，返回覆盖率 0..1
+// 扫描线光栅化：非零环绕填充，返回覆盖率 0..1
 function rasterize(contours) {
   let x0 = Infinity, y0 = -Infinity, x1 = -Infinity, y1 = Infinity;
   for (const c of contours) for (const [x, y] of c) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.max(y0, y); y1 = Math.min(y1, y); }
@@ -84,10 +86,10 @@ function rasterize(contours) {
 
 const glyphs = [];
 for (const ch of chars) {
-  if (ch === ' ') continue;
   const { adv, contours } = outline(ch);
   const r = rasterize(contours);
-  glyphs.push({ ch, cp: ch.codePointAt(0), adv: adv * scale, left: r ? r.left : 0, top: r ? -r.top : 0, w: r ? r.w : 0, h: r ? r.h : 0, alpha: r ? r.alpha : null }); // top 取正：基线到字顶的距离
+  if (!r) throw new Error(`${outName} 字形缺少轮廓：${ch}`);
+  glyphs.push({ ch, cp: ch.codePointAt(0), adv: adv * scale, left: r.left, top: -r.top, w: r.w, h: r.h, alpha: r.alpha });
 }
 // 调试：设置环境变量 INK_ATLAS_DEBUG 为一个字符时，用字符画打印它的覆盖率
 if (process.env.INK_ATLAS_DEBUG) {
@@ -104,21 +106,23 @@ if (process.env.INK_ATLAS_DEBUG) {
 glyphs.sort((p, q) => q.h - p.h); // 高的排在一起，货架的行高更贴近字形本身，图集更省
 const area = glyphs.reduce((n, g) => n + (g.w + PAD) * (g.h + PAD), 0);
 const pow2 = (v) => { let p = 32; while (p < v) p *= 2; return p; };
-const width = Math.max(256, pow2(Math.sqrt(area))), powH = pow2(area / width);
-const rgba = Buffer.alloc(width * powH * 4, 255);
-for (let i = 3; i < rgba.length; i += 4) rgba[i] = 0; // 字形是「白色 + 覆盖率作透明度」，底图必须全透明
-let cx = PAD, cy = 0, rowH = 0;
+const width = Math.max(256, pow2(Math.sqrt(area)));
+let cx = PAD, cy = PAD, rowH = 0;
 for (const g of glyphs) {
   if (cx + g.w + PAD > width) { cx = PAD; cy += rowH + PAD; rowH = 0; }
   rowH = Math.max(rowH, g.h);
   g.x = cx; g.y = cy;
-  if (g.alpha) for (let py = 0; py < g.h; py++) for (let px = 0; px < g.w; px++) {
+  cx += g.w + PAD;
+}
+const height = cy + rowH + PAD;
+const rgba = Buffer.alloc(width * height * 4, 255);
+for (let i = 3; i < rgba.length; i += 4) rgba[i] = 0;
+for (const g of glyphs) {
+  for (let py = 0; py < g.h; py++) for (let px = 0; px < g.w; px++) {
     const a = Math.max(0, Math.min(1, g.alpha[py * g.w + px]));
     if (a > 0) rgba[((g.y + py) * width + g.x + px) * 4 + 3] = Math.round(a * 255);
   }
-  cx += g.w + PAD;
 }
-if (cy + rowH + PAD > powH) throw new Error(`字形装不进图集：需要 ${cy + rowH + PAD} 行，只有 ${powH} 行`);
 
 // PNG 编码（8 位 RGBA，每行滤字为 0）
 function crc32(buf) {
@@ -137,9 +141,9 @@ function chunk(type, data) {
   return Buffer.concat([len, body, crc]);
 }
 const ihdr = Buffer.alloc(13);
-ihdr.writeUInt32BE(width, 0); ihdr.writeUInt32BE(powH, 4); ihdr[8] = 8; ihdr[9] = 6;
-const raw = Buffer.alloc((width * 4 + 1) * powH);
-for (let y = 0; y < powH; y++) rgba.copy(raw, y * (width * 4 + 1) + 1, y * width * 4, (y + 1) * width * 4);
+ihdr.writeUInt32BE(width, 0); ihdr.writeUInt32BE(height, 4); ihdr[8] = 8; ihdr[9] = 6;
+const raw = Buffer.alloc((width * 4 + 1) * height);
+for (let y = 0; y < height; y++) rgba.copy(raw, y * (width * 4 + 1) + 1, y * width * 4, (y + 1) * width * 4);
 const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 
 // 度量文件：魔数 + 烘焙字号 + 字形数 + 每字（码点、图集位置、前进宽度、左承、基线到顶）
@@ -156,4 +160,4 @@ const outDir = path.join(__dirname, '..', 'ZenithReborn', 'Assets', 'UI', 'Ink')
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, outName + '.png'), png);
 fs.writeFileSync(path.join(outDir, outName + '.bin'), bin);
-console.log(`${outName}: ${glyphs.length} 个字形，图集 ${width}x${powH}，png ${png.length} 字节，bin ${bin.length} 字节，字形文件 ${path.basename(fontPath)}`);
+console.log(`${outName}: ${glyphs.length} 个字形，图集 ${width}x${height}，png ${png.length} 字节，bin ${bin.length} 字节，字形文件 ${path.basename(fontPath)}`);

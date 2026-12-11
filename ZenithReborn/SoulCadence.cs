@@ -30,7 +30,7 @@ internal static class SoulCadence
         // 三组机械记录齐后，连续出手才提供额外加速；未齐时Flow继续积攒和衰减，但不会倒扣攻速。
         if(groups==3)speed*=1+FlowBonus*MathHelper.Clamp(flow,0,1);
         // 森林之力与迅捷支援沿用既有独立乘区，不被机械成长覆盖。
-        return speed*(1+ForestPower.SpeedBonus(player))/
+        return speed*(1+ForestPower.SpeedBonus(player))*(1+SoulJiansuTracks.Read(soul).SpeedBonus)/
             (soul.TraitSupports.Any(i=>WeaponFamilies.Of(i.type)==BladeFamily.Swift)?.85f:1);
     }
 }

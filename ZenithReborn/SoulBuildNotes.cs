@@ -67,6 +67,15 @@ public sealed class SoulBuildNotes : ModPlayer
         return slots.Select(Locate).ToArray();
     }
 
+    internal static int BackpackSlot(Player player, SoulBuildSlot slot) =>
+        Enumerable.Range(0, 50).FirstOrDefault(i => WeaponKey(player.inventory[i]) == slot.Weapon && SoulItem.CanHost(player.inventory[i]), -1);
+
+    internal static int HostedSlot(SoulItem soul, SoulBuildSlot slot) =>
+        soul.VisibleSlotIds.FirstOrDefault(i => WeaponKey(soul.ItemAt(i)) == slot.Weapon, -1);
+
+    internal static int CatalogueType(SoulBuildSlot slot) =>
+        WeaponCatalogue.All.SelectMany(row => row.Types).FirstOrDefault(type => ItemID.Search.GetName(type) == slot.Weapon);
+
     private static string WeaponKey(Item item) => item.IsAir ? "" :
         item.ModItem?.FullName ?? (item.type < ItemID.Count ? ItemID.Search.GetName(item.type) ?? "" : "");
 

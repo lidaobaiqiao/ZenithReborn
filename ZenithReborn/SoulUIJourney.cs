@@ -5,6 +5,14 @@ namespace ZenithReborn;
 // 旅程卡提供当前可执行的入口；具体进度和补办仍调用原有权威模块。
 public partial class SoulUI
 {
+    private static void FocusSealMemory(int index)
+    {
+        SelectMemoryGroup(2);
+        pendingSealFocus = sealFocus = index;
+        growthScroll = growthContentHeight = 0;
+        bossAnimationStarted = UiTime;
+    }
+
     private static int DrawJourneyObjective(SoulItem soul,int x,int y,int width)
     {
         var objective=SoulJourney.Read(soul);
@@ -13,12 +21,13 @@ public partial class SoulUI
         {
             switch(objective.Action)
             {
-                case JourneyAction.Hosting:SelectPage(SoulUIPages.Weapons);break;
+                case JourneyAction.Hosting:
+                    LocateInJiansu();
+                    if (JNavigation) { jiansuHosting=true; jiansuLibraryFilter=1; jiansuLibraryScroll=0; }
+                    break;
                 case JourneyAction.Core:SoulProgress.RequestCoreRecovery(soul);break;
                 case JourneyAction.Seals:
-                    memoryTab=2;sealFocus=objective.Curse.HasValue?(int)objective.Curse.Value:-1;
-                    pendingSealFocus=sealFocus;growthScroll=0;growthContentHeight=0;
-                    bossAnimationStarted=UiTime;break;
+                    FocusSealMemory(objective.Curse.HasValue ? (int)objective.Curse.Value : -1);break;
                 case JourneyAction.Catalogue:
                     OpenWeaponCatalogue(objective.ItemType);break;
                 case JourneyAction.Environments:SelectPage(SoulUIPages.Environments);break;

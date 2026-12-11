@@ -1,0 +1,283 @@
+using System.Globalization;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
+using Terraria;
+using Terraria.GameInput;
+
+namespace ZenithReborn;
+
+// 剑库分组和行矩形同时服务显示、滚动与取剑。已寄宿行仅用于定位当前剑星。
+public partial class SoulUI
+{
+    private sealed record JiansuLibraryEntry(Item Item, string Family, JiansuSlot Slot, int BackpackSlot);
+    private sealed record JiansuLibraryRow(JiansuLibraryEntry Entry, Rectangle Bounds);
+    private sealed record JiansuLibraryHeader(string Family, int Y, int Count);
+    private sealed record JiansuLibrary(JiansuLibraryHeader[] Headers, JiansuLibraryRow[] Rows, int Scroll, int Limit, int Hosted, int Backpack, int Paused);
+    private static Rectangle JPausedFilter => new(56, 76, 71, 28);
+    private static Rectangle JiansuLibraryList => new(60, 151, 230, JBottom - 151);
+    private static readonly Rectangle[] JiansuLibraryFilters =
+    [
+        new(55, 108, 47, 27), new(103, 108, 61, 27), new(165, 108, 69, 27),
+    ];
+    private static readonly string[] JiansuLibraryFilterNames = ["全部", "未寄宿", "已在阵中"];
+    private static int jiansuLibraryScroll, jiansuLibraryFilter;
+    private static bool jSortDamage;
+    private static Rectangle JLibrarySort => new(235, 108, 55, 27);
+
+    private static int jLibraryGrab = -1;
+    private static Rectangle JLibraryTrack => new(289, JiansuLibraryList.Top, 11, JiansuLibraryList.Height);
+    private static Rectangle LibraryThumb(JiansuLibrary shelf) =>
+        InfoThumb(JLibraryTrack, shelf.Scroll, JLibraryTrack.Height + shelf.Limit);
+
+    private static void ScrubLibrary(JiansuLibrary shelf, int pointerY)
+    {
+        int travel = Math.Max(1, JLibraryTrack.Height - 12 - LibraryThumb(shelf).Height);
+        float fraction = (pointerY - JLibraryTrack.Top - 6 - jLibraryGrab) / (float)travel;
+        jiansuLibraryScroll = (int)MathF.Round(Math.Clamp(fraction, 0, 1) * shelf.Limit);
+    }
+
+    private static bool VisibleJiansuRow(Rectangle row) => JiansuLibraryList.Contains(row);
+
+    private static JiansuLibrary ReadJiansuLibrary(JiansuSlot[] stars, Player player)
+    {
+        JiansuLibraryEntry[] bag = LibraryItems(player)
+            .Select(i => new JiansuLibraryEntry(player.inventory[i], JiansuFamily(player.inventory[i].type), null, i)).ToArray();
+        var hosted = stars.Select(star => new JiansuLibraryEntry(star.Item, star.Family, star, -1)).ToArray();
+        int paused = stars.Count(star => !star.Unlocked);
+        JiansuLibraryEntry[] entries = jiansuLibraryFilter switch
+        {
+            1 => bag,
+            2 => hosted.Where(entry => entry.Slot.Unlocked).ToArray(),
+            3 => hosted.Where(entry => !entry.Slot.Unlocked).ToArray(),
+            _ => hosted.Concat(bag).ToArray()
+        };
+        string query = JQuery(SoulUIPages.Weapons).Trim();
+        if (query.Length > 0)
+            entries = entries.Where(e => HasText(e.Item.Name, query) || JMatchesWeapon(e.Item.type, query) ||
+                e.Slot != null && HasText(e.Slot.RoleName + e.Slot.Number, query)).ToArray();
+        JiansuLibraryEntry[][] groups = jSortDamage && entries.Length > 0
+            ? [entries.OrderByDescending(entry => entry.Item.damage).ToArray()]
+            : JFamilies.Append("").Select(family => entries.Where(entry => entry.Family == family).ToArray())
+                .Where(group => group.Length > 0).ToArray();
+        int limit = Math.Max(0, 164 + groups.Sum(group => 20 + group.Length * 52) - JBottom);
+        int scroll = Math.Clamp(jiansuLibraryScroll, 0, limit);
+        int y = 164 - scroll;
+        var headers = new List<JiansuLibraryHeader>();
+        var rows = new List<JiansuLibraryRow>();
+        foreach (var group in groups)
+        {
+            headers.Add(new(jSortDamage ? "面板伤害从高到低" : group[0].Family, y - 2, group.Length));
+            y += 12;
+            foreach (var entry in group)
+            {
+                rows.Add(new(entry, new Rectangle(60, y + 2, 228, 48)));
+                y += 52;
+            }
+            y += 8;
+        }
+        return new(headers.ToArray(), rows.ToArray(), scroll, limit, hosted.Length - paused, bag.Length, paused);
+    }
+
+    private static int locatedBackpackSlot = -1;
+    private static Item locatedBackpackSword;
+
+    private static void RevealBackpackSword(SoulItem soul, int index)
+    {
+        jiansuLibraryFilter = 1;
+        jiansuHosting = true;
+        HighlightReturnedSword(soul, index);
+    }
+
+    private static void HighlightReturnedSword(SoulItem soul, int index)
+    {
+        if (!JMatchesWeapon(Main.LocalPlayer.inventory[index].type, JQuery(SoulUIPages.Weapons).Trim()))
+            ChangeJQuery(SoulUIPages.Weapons, "");
+        if (jiansuLibraryFilter is 2 or 3) jiansuLibraryFilter = 0;
+        var shelf = ReadJiansuLibrary(JiansuSlots(soul), Main.LocalPlayer);
+        var row = shelf.Rows.FirstOrDefault(r => r.Entry.BackpackSlot == index);
+        if (row == null) return;
+        locatedBackpackSlot = index;
+        locatedBackpackSword = row.Entry.Item;
+        jiansuLibraryScroll = Math.Clamp(shelf.Scroll + row.Bounds.Center.Y - JiansuLibraryList.Center.Y, 0, shelf.Limit);
+    }
+
+    private static void FocusJiansuStar(SoulItem soul, int id)
+    {
+        locatedBackpackSword = null;
+        SelectSlot(id);
+        if (jiansuLibraryFilter == 1) return;
+        if ((jiansuLibraryFilter == 3 && Available(soul,id)) || (jiansuLibraryFilter == 2 && !Available(soul,id)))
+            jiansuLibraryFilter = 0;
+        var shelf = ReadJiansuLibrary(JiansuSlots(soul), Main.LocalPlayer);
+        var row = shelf.Rows.FirstOrDefault(r => r.Entry.Slot?.Id == id);
+        if (row == null || VisibleJiansuRow(row.Bounds)) return;
+        int offset = row.Bounds.Top < JiansuLibraryList.Top
+            ? row.Bounds.Top - JiansuLibraryList.Top - 12 : row.Bounds.Bottom - JBottom + 48;
+        jiansuLibraryScroll = Math.Clamp(shelf.Scroll + offset, 0, shelf.Limit);
+    }
+
+    private static bool HandleJiansuLibrary(SoulItem soul, Player player, Vector2 mouse, bool pressed)
+    {
+        Point pointer = mouse.ToPoint();
+        if (JLibraryFind.Contains(pointer))
+        {
+            if (pressed)
+            {
+                Main.mouseLeftRelease = false;
+                StartJSearch();
+                return true;
+            }
+            if (Main.mouseRight && Main.mouseRightRelease)
+            {
+                Main.mouseRightRelease = false;
+                ChangeJQuery(SoulUIPages.Weapons, "");
+                return true;
+            }
+        }
+        if (pressed)
+        {
+            if (JPausedFilter.Contains(pointer))
+            {
+                ChangeJQuery(SoulUIPages.Weapons, "");
+                var paused = JiansuSlots(soul).FirstOrDefault(star => !star.Unlocked);
+                jiansuLibraryFilter = jiansuLibraryFilter == 3 || paused == null ? 0 : 3;
+                jiansuLibraryScroll = 0;
+                locatedBackpackSword = null;
+                if (jiansuLibraryFilter == 3) FocusJiansuStar(soul, paused.Id);
+                else if (paused == null) DomainNote(false, "当前没有暂停的剑位。");
+                return true;
+            }
+            if (JLibrarySort.Contains(pointer))
+            {
+                jSortDamage = !jSortDamage;
+                jiansuLibraryScroll = 0;
+                return true;
+            }
+            int filter = Array.FindIndex(JiansuLibraryFilters, button => button.Contains(pointer));
+            if (filter >= 0)
+            {
+                locatedBackpackSword = null;
+                jiansuLibraryFilter = filter;
+                jiansuLibraryScroll = 0;
+                return true;
+            }
+        }
+        bool onTrack = JLibraryTrack.Contains(pointer);
+        if (!onTrack && !JiansuLibraryList.Contains(pointer)) return false;
+        int wheel = PlayerInput.ScrollWheelDelta;
+        bool inspect = Main.mouseRight && Main.mouseRightRelease;
+        if (!pressed && !inspect && wheel == 0) return false;
+        var shelf = ReadJiansuLibrary(JiansuSlots(soul), player);
+        if (onTrack && pressed && shelf.Limit > 0)
+        {
+            Rectangle thumb = LibraryThumb(shelf);
+            jLibraryGrab = thumb.Contains(pointer) ? pointer.Y - thumb.Y : thumb.Height / 2;
+            ScrubLibrary(shelf, pointer.Y);
+            Main.mouseLeftRelease = false;
+            return true;
+        }
+        if (wheel != 0)
+        {
+            jiansuLibraryScroll = Math.Clamp(shelf.Scroll - wheel / 120 * 52, 0, shelf.Limit);
+            return true;
+        }
+
+        var row = shelf.Rows.FirstOrDefault(entry => VisibleJiansuRow(entry.Bounds) && entry.Bounds.Contains(pointer));
+        if (row == null) return true;
+        if (inspect)
+        {
+            Main.mouseRightRelease = false;
+            if (WeaponCatalogue.TryGet(row.Entry.Item.type, out _)) OpenWeaponCatalogue(row.Entry.Item.type);
+            else DomainNote(false, "图鉴暂未收录此物品。");
+            return true;
+        }
+        locatedBackpackSword = null;
+        if (Main.keyState.IsKeyDown(Keys.LeftShift) || Main.keyState.IsKeyDown(Keys.RightShift))
+        {
+            Main.mouseLeftRelease = false;
+            QuickMoveJiansuSword(soul, player, row.Entry);
+            return true;
+        }
+        if (row.Entry.Slot != null)
+            SelectSlot(row.Entry.Slot.Id);
+        else
+        {
+            // 从随身剑库起拖即切到寄宿，保留当前筛选和滚动位置。
+            jiansuHostDrag = new(soul, row.Entry.BackpackSlot, row.Entry.Item, row.Entry.Item.type, mouse, null, jiansuHosting);
+            jiansuHosting = true;
+        }
+        return true;
+    }
+
+    private static void DrawJiansuLibrary(JiansuLibrary shelf, JiansuSlot focus, JiansuSlot hovered, List<JiansuIcon> icons)
+    {
+        JVertical(jKai, "随身剑库", 27, 86, 21, 27, JInk);
+        JBox(23, 196, 8, 8, JCinnabar);
+        JText(jBody, $"暂停 {shelf.Paused}", 60, 90, 12,
+            JHover(JPausedFilter) || jiansuLibraryFilter == 3 ? JJade : shelf.Paused > 0 ? JPale : JDim);
+        if (jiansuLibraryFilter == 3) JLine(60, 101, 106, 101, JJade * .85f);
+        bool finding = JTyping || JQuery(SoulUIPages.Weapons).Length > 0;
+        string findLabel = JFindLabel(JHover(JLibraryFind) ? "查找 · Ctrl+F" : $"在阵 {shelf.Hosted} · 待寄宿 {shelf.Backpack}");
+        JText(jBody, JFit(jBody, findLabel, 12, 135), 266, 90, 12, finding || JHover(JLibraryFind) ? JJade : JDim, 1);
+        JRing(new(278, 88), 5, finding ? JJade : JMuted, 16);
+        JLine(282, 92, 287, 97, finding ? JJade : JMuted, 1.5f);
+        if (finding && shelf.Rows.Length == 0)
+            JText(jBody, "没有匹配项 · 右键清空查找", 60, 178, 12, JMuted);
+        int filter = jiansuLibraryFilter;
+        for (int i = 0; i < JiansuLibraryFilters.Length; i++)
+        {
+            float x = JiansuLibraryFilters[i].X + 5;
+            string label = JiansuLibraryFilterNames[i];
+            JText(jKai, label, x, 120, 13, JHover(JiansuLibraryFilters[i]) ? JJade : i == filter ? JInk : JDim);
+            if (i == filter) JLine(x, 131, x + JMeasure(jKai, label, 13), 131, JJade * .85f);
+        }
+        JText(jKai, jSortDamage ? "伤害↓" : "按族", JLibrarySort.Center.X, 120, 13,
+            JHover(JLibrarySort) ? JJade : jSortDamage ? JPale : JMuted, .5f);
+        JLine(60, 142, 286, 142, JGold * .16f);
+
+        foreach (var header in shelf.Headers)
+        {
+            if (header.Y < JiansuLibraryList.Top + 7 || header.Y > JBottom - 7) continue;
+            JDiamond(new(66, header.Y), 3.6f, JDim * .8f);
+            JText(jKai, header.Family.Length == 0 ? "其他" : header.Family, 76, header.Y, 12, JDim);
+            JText(jBody, header.Count.ToString(CultureInfo.InvariantCulture), 286, header.Y, 11.5f, JDim, 1);
+        }
+        foreach (var row in shelf.Rows)
+        {
+            if (!VisibleJiansuRow(row.Bounds)) continue;
+            var entry = row.Entry;
+            var box = row.Bounds;
+            int center = box.Center.Y;
+            bool drawnFromBag = jiansuHostDrag != null && entry.BackpackSlot == jiansuHostDrag.InventorySlot;
+            if (JHover(box) || entry.Slot != null && entry.Slot.Id == hovered?.Id)
+                JBox(box.X, box.Y, box.Width, box.Height, JJade * .10f);
+            bool located = entry.BackpackSlot == locatedBackpackSlot && ReferenceEquals(entry.Item, locatedBackpackSword);
+            if (located || drawnFromBag || entry.Slot != null && entry.Slot.Id == focus?.Id)
+            {
+                JBox(box.X, box.Y, box.Width, box.Height, JJade * .05f);
+                JLine(box.X, box.Y + 7, box.X, box.Bottom - 7, JJade * .9f);
+            }
+            icons.Add(new(entry.Item, new(82, center), 36, Color.White * (entry.Slot == null && !drawnFromBag ? 1 : .7f)));
+            JText(jBody, JFit(jBody, entry.Item.Name, 15, 109), 108, jSortDamage ? center - 8 : center, 15, JInk);
+            if (jSortDamage)
+                JText(jBody, $"伤害 {entry.Item.damage} · 暴击 {entry.Item.crit}%", 108, center + 11, 11.5f, JMuted);
+            if (entry.Slot != null)
+                JText(jBody, entry.Slot.Unlocked ? $"{entry.Slot.RoleName} {entry.Slot.Number}" : $"暂停 {entry.Slot.Number}",
+                    286, center, 12, entry.Slot.Unlocked ? entry.Slot.Tone : JPale, 1);
+            else
+            {
+                JLine(273, center, 283, center, JDim * .6f);
+                JLine(278, center - 5, 278, center + 5, JDim * .6f);
+            }
+        }
+        for (int i = 0; i < 12; i++)
+            JBox(0, JBottom - 72 + i * 6, JLeft, 6, JNight * (i / 15f));
+        if (shelf.Limit > 0)
+        {
+            var thumb = LibraryThumb(shelf);
+            bool active = jLibraryGrab >= 0 || JHover(JLibraryTrack);
+            JBox(294, JLibraryTrack.Top + 6, 1, JLibraryTrack.Height - 12, JGold * .25f);
+            JBox(active ? 292 : 293, thumb.Y, active ? 5 : 3, thumb.Height, active ? JJade : JGold * .8f);
+        }
+    }
+}

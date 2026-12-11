@@ -26,6 +26,14 @@
     - tools/ilspy/          第三方 ILSpy 二进制发行包（68 个），按"第三方-未深入"整体记录。
     - tools/xnbcli/         第三方 xnbcli 源码（60 个），同上。
     - tools/xnbcli-binary/  第三方 xnbcli 编译版 + 上游 git 元数据（36 个），同上。
+    - .claude/ .idea/       代理与 IDE 的本机配置（settings.local.json、workspace.xml 等），每台机器不同。
+    - .agent-teams/         本机代理团队状态（team.json 与 inbox/*.jsonl），运行时生成。
+    - artifacts-清单.csv    根目录临时清单导出（脚本生成，可随时重建）。
+    - *.miora               代理在工作区根生成的会话记忆文件。
+    - docs/魂域UI重做方案.md 11-27 旧界面方向的设计稿，已被用户否定，由 fd61dcee 作为回退点保存，
+                            不描述现行模块，进分母会让人沿着被否定的方向做。
+                            注意 ZenithReborn/SoulPalette.cs 虽然同样出自 fd61dcee，但它是现行界面
+                            统一调色板的真源（17 个 SoulUI* 与 SoulDomainUI 都从这里取色），照常进分母。
 
 四、判定规则
     1. 索引行 = `docs/FILE_INDEX.md` 里所有以 `|` 开头的表格行，取第一列、去掉反引号与首尾空白。
@@ -72,6 +80,9 @@ EXCLUDE_ROOT_DIRS = {
     ".git": "版本库元数据",
     ".workbuddy": "编辑器与代理工具配置",
     ".codebuddy": "编辑器与代理工具配置",
+    ".claude": "代理工具本机配置（settings.local.json 等），非项目资产",
+    ".idea": "JetBrains IDE 工程配置，每台机器不同（.gitignore:33）",
+    ".agent-teams": "本机代理团队状态（team.json 与各成员 inbox），运行时生成，非项目资产",
     "workbuddy-proxy": "本机代理配置、日志与凭据，不是项目资产",
     ".smoke-user-data": "冒烟测试生成的 Chromium 用户数据（运行时残留）",
     "VfxLibrary": "原版素材库，改由 vfx-library-manifest.txt 单独核对",
@@ -98,6 +109,20 @@ EXCLUDE_FILE_SUFFIXES = {
     # local.props 是每台机器各不相同的本机 tModLoader 路径配置，由 checks/dev_setup.ps1 生成且不入库，
     # 因此它不该进覆盖率分母，否则每个开发者本机都会凭空少一条覆盖。
     ".props": "本机 MSBuild 配置（dev_setup.ps1 生成，不入库）",
+    ".miora": "代理生成的会话记忆文件（.gitignore:38）",
+}
+
+# 仓库根的散落工具产物：按文件名排除（.gitignore 已忽略，克隆后不存在）
+EXCLUDE_ROOT_FILES = {
+    "artifacts-清单.csv": "根目录临时清单导出（脚本生成，可随时重建，.gitignore:35）",
+}
+
+# 历史回退点：内容被用户否定，不描述现行模块，因此不进分母。
+# fd61dcee 原样保存了 11-27 那次界面方向，交接文档第 3 节末明确「已被用户否定，不要沿着它继续做」。
+# 注意 ZenithReborn/SoulPalette.cs 虽然同样出自 fd61dcee，但它是现行界面统一调色板的真源
+# （被 17 个 SoulUI* 与 SoulDomainUI 取色），属于现行模块，必须照常进分母，不要一并排除。
+EXCLUDE_HISTORY_PATHS = {
+    "docs/魂域UI重做方案.md": "11-27 旧界面方向的设计稿，已被用户否定；由 fd61dcee 作为回退点保存",
 }
 
 # 相对仓库根的路径前缀：第三方工具，按整体记录，不逐个进分母
@@ -144,6 +169,10 @@ def is_excluded_path(rel: str) -> str:
     head = parts[0]
     if head in EXCLUDE_ROOT_DIRS:
         return "%s/ —— %s" % (head, EXCLUDE_ROOT_DIRS[head])
+    if rel in EXCLUDE_HISTORY_PATHS:
+        return "%s —— %s" % (rel, EXCLUDE_HISTORY_PATHS[rel])
+    if len(parts) == 1 and head in EXCLUDE_ROOT_FILES:
+        return "%s —— %s" % (head, EXCLUDE_ROOT_FILES[head])
     for name in parts[:-1]:
         if name in EXCLUDE_ANY_DIRS:
             return "%s/ —— %s" % (name, EXCLUDE_ANY_DIRS[name])
@@ -292,6 +321,10 @@ def main(argv: list[str] | None = None) -> int:
         print("      排除  %-20s %s" % ("*" + suffix, why))
     for prefix, why in EXCLUDE_PREFIXES.items():
         print("      排除  %-20s %s" % (prefix + "/", why))
+    for name, why in EXCLUDE_ROOT_FILES.items():
+        print("      排除  %-20s %s" % (name, why))
+    for rel, why in EXCLUDE_HISTORY_PATHS.items():
+        print("      排除  %-20s %s" % (rel, why))
     print("    分母之外单独核对：%s/（见第五部分）" % VFX_DIR_REL)
     print()
 

@@ -8,11 +8,7 @@ public partial class SoulUI
     private static int DrawPrecisionTrial(SoulItem soul, Rectangle body, int y)
     {
         int x = body.X + 14, width = body.Width - 28;
-        if (InfoAction(new(x, y + 2, width, 32), "返回成长记忆", Accent, glyph: SoulGlyph.Return))
-        {
-            SelectPage(SoulUIPages.Memories);
-            return body.Bottom;
-        }
+        if (DrawTrialNavigation(x, y, width)) return body.Bottom;
         y += 45;
         y = InfoBlock("魂域试炼 · 精确御剑", $"在开阔处摆出三座剑靶。每步用新发出的主攻剑击中有金框和箭头的剑靶，通过{SoulPrecisionTrial.Steps}步即可通关。前三步各限时5秒，后三步各限时4秒。全程最多误击{SoulPrecisionTrial.MissLimit}次。",
             x, y, width, Champagne, SoulGlyph.Blade);

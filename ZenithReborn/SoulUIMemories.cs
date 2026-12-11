@@ -7,6 +7,18 @@ namespace ZenithReborn;
 public partial class SoulUI
 {
     private static int growthFocus=-1,memoryTab,growthScroll,growthContentHeight;
+    private static readonly int[] memoryOffsets = new int[3], memoryHeights = new int[3];
+    private static void SelectMemoryGroup(int group)
+    {
+        if (group == memoryTab) return;
+        memoryOffsets[memoryTab] = growthScroll;
+        memoryHeights[memoryTab] = growthContentHeight;
+        memoryTab = group;
+        growthScroll = memoryOffsets[group];
+        growthContentHeight = memoryHeights[group];
+        pendingSealFocus = -1;
+        infoDrag = null;
+    }
     private static int pendingSealFocus=-1,sealFocusOffset=-1;
     private static int DrawProgress(SoulItem soul,Rectangle b,int unused)
     {
@@ -19,7 +31,7 @@ public partial class SoulUI
         {
             var r=new Rectangle(x+i*step,y,step-10,34);
             if(InfoAction(r,groups[i],memoryTab==i?Champagne:InfoQuiet,true,i==0?SoulGlyph.Blade:i==1?SoulGlyph.Core:SoulGlyph.Lock))
-            {memoryTab=i;growthScroll=0;growthContentHeight=0;pendingSealFocus=-1;}
+            SelectMemoryGroup(i);
             if(memoryTab==i)
             {
                 if(SoulUIPixel.Active&&SoulUIPixel.Sprite("Tab")!=null)
@@ -34,7 +46,7 @@ public partial class SoulUI
         int top=viewport.Y-growthScroll,bottom=top;
         InfoClip(viewport,()=>bottom=memoryTab==0?DrawSwordMemories(soul,x,top,w):memoryTab==1?DrawCoreMemories(soul,x,top,w):DrawSealUnlockList(soul,x,top,w));
         // 旅程按钮可能在旧路线绘制中切组；旧路线的高度不能裁掉新封印的定位请求。
-        if(memoryTab!=drawnTab){growthContentHeight=0;growthScroll=0;return b.Bottom;}
+        if(memoryTab!=drawnTab)return b.Bottom;
         growthContentHeight=bottom-top;
         int maximum=Math.Max(0,growthContentHeight-viewport.Height);
         if(memoryTab==2&&pendingSealFocus>=0&&sealFocusOffset>=0)

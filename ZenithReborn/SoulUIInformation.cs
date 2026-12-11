@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.GameInput;
@@ -14,8 +15,8 @@ public partial class SoulUI
     private static double detailStarted;
     private static int environmentFocus=1;
     private static void ResetInformation()
-    {infoMotion.Clear();ResetWeaponCatalogue();ResetBuildNotes();ResetBuildGuide();ResetCombatReview();traitSelection="";traitListScroll=traitDetailScroll=environmentGridScroll=environmentDetailScroll=0;environmentFocus=1;detailStarted=0;bossAnimationStarted=UiTime;activeTraitsOnly=true;environmentHelp=false;memoryTab=growthScroll=growthContentHeight=0;pendingSealFocus=sealFocusOffset=-1;}
-    private static float DetailReveal=>.2f+.8f*SoulInfoLayout.Ease((float)(UiTime-detailStarted)/.2f);
+    {infoDrag=null;revealEnvironment=false;Array.Clear(memoryOffsets);Array.Clear(memoryHeights);infoMotion.Clear();ResetWeaponCatalogue();ResetBuildNotes();ResetBuildGuide();ResetCombatReview();traitSelection="";traitListScroll=traitDetailScroll=environmentGridScroll=environmentDetailScroll=0;environmentFocus=1;detailStarted=0;bossAnimationStarted=UiTime;activeTraitsOnly=true;environmentHelp=false;memoryTab=growthScroll=growthContentHeight=0;pendingSealFocus=sealFocusOffset=-1;}
+    private static float DetailReveal=>JNavigation ? 1f : .2f+.8f*SoulInfoLayout.Ease((float)(UiTime-detailStarted)/.2f);
     private static float InfoHover(string key,bool target)
     {
         double now=UiTime;var previous=infoMotion.GetValueOrDefault(key,(0f,now));
@@ -36,7 +37,11 @@ public partial class SoulUI
         Glyph(icon,new(b.X+23,b.Y+24),24,color);
         Text(title,new(b.X+46,b.Y+7),InfoWhite,1.2f);
         float labelWidth=FontAssets.MouseText.Value.MeasureString(title).X*1.2f;
-        if(b.Width>labelWidth+360)Text(caption,new(b.X+labelWidth+68,b.Y+17),InfoQuiet,.66f);
+        int space = b.Width - (int)labelWidth - 84;
+        if (JCanSearch) space -= 320 + (page == SoulUIPages.Traits && b.Width >= 850 ? 328 : 0);
+        if (b.Width > labelWidth + 360 && space > 96)
+            Text(JCanSearch ? Fit(caption,space,.66f) : caption,new(b.X+labelWidth+68,b.Y+17),InfoQuiet,.66f);
+        DrawInfoFind(b,color);
         Line(new(b.X+12,b.Y+49),new(b.Right-12,b.Y+49),color*.18f);
         return b.Y+62;
     }
@@ -60,20 +65,58 @@ public partial class SoulUI
             Main.spriteBatch.Begin(SpriteSortMode.Deferred,BlendState.AlphaBlend,SoulUIPixel.Sampler,DepthStencilState.None,clipState,null,Main.UIScaleMatrix);
         }
     }
+    private sealed record InfoScrollDrag(Rectangle Bounds, int Grab);
+    private static InfoScrollDrag infoDrag;
+    private static Rectangle InfoThumb(Rectangle bounds, int offset, int height)
+    {
+        int track = Math.Max(1, bounds.Height - 12);
+        int size = Math.Min(track, Math.Max(18, track * bounds.Height / Math.Max(1, height)));
+        int y = bounds.Top + 6 + (track - size) * offset / Math.Max(1, height - bounds.Height);
+        return new(bounds.Right - 11, y, 11, size);
+    }
+
     private static int InfoScroll(Rectangle bounds,int offset,int height)
     {
-        if(InfoHovered(bounds)&&PlayerInput.ScrollWheelDelta!=0)offset-=PlayerInput.ScrollWheelDelta/120*54;
-        return Math.Clamp(offset,0,Math.Max(0,height-bounds.Height));
+        int maximum = Math.Max(0, height - bounds.Height);
+        if (!Main.mouseLeft || Main.mouseLeftRelease) infoDrag = null;
+        if (maximum == 0) return 0;
+        var thumb = InfoThumb(bounds, offset, height);
+        int travel = bounds.Height - 12 - thumb.Height;
+        if (InfoHovered(bounds) && infoDrag == null)
+        {
+            if (travel > 0 && Main.mouseX >= thumb.Left && Main.mouseLeft && Main.mouseLeftRelease)
+            {
+                int grab = thumb.Contains(Main.mouseX, Main.mouseY) ? Main.mouseY - thumb.Y : thumb.Height / 2;
+                infoDrag = new(bounds, grab);
+                Main.mouseLeftRelease = false;
+            }
+            else
+            {
+                offset -= PlayerInput.ScrollWheelDelta / 120 * 54;
+                if (!Main.drawingPlayerChat && !Main.blockInput)
+                {
+                    bool Pressed(Keys key) => Main.keyState.IsKeyDown(key) && !Main.oldKeyState.IsKeyDown(key);
+                    if (Pressed(Keys.Home)) offset = 0;
+                    if (Pressed(Keys.End)) offset = maximum;
+                    if (Pressed(Keys.PageUp)) offset -= Math.Max(1, bounds.Height - 48);
+                    if (Pressed(Keys.PageDown)) offset += Math.Max(1, bounds.Height - 48);
+                }
+            }
+        }
+        if (infoDrag?.Bounds == bounds && travel > 0)
+            offset = (int)MathF.Round(Math.Clamp((Main.mouseY - bounds.Top - 6 - infoDrag.Grab) / (float)travel, 0, 1) * maximum);
+        return Math.Clamp(offset, 0, maximum);
     }
+
     private static void InfoScrollMark(Rectangle bounds,int offset,int height,Color tint)
     {
-        if(height<=bounds.Height)return;
-        int track=Math.Max(1,bounds.Height-12),size=Math.Min(track,Math.Max(18,track*bounds.Height/height));
-        int y=bounds.Y+6+(track-size)*offset/Math.Max(1,height-bounds.Height);
-        if(SoulUIPixel.Active&&SoulUIPixel.Sprite("Progress")!=null)
-            CmpScrollThumb(new(bounds.Right-3,y,2,size),tint*.5f);
-        else
-            Box(new(bounds.Right-3,y,2,size),tint*.5f);
+        if (height <= bounds.Height) return;
+        var thumb = InfoThumb(bounds, offset, height);
+        bool hot = infoDrag?.Bounds == bounds || InfoHovered(bounds) && Main.mouseX >= thumb.Left;
+        var bar = new Rectangle(bounds.Right - (hot ? 7 : 5), thumb.Y, hot ? 6 : 4, thumb.Height);
+        if (hot) Box(new(bounds.Right - 6, bounds.Top + 6, 3, Math.Max(1, bounds.Height - 12)), tint * .16f);
+        if (SoulUIPixel.Active && SoulUIPixel.Sprite("Progress") != null) CmpScrollThumb(bar, tint * (hot ? 1f : .62f));
+        else Box(bar, tint * (hot ? 1f : .62f));
     }
     private static void InfoSurface(Rectangle r,Color accent,float hover=0)
     {

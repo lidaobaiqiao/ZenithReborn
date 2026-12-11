@@ -15,7 +15,7 @@ using ZenithReborn;
 namespace ZenithSaveRoundTrip;
 
 // 通过游戏的角色和世界读写入口验证跨版本落盘。只允许独立测试档和本地文件。
-public sealed class SaveRoundTripProbe : ModSystem
+public sealed partial class SaveRoundTripProbe : ModSystem
 {
     private string Phase=>Environment.GetEnvironmentVariable("ZENITH_SAVE_ROUNDTRIP_PHASE")??"";
     private string Output=>Environment.GetEnvironmentVariable("ZENITH_SAVE_ROUNDTRIP_OUTPUT")??"";
@@ -54,6 +54,7 @@ public sealed class SaveRoundTripProbe : ModSystem
             if(Phase=="seed")Seed(player);
 
             var paused=Phase=="upgrade"?CheckPausedSlots((SoulItem)player.inventory[1].ModItem):[];
+            var jiansu=ReadJiansuProgress(player);
             if(Phase=="upgrade")SeedCandidateProgress(player,production);
             var common=Snapshot(player);
             var progress=ReadCandidateProgress(player,production);
@@ -65,7 +66,7 @@ public sealed class SaveRoundTripProbe : ModSystem
                 writePlayer.Invoke(null,[file]);
                 WorldFile.SaveWorld();
             }
-            Write(new{passed=true,phase=Phase,version=production.Version.ToString(),save,common,progress,paused,
+            Write(new{passed=true,phase=Phase,version=production.Version.ToString(),save,common,progress,paused,jiansu,
                 packageSha256=Hash(Path.Combine(Main.SavePath,"Mods/ZenithReborn.tmod")),
                 playerFile=Path.GetFileName(file.Path),worldFile=Path.GetFileName(Main.ActiveWorldFileData.Path)});
         }

@@ -57,6 +57,19 @@ public partial class SoulItem : ModItem
     // 圣林归冠组合（8 木＋泰拉刃寄宿，判定见 WoodCrown）激活时的 2 个真实主攻剑位；
     // 组合失效时槽位暂停、物品与词缀保留，与 ForestHosts 行为一致。
     public int CrownCapacity => Attached && WoodCrown.Active(this) ? 2 : 0;
+    internal AvailableSlots SlotAvailability => new(this);
+
+    internal struct AvailableSlots(SoulItem soul)
+    {
+        private int? support, crown;
+        internal bool IsOpen(int slot) => slot == LegendarySlotId ? soul.LegendaryOn :
+            IsCrownSlot(slot) ? slot - CrownSlotBase < (crown ??= soul.CrownCapacity) :
+            slot < 10 ? slot < Math.Max(1, soul.Capacity) :
+            slot < 15 ? slot - 10 < (support ??= soul.SupportCapacity) :
+            slot < 17 ? slot - 15 < soul.BonusCapacity :
+            slot >= 25 && SupportOrdinal(slot) < (support ??= soul.SupportCapacity);
+    }
+
     public IEnumerable<Item> Stored => Hosts.Concat(SupportHosts).Concat(ForestHosts).Concat(CrownHosts).Concat(AdditionalSupports)
         .Concat(LegendaryHost.IsAir ? [] : [LegendaryHost]);
     // 去重口径：仅当双方都是有效物品类型时才视为同种。旧存档中被删除模组物品留下的
@@ -172,6 +185,7 @@ public partial class SoulItem : ModItem
     }
     public override void SetDefaults()
     {
+        ApplyJiansuPreset(SoulJiansuPreset.Ring);
         SoulId = Guid.NewGuid().ToString("N");
         Hosts = Enumerable.Range(0, 12).Select(_ => new Item()).ToArray();
         SupportHosts = EmptySlots(11); ForestHosts = EmptySlots(2); CrownHosts = EmptySlots(2); AwakeningMemory = false;
@@ -222,6 +236,8 @@ public partial class SoulItem : ModItem
     private static bool reforgeAttached, reforgeMemory;
     public override void PreReforge()
     {
+        reforgeJiansuPositions = JiansuPositions;
+        reforgeJiansuPreset = JiansuPreset;
         RegisterOreCollection();
         RegisterEnvironments();
         reforgeEnvironments=EnvironmentCollection;reforgeEnvironmentBlessings=EnvironmentBlessings;reforgeDomain=DomainEnvironment;
@@ -263,6 +279,8 @@ public partial class SoulItem : ModItem
             CrownHosts = reforgeCrown.Select(i => i.Clone()).ToArray();
             AdditionalSupports=reforgeAdditional.Select(i=>i.Clone()).ToList();
             LegendaryHost=reforgeLegendary.Clone();
+            JiansuPositions = reforgeJiansuPositions;
+            JiansuPreset = reforgeJiansuPreset;
             AwakeningMemory = reforgeAwakened;
             OreCollectionMask = reforgeOreCollection & OreFamily.AllMaterials;
             YujianCharge=reforgeYujian;
@@ -274,6 +292,7 @@ public partial class SoulItem : ModItem
         reforgeHosts = null;
         reforgeSupports = reforgeForest = reforgeCrown = null;
         reforgeAdditional=null; reforgeLegendary=null;
+        reforgeJiansuPositions = reforgeJiansuPositions.Clear();
         reforgeSoulId = null;
         RefreshStats();
     }
@@ -302,6 +321,7 @@ public partial class SoulItem : ModItem
         tag["additionalSupports"]=AdditionalSupports.Select(ItemIO.Save).ToList();
         tag["legendaryHost"]=ItemIO.Save(LegendaryHost);
         tag["awakenedMemory"] = AwakeningMemory;
+        SaveJiansuPositions(tag);
     }
     public override void LoadData(TagCompound tag)
     {
@@ -318,6 +338,7 @@ public partial class SoulItem : ModItem
         CrownHosts = LoadSlots(tag, "crownHosts", 2);
         AdditionalSupports=tag.GetList<TagCompound>("additionalSupports").Select(ItemIO.Load).ToList();
         LegendaryHost = tag.ContainsKey("legendaryHost") ? ItemIO.Load(tag.GetCompound("legendaryHost")) : new Item();
+        LoadJiansuPositions(tag);
         AwakeningMemory = tag.GetBool("awakenedMemory") || CanAwaken;
         OreCollectionMask=tag.GetInt("oreCollection") & OreFamily.AllMaterials;
         LoadCurses(tag);
@@ -347,6 +368,7 @@ public partial class SoulItem : ModItem
         writer.Write((ushort)Math.Clamp(YujianCharge,0,BlessingTuning.ChargeFrames));
         RegisterEnvironments();NormalizeEnvironments();writer.Write(EnvironmentCollection);writer.Write(EnvironmentBlessings);writer.Write((byte)DomainEnvironment);
         SendLegacyMartial(writer);
+        SendJiansuPositions(writer);
     }
     public override void NetReceive(BinaryReader reader)
     {
@@ -365,6 +387,7 @@ public partial class SoulItem : ModItem
         YujianCharge=Math.Clamp((int)reader.ReadUInt16(),0,BlessingTuning.ChargeFrames);
         EnvironmentCollection=reader.ReadInt32();EnvironmentBlessings=reader.ReadInt32();DomainEnvironment=(SwordEnvironment)reader.ReadByte();NormalizeEnvironments();
         ReceiveLegacyMartial(reader);
+        ReceiveJiansuPositions(reader);
     }
     public override bool AltFunctionUse(Player player) => true;
     public override bool CanUseItem(Player player)

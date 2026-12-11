@@ -12,7 +12,7 @@ internal static class SwingCheck
 {
     internal static bool Recording, NormalizeTraits;
     internal static int Tick;
-    internal static List<(int tick,int remaining,int duration,int host)> Trace=[];
+    internal static List<(int tick,int remaining,int duration,int host,int damage)> Trace=[];
     private static (Player,SoulItem) Setup(int count)
     {
         foreach(var p in Main.projectile)p.active=false;
@@ -30,7 +30,7 @@ internal static class SwingCheck
         return(player,soul);
     }
 
-    private static List<(int tick,int remaining,int duration,int host)> Trial(bool soulMode,float speed,int prefix,int count=10)
+    private static List<(int tick,int remaining,int duration,int host,int damage)> Trial(bool soulMode,float speed,int prefix,int count=10)
     {
         var (player,soul)=Setup(count);
         if(!soulMode)player.inventory[0]=new Item(ItemID.Zenith);
@@ -54,6 +54,26 @@ internal static class SwingCheck
         soul.Kills = kills; soul.RefreshStats();
         var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
         typeof(SoulPlayer).GetField("Flow", flags).SetValue(player.GetModPlayer<SoulPlayer>(), flow);
+        return (RecordRealClock(player), Trace.Count);
+    }
+
+    internal static object TrackTrial(bool near, out int animation, out int[] ticks, out (int Host, int Damage)[] attacks)
+    {
+        var (player, soul) = Setup(2);
+        soul.Hosts[0] = new Item(ItemID.CopperShortsword);
+        soul.Hosts[1] = new Item(ItemID.SilverShortsword);
+        JiansuTrackCheck.Place(soul, 0, new(500, 300));
+        JiansuTrackCheck.Place(soul, 1, new(near ? 680 : 1050, 300));
+        soul.RefreshStats();
+        float speed = soul.UseSpeedMultiplier(player);
+        animation = RecordRealClock(player);
+        ticks = Trace.Select(shot => shot.tick).ToArray();
+        attacks = Trace.Select(shot => (shot.host, shot.damage)).ToArray();
+        return new { animation, speed, ticks, attacks = Trace.Select(shot => new { shot.host, shot.damage }).ToArray() };
+    }
+
+    private static int RecordRealClock(Player player)
+    {
         player.GetAttackSpeed(DamageClass.Melee) = 1f;
         player.controlUseItem = player.releaseUseItem = true;
         Main.GameViewMatrix ??= new Terraria.Graphics.SpriteViewMatrix(null);
@@ -70,7 +90,7 @@ internal static class SwingCheck
             }
         }
         finally { Recording = false; }
-        return (max, Trace.Count);
+        return max;
     }
 
     internal static void Run(Action<bool,string> check)
@@ -146,7 +166,7 @@ public class NativeCadenceProbe : GlobalProjectile
     public override void OnSpawn(Projectile projectile,IEntitySource source)
     {
         if(!SwingCheck.Recording || projectile.owner!=0 || projectile.type!=ProjectileID.FinalFractal && projectile.ModProjectile is not SoulBlade)return;
-        var p=Main.player[0];SwingCheck.Trace.Add((SwingCheck.Tick,p.itemAnimation,p.itemAnimationMax,(int)projectile.ai[0]));
+        var p=Main.player[0];SwingCheck.Trace.Add((SwingCheck.Tick,p.itemAnimation,p.itemAnimationMax,(int)projectile.ai[0],projectile.damage));
     }
 }
 

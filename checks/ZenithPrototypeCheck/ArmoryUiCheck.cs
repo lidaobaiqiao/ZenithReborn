@@ -25,7 +25,9 @@ internal static class ArmoryUiCheck
             foreach(var size in new[]{(400,300),(640,720),(960,720),(1280,720),(1440,900),(2560,1440)})
             foreach(int supports in new[]{5,11,20})
             {
-                Main.screenWidth=size.Item1;Main.screenHeight=size.Item2;var layout=SoulUI.ArmoryLayout;
+                Main.screenWidth=size.Item1;Main.screenHeight=size.Item2;
+                // 下面核对的是展开后的详情、确认和取回区域。收起状态由 DomainCheck 覆盖。
+                var layout=SoulUI.ArmoryLayoutFor(true);
                 var canvas=new Rectangle(layout.Stage.X,layout.Stage.Y,layout.Stage.Width,layout.SceneHeight(supports));
                 int[] ids=Enumerable.Range(0,10).Concat(Enumerable.Range(0,supports).Select(SoulItem.SupportSlotId)).Concat(new[]{15,16,34}).ToArray();
                 var slots=ids.Select(id=>layout.Slot(id,supports,0)).ToArray();

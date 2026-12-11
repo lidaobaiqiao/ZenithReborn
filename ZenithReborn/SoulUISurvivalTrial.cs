@@ -8,11 +8,7 @@ public partial class SoulUI
     private static int DrawSurvivalTrial(SoulItem soul, Rectangle body, int y)
     {
         int x = body.X + 14, width = body.Width - 28;
-        if (InfoAction(new(x,y+2,width,32), "返回成长记忆", Accent, glyph: SoulGlyph.Return))
-        {
-            SelectPage(SoulUIPages.Memories);
-            return body.Bottom;
-        }
+        if (DrawTrialNavigation(x, y, width)) return body.Bottom;
         y += 45;
         y = InfoBlock("魂域试炼 · 生存", $"在附近有敌人的地点开始。每段{SoulSurvivalTrial.RoundFrames/60}秒，主攻须命中{SoulSurvivalTrial.TargetsRequired}个不同敌人，连续通过{SoulSurvivalTrial.Rounds}段。整场最多受伤{SoulSurvivalTrial.HurtLimit}次，且要留在起点{SoulSurvivalTrial.Radius/16}格内并继续持用这枚剑魂。",
             x,y,width,Champagne,SoulGlyph.Blade);

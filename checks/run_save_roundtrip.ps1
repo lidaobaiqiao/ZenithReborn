@@ -1,6 +1,15 @@
-param([string]$RunLabel=(Get-Date -Format 'yyyyMMdd-HHmmss'),[int]$TimeoutSec=75)
+param(
+    [string]$RunLabel=(Get-Date -Format 'yyyyMMdd-HHmmss'),
+    [int]$TimeoutSec=75,
+    [string]$BaselinePackage,
+    [string]$CandidatePackage,
+    [switch]$Jiansu
+)
 $ErrorActionPreference='Stop'
 if($RunLabel -notmatch '^[a-z0-9-]+$'){throw '隔离档标签仅可使用小写字母、数字和连字符'}
+if([bool]$BaselinePackage -ne [bool]$CandidatePackage -or ($Jiansu -and -not $BaselinePackage)){
+    throw '请同时提供旧档基线包和待测包；剑宿专项需要明确选定两个本地包。'
+}
 $taskRoot=Split-Path $PSScriptRoot -Parent
 $output=Join-Path $taskRoot "artifacts/save-roundtrip-$RunLabel"
 if(Test-Path -LiteralPath $output){throw '需要新的隔离输出目录，防止沿用旧阶段文件'}
@@ -13,15 +22,27 @@ $workshop=Join-Path $output 'isolated-workshop'
 New-Item -ItemType Directory -Force -Path "$profile/Mods","$profile/Players","$profile/Worlds","$buildProfile/Mods",$probeSource,
     "$original/Players","$original/Worlds","$upgraded/Players","$upgraded/Worlds","$workshop/content/1281930"|Out-Null
 
-$installed=Get-Content -LiteralPath (Join-Path $taskRoot 'artifacts/install-result.json') -Raw|ConvertFrom-Json
-$candidateVersion=((Get-Content -LiteralPath (Join-Path $taskRoot 'ZenithReborn/build.txt')|Where-Object {$_ -match '^version\s*='}) -split '=',2)[1].Trim()
-$candidate=Get-Content -LiteralPath (Join-Path $taskRoot "artifacts/package-result-$candidateVersion.json") -Raw|ConvertFrom-Json
-$archived=Join-Path $taskRoot "artifacts/ZenithReborn-$($installed.version).tmod"
 function Digest([string]$Path){(Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()}
-if((Digest $installed.target) -ne $installed.sha256 -or (Digest $archived) -ne $installed.sha256 -or
-   (Digest $candidate.target) -ne $candidate.sha256){throw '正式包、正式归档或候选包的摘要与回执不符'}
+function Read-Package([string]$Path){
+    $target=(Resolve-Path -LiteralPath $Path).Path
+    $version=python -c 'import sys; sys.path.insert(0,sys.argv[1]); from tmod_archive import read_archive; print(read_archive(sys.argv[2])[2])' $PSScriptRoot $target
+    if($LASTEXITCODE -ne 0 -or -not $version){throw "无法读取包版本：$target"}
+    return @{target=$target; version=$version; sha256=(Digest $target)}
+}
+if($BaselinePackage){
+    $installed=Read-Package $BaselinePackage
+    $candidate=Read-Package $CandidatePackage
+    $archived=$installed.target
+}else{
+    $installed=Get-Content -LiteralPath (Join-Path $taskRoot 'artifacts/install-result.json') -Raw|ConvertFrom-Json
+    $candidateVersion=((Get-Content -LiteralPath (Join-Path $taskRoot 'ZenithReborn/build.txt')|Where-Object {$_ -match '^version\s*='}) -split '=',2)[1].Trim()
+    $candidate=Get-Content -LiteralPath (Join-Path $taskRoot "artifacts/package-result-$candidateVersion.json") -Raw|ConvertFrom-Json
+    $archived=Join-Path $taskRoot "artifacts/ZenithReborn-$($installed.version).tmod"
+    if((Digest $installed.target) -ne $installed.sha256 -or (Digest $archived) -ne $installed.sha256 -or
+       (Digest $candidate.target) -ne $candidate.sha256){throw '正式包、正式归档或候选包的摘要与回执不符'}
+}
 Copy-Item -LiteralPath $archived -Destination "$buildProfile/Mods/ZenithReborn.tmod"
-Copy-Item -LiteralPath "$PSScriptRoot/ZenithSaveRoundTrip/build.txt","$PSScriptRoot/ZenithSaveRoundTrip/SaveRoundTripProbe.cs" -Destination $probeSource
+Copy-Item -LiteralPath "$PSScriptRoot/ZenithSaveRoundTrip/build.txt","$PSScriptRoot/ZenithSaveRoundTrip/SaveRoundTripProbe.cs","$PSScriptRoot/ZenithSaveRoundTrip/JiansuSaveProbe.cs" -Destination $probeSource
 Copy-Item -LiteralPath "$taskRoot/stage-one-playtest/tModLoader/Players/测试.plr","$taskRoot/stage-one-playtest/tModLoader/Players/测试.tplr" -Destination "$profile/Players/"
 Copy-Item -LiteralPath "$taskRoot/stage-one-playtest/tModLoader/Worlds/测试.wld","$taskRoot/stage-one-playtest/tModLoader/Worlds/测试.twld" -Destination "$profile/Worlds/"
 
@@ -48,6 +69,7 @@ function Run-SaveStep([string]$Phase,[string]$Package,[string]$Version,[string]$
     Copy-Item -LiteralPath $Package -Destination "$profile/Mods/ZenithReborn.tmod"
     $env:ZENITH_SAVE_ROUNDTRIP_PHASE=$Phase
     $env:ZENITH_SAVE_ROUNDTRIP_OUTPUT=$output
+    $env:ZENITH_SAVE_ROUNDTRIP_JIANSU=if($Jiansu){'1'}else{'0'}
     $listener=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
     $listener.Start()
     try{$port=$listener.LocalEndpoint.Port}finally{$listener.Stop()}
@@ -103,6 +125,23 @@ $common=Comparable $baseline.common
 foreach($phase in @($upgrade,$reload,$rollback,$returned,$recovered,$restored)){
     if((Comparable $phase.common) -cne $common){throw "公共存档状态发生变化：$($phase.phase)，详情见 $output"}
 }
+if($Jiansu){
+    $oldTags=Comparable $baseline.jiansu.originalSoulTags
+    foreach($phase in @($upgrade,$reload,$rollback,$returned,$recovered,$restored)){
+        if((Comparable $phase.jiansu.originalSoulTags) -cne $oldTags){
+            throw "剑宿阶段改动了既有剑魂存档字段：$($phase.phase)"
+        }
+    }
+    $points=Comparable $upgrade.jiansu.positions
+    if($baseline.jiansu.supported -or -not $upgrade.jiansu.supported -or
+        $upgrade.jiansu.before[0].Count -ne 0 -or $upgrade.jiansu.before[1].Count -ne 0 -or
+        $upgrade.jiansu.positions[0].Count -ne 26 -or $upgrade.jiansu.positions[1].Count -ne 2 -or
+        (Comparable $reload.jiansu.positions) -cne $points -or
+        (Comparable $recovered.jiansu.positions) -cne $points -or
+        $returned.jiansu.positions[0].Count -ne 0 -or $returned.jiansu.positions[1].Count -ne 0){
+        throw '剑宿坐标旧档回落、隔离写入读回、回退或备份恢复未通过'
+    }
+}
 $newProgress=Comparable $upgrade.progress
 if($reload.progress.plans.Count -ne 2 -or $reload.progress.statistics.survivalClears -ne 2 -or
    $reload.progress.statistics.gauntletClears -ne 3 -or $reload.progress.statistics.precisionClears -ne 4 -or
@@ -117,6 +156,8 @@ if(!$backupMatches -or !$candidateBackupMatches -or (Comparable $recovered.progr
   commonEqual=$true;pausedSlots=$upgrade.paused;newProgressPreservedByOlderResave=$roundTripProgress;
   pristineBackupRestored=$backupMatches;candidateBackupRestored=$candidateBackupMatches;
   baselineFiles=$preUpgrade;upgradedFiles=$afterUpgrade;
+  jiansu=if($Jiansu){@{oldMissingCoordinates=$true; originalSoulTagsEqual=$true; writtenPerSoul=@(26,2); reloadMatches=$true;
+    candidateBackupCoordinatesRestored=$true; olderResaveDropsCoordinates=$true; baselineKind='explicit-isolated-package'}}else{$null};
   stages=@('seed','baseline','upgrade','candidate-reload','downgrade-save','candidate-after-downgrade','candidate-backup-restored','backup-restored')}
     | ConvertTo-Json -Depth 7 | Set-Content -LiteralPath "$output/save-roundtrip.json" -Encoding utf8
 Write-Output "PASS：八阶段实际读写及备份恢复，报告 $output/save-roundtrip.json"

@@ -85,8 +85,20 @@ public partial class SoulUI
         {
             var line=result.Lines.FirstOrDefault(entry=>entry.Slot==slot.Slot);
             string figures=slot.Support?"支援 · 伤害归实际主槽":$"主攻 {line.Primary:N0} · 附属 {line.Derived:N0} · {line.Hits}次";
+            bool link = JNavigation && WeaponCatalogue.TryGet(slot.Weapon, out _);
+            int button = link ? Math.Min(124, width / 3) : 0;
+            int start = y;
             y=InfoLines($"{SlotName(slot.Slot)} · {Lang.GetItemNameValue(slot.Weapon)}（面板{slot.Damage}） · {figures}",
-                x,y,width,InfoWhite,.65f)+5;
+                x,y,width-button-8,InfoWhite,.65f)+5;
+            if (link)
+            {
+                if (InfoAction(new(x+width-button-6,start,button,30), "查看图鉴", Accent, glyph:SoulGlyph.Book))
+                {
+                    OpenWeaponCatalogue(slot.Weapon);
+                    return;
+                }
+                y = Math.Max(y, start + 38);
+            }
         }
         combatReviewHeight=y-top;
         combatReviewScroll=Math.Clamp(combatReviewScroll,0,Math.Max(0,combatReviewHeight-viewport.Height));

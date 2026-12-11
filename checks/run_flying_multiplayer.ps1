@@ -1,4 +1,4 @@
-param([int]$TimeoutSec=240,[string]$RunRoot='', [switch]$PrepareOnly,[switch]$ExternalServer,[switch]$FullModSet,[switch]$Mixed,[switch]$PrehardOre,[switch]$WoodSpecial,[switch]$BirthCurse,[switch]$EarlySword,[switch]$CavernSword,[switch]$FlyingContracts,[switch]$FlyingLifecycle,[switch]$LivingLifecycle,[switch]$MainlineSword,[switch]$AntlionOnly,[switch]$MuramasaOnly,[switch]$LightsBaneOnly,[switch]$PhaseSword,[switch]$FalconBreaker,[switch]$FalconBreakerEntity,[switch]$SequenceBlade,[switch]$SequenceBladeEntity,[switch]$ColdSword,[switch]$ColdSwordEntity,[switch]$SurvivalTrial,[switch]$GauntletTrial,[switch]$PrecisionTrial,[switch]$EnvironmentDiscovery,[switch]$EnvironmentDiscoveryCombat,[switch]$EnvironmentDiscoverySegment,[ValidateSet('','mixed','direct','segment-reverse')][string]$EnvironmentDiscoveryProbe='')
+param([int]$TimeoutSec=240,[string]$RunRoot='', [switch]$PrepareOnly,[switch]$ExternalServer,[switch]$FullModSet,[switch]$Mixed,[switch]$PrehardOre,[switch]$WoodSpecial,[switch]$BirthCurse,[switch]$EarlySword,[switch]$CavernSword,[switch]$FlyingContracts,[switch]$FlyingLifecycle,[switch]$LivingLifecycle,[switch]$MainlineSword,[switch]$AntlionOnly,[switch]$MuramasaOnly,[switch]$LightsBaneOnly,[switch]$PhaseSword,[switch]$FalconBreaker,[switch]$FalconBreakerEntity,[switch]$SequenceBlade,[switch]$SequenceBladeEntity,[switch]$ColdSword,[switch]$ColdSwordEntity,[switch]$SurvivalTrial,[switch]$GauntletTrial,[switch]$PrecisionTrial,[switch]$EnvironmentDiscovery,[switch]$EnvironmentDiscoveryCombat,[switch]$EnvironmentDiscoverySegment,[ValidateSet('','mixed','direct','segment-reverse')][string]$EnvironmentDiscoveryProbe='',[switch]$Jiansu)
 $ErrorActionPreference='Stop'
 if($FullModSet -and $ExternalServer){throw '完整配套组合需要由夹具准备并核验隔离专服'}
 if(@($EnvironmentDiscoveryCombat,$EnvironmentDiscoverySegment,[bool]$EnvironmentDiscoveryProbe).Where({$_}).Count -gt 1){throw '选择一个环境发现专项场景'}
@@ -22,6 +22,7 @@ if($EarlySword -and ($PrehardOre -or $WoodSpecial -or $BirthCurse)){throw '四�
 if($BirthCurse){$WoodSpecial=$true}
 if($PrehardOre -and $WoodSpecial){throw '请选择一种专项组合'}
 if($PrehardOre -or $WoodSpecial){$Mixed=$true}
+if($Jiansu -and ($ExternalServer -or $lifecycle -or $EnvironmentDiscovery -or $Mixed -or $EarlySword -or $CavernSword -or $FlyingContracts -or $MainlineSword)){throw '剑宿排布使用独立专服'}
 $taskRoot=Split-Path $PSScriptRoot -Parent
 $loaderRoot='E:/SteamLibrary/steamapps/common/tModLoader'
 if(-not $RunRoot){$RunRoot=Join-Path $taskRoot ('artifacts/flying-mp-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))}
@@ -35,6 +36,8 @@ if($FullModSet){
     if(Test-Path -LiteralPath (Join-Path $runRoot 'mod-set-expected.json')){throw '本次完整组合需要新的输出目录，防止混入旧进程结果'}
     $modSet=Get-FlyingModSet -TaskRoot $taskRoot -LoaderRoot $loaderRoot
     Write-FlyingModSetManifest -ModSet $modSet -RunRoot $runRoot
+}
+if($FullModSet -or $Jiansu){
     $reservation=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
     $reservation.Start()
     try{$port=$reservation.LocalEndpoint.Port}finally{$reservation.Stop()}
@@ -49,7 +52,7 @@ foreach($role in @('server','owner','observer')){
     New-Item -ItemType Directory -Force -Path "$profile/Mods","$profile/Players","$profile/Worlds" | Out-Null
     if($FullModSet){Copy-FlyingModSet -ModSet $modSet -Profile $profile}
     else{
-        $packageProfile=if($MainlineSword -or $trialLifecycle -or $EnvironmentDiscovery -or $MuramasaOnly -or $LightsBaneOnly -or $PhaseSword -or $falconBreakerMode -or $sequenceBladeMode -or $coldSwordMode){'build-profile'}elseif($LivingLifecycle){'living-armament-profile'}else{'flying-blade-profile'}
+        $packageProfile=if($Jiansu -or $MainlineSword -or $trialLifecycle -or $EnvironmentDiscovery -or $MuramasaOnly -or $LightsBaneOnly -or $PhaseSword -or $falconBreakerMode -or $sequenceBladeMode -or $coldSwordMode){'build-profile'}elseif($LivingLifecycle){'living-armament-profile'}else{'flying-blade-profile'}
         foreach($name in @('ZenithReborn','ZenithPrototypeCheck')){
             Copy-Item -LiteralPath "$taskRoot/$packageProfile/Mods/$name.tmod" -Destination "$profile/Mods/$name.tmod"
         }
@@ -78,6 +81,7 @@ $startInfo.RedirectStandardOutput=$FullModSet.IsPresent
 $startInfo.RedirectStandardError=$FullModSet.IsPresent
 foreach($arg in @('tModLoader.dll','-server','-nosteam','-steamworkshopfolder',$isolatedWorkshop,'-config',$serverConfig,'-ip','127.0.0.1','-tmlsavedirectory',$profiles.server)){$startInfo.ArgumentList.Add($arg)}
 $startInfo.Environment['ZENITH_FLYING_MP_ROLE']='server';$startInfo.Environment['ZENITH_FLYING_MP_OUTPUT']=$runRoot
+$startInfo.Environment['ZENITH_JIANSU_MP']=if($Jiansu){'1'}else{'0'}
 $startInfo.Environment['ZENITH_FLYING_MP_FULL_MOD_SET']=if($FullModSet){'1'}else{'0'}
 $startInfo.Environment['ZENITH_FLYING_MP_PORT']=[string]$port
 $startInfo.Environment['ZENITH_FLYING_MP_MIXED']=if($Mixed){'1'}else{'0'}
@@ -113,6 +117,7 @@ $clients=@()
 function Start-FlyingClient {
     param([string]$Role,[switch]$Reconnect)
     $env:ZENITH_FLYING_MP_ROLE=$Role;$env:ZENITH_FLYING_MP_OUTPUT=$runRoot;$env:SDL_WINDOW_ACTIVATE_WHEN_SHOWN='0'
+    $env:ZENITH_JIANSU_MP=if($Jiansu){'1'}else{'0'}
     $env:ZENITH_FLYING_MP_FULL_MOD_SET=if($FullModSet){'1'}else{'0'}
     $env:ZENITH_FLYING_MP_PORT=[string]$port
     $env:ZENITH_CHECK_REPORT=''
@@ -209,7 +214,7 @@ try{
     Write-Output "真实联机夹具已启动：server=$($server.Id)，clients=$($clients.Id -join ',')；输出 $runRoot"
     @{server=$server.Id;clients=@($clients.Id);port=$port;output=$runRoot}|ConvertTo-Json|Set-Content -Encoding utf8 "$runRoot/processes.json"
     $end=[DateTime]::UtcNow.AddSeconds($TimeoutSec)
-    $completionRoles=if($lifecycle){@('server','observer','owner-reconnect')}elseif($EnvironmentDiscovery){@('server','owner','observer')}else{@('owner','observer')}
+    $completionRoles=if($lifecycle){@('server','observer','owner-reconnect')}elseif($EnvironmentDiscovery -or $Jiansu){@('server','owner','observer')}else{@('owner','observer')}
     while([DateTime]::UtcNow -lt $end){
         $completed=0
         foreach($role in $completionRoles){
@@ -238,6 +243,13 @@ try{
     if($lifecycle){$passed=$passed -and $records.server.state -eq 'completed' -and $records.owner.state -eq 'disconnected' -and $records.observer.state -eq 'completed' -and $records['owner-reconnect'].state -eq 'completed'}
     if($MuramasaOnly -or $LightsBaneOnly -or $PhaseSword -or $falconBreakerMode -or $sequenceBladeMode -or $coldSwordMode){$passed=$passed -and @($records.Values.productionPackageSha256 | Select-Object -Unique).Count -eq 1}
     if($trialLifecycle -or $EnvironmentDiscovery){$passed=$passed -and @($records.Values.packageSha256 | Select-Object -Unique).Count -eq 1}
+    if($Jiansu){
+        $layouts=@($records.Values | ForEach-Object {$_.layout | ConvertTo-Json -Depth 8 -Compress} | Select-Object -Unique)
+        $attacks=@($records.Values | ForEach-Object {$_.attack | ConvertTo-Json -Compress} | Select-Object -Unique)
+        $baselineTracks=@($records.Values | ForEach-Object {$_.baselineTracks | ConvertTo-Json -Depth 6 -Compress} | Select-Object -Unique)
+        $passed=$passed -and @($records.Values.packageSha256 | Select-Object -Unique).Count -eq 1 -and
+            $layouts.Count -eq 1 -and $baselineTracks.Count -eq 1 -and $attacks.Count -eq 1 -and $records.owner.ownerAnimation -gt 0
+    }
     $modSetReports=@{}
     $modSetVerified=$false
     if($FullModSet){
@@ -249,10 +261,10 @@ try{
         }
         $passed=$passed -and $modSetVerified
     }
-    @{passed=$passed;actualDedicatedServer=$true;actualClients=2;lateJoin=$lifecycle;ownerReconnect=$lifecycle;scenario=if($EnvironmentDiscoveryProbe){'environment-discovery-'+$EnvironmentDiscoveryProbe}elseif($EnvironmentDiscoverySegment){'environment-discovery-segment'}elseif($EnvironmentDiscoveryCombat){'environment-discovery-combat'}elseif($EnvironmentDiscovery){'environment-discovery'}elseif($PrecisionTrial){'precision-trial'}elseif($GauntletTrial){'gauntlet-trial'}elseif($SurvivalTrial){'survival-trial'}elseif($coldSwordMode){'cold-sword-'+$coldSwordMode}elseif($sequenceBladeMode){'sequence-blade-'+$sequenceBladeMode}elseif($falconBreakerMode){'falcon-breaker-'+$falconBreakerMode}elseif($PhaseSword){'phase-sword'}elseif($MuramasaOnly){'muramasa'}elseif($LightsBaneOnly){'lights-bane'}elseif($MainlineSword){'mainline-sword'}elseif($LivingLifecycle){'living-lifecycle'}elseif($FlyingLifecycle){'flying-lifecycle'}else{'flying-combat'};records=$records;naturalGameplayTested=$false;fullModSetVerified=$modSetVerified;modSetReports=$modSetReports} |
+    @{passed=$passed;actualDedicatedServer=$true;actualClients=2;lateJoin=$lifecycle;ownerReconnect=$lifecycle;scenario=if($Jiansu){'jiansu-tracks'}elseif($EnvironmentDiscoveryProbe){'environment-discovery-'+$EnvironmentDiscoveryProbe}elseif($EnvironmentDiscoverySegment){'environment-discovery-segment'}elseif($EnvironmentDiscoveryCombat){'environment-discovery-combat'}elseif($EnvironmentDiscovery){'environment-discovery'}elseif($PrecisionTrial){'precision-trial'}elseif($GauntletTrial){'gauntlet-trial'}elseif($SurvivalTrial){'survival-trial'}elseif($coldSwordMode){'cold-sword-'+$coldSwordMode}elseif($sequenceBladeMode){'sequence-blade-'+$sequenceBladeMode}elseif($falconBreakerMode){'falcon-breaker-'+$falconBreakerMode}elseif($PhaseSword){'phase-sword'}elseif($MuramasaOnly){'muramasa'}elseif($LightsBaneOnly){'lights-bane'}elseif($MainlineSword){'mainline-sword'}elseif($LivingLifecycle){'living-lifecycle'}elseif($FlyingLifecycle){'flying-lifecycle'}else{'flying-combat'};records=$records;naturalGameplayTested=$false;fullModSetVerified=$modSetVerified;modSetReports=$modSetReports} |
         ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8 "$runRoot/multiplayer.json"
     if(-not $passed){throw "联机验收未通过，详见 $runRoot；不会强制结束游戏进程。"}
-    if($EnvironmentDiscoveryProbe){Write-Output "PASS：环境发现 $EnvironmentDiscoveryProbe 专项通过。"}elseif($EnvironmentDiscoverySegment){Write-Output 'PASS：原版蠕虫分节持续伤害在正常世界帧致死并登记给贡献者。'}elseif($EnvironmentDiscoveryCombat){Write-Output 'PASS：两端实体剑各自产生流血，正常世界帧致死为两把贡献剑魂登记发现。'}elseif($EnvironmentDiscovery){Write-Output 'PASS：环境流血在正常世界帧中致死，物品和发现提示只授予贡献者。'}elseif($PrecisionTrial){Write-Output 'PASS：精确御剑双客户端隔离、断线和重连，真实两种弹体完成六步。'}elseif($GauntletTrial){Write-Output 'PASS：连战双客户端独立波次、魂影归属、离线清理与同角色重连通关。'}elseif($SurvivalTrial){Write-Output 'PASS：生存试炼双客户端独立场次、活动中退出、同角色重连和正常通关。'}elseif($MainlineSword){Write-Output 'PASS：主线剑九阶段真实三端场景完成，仍须执行同一弹体身份对账。'}elseif($LivingLifecycle){Write-Output 'PASS：剑灵真实生成、迟加入、活动中退出、旧攻击清理与同角色重连完成。'}elseif($FlyingLifecycle){Write-Output 'PASS：飞刃真实迟加入、活动中断线、临时状态清理与同角色重连完成。'}elseif($FlyingContracts){Write-Output 'PASS：飞刃五合同真实三端场景完成。'}elseif($CavernSword){Write-Output 'PASS：双剑自身/支援四阶段真实三端完成。'}elseif($coldSwordMode){Write-Output 'PASS：寒霜剑与冰雪镰刀的自身／支援四场景真实三端通过。'}elseif($sequenceBladeMode){Write-Output 'PASS：短弯刀与钥匙剑的自身／支援四场景真实三端通过。'}elseif($falconBreakerMode){Write-Output 'PASS：猎鹰刃与毁灭刃的自身／支援四场景真实三端通过。'}elseif($PhaseSword){Write-Output 'PASS：两档相位武器的自身／支援飞刃四场景真实三端通过。'}elseif($LightsBaneOnly){Write-Output 'PASS：魔光剑自身与有效支援的幽影合刃在真实三端同步、命中并捕获。'}elseif($MuramasaOnly){Write-Output 'PASS：村正自身和有效支援的交锋留痕在真实三端同步、命中并捕获。'}elseif($AntlionOnly){Write-Output 'PASS：颌骨剑自身/支援真实三端完成，原端实际命中，旁观端捕获。'}elseif($EarlySword){Write-Output 'PASS：肉前五剑自身/支援十阶段真实三端完成，原端实际命中，旁观端捕获。'}else{Write-Output 'PASS：拥有端与旁观端均经真实连接观察到飞刃旋转、印记爆发和同步命中事件。'}
+    if($Jiansu){Write-Output 'PASS：剑宿三端阵型、剑位、同族星轨、攻速与真实主攻弹体身份一致。'}elseif($EnvironmentDiscoveryProbe){Write-Output "PASS：环境发现 $EnvironmentDiscoveryProbe 专项通过。"}elseif($EnvironmentDiscoverySegment){Write-Output 'PASS：原版蠕虫分节持续伤害在正常世界帧致死并登记给贡献者。'}elseif($EnvironmentDiscoveryCombat){Write-Output 'PASS：两端实体剑各自产生流血，正常世界帧致死为两把贡献剑魂登记发现。'}elseif($EnvironmentDiscovery){Write-Output 'PASS：环境流血在正常世界帧中致死，物品和发现提示只授予贡献者。'}elseif($PrecisionTrial){Write-Output 'PASS：精确御剑双客户端隔离、断线和重连，真实两种弹体完成六步。'}elseif($GauntletTrial){Write-Output 'PASS：连战双客户端独立波次、魂影归属、离线清理与同角色重连通关。'}elseif($SurvivalTrial){Write-Output 'PASS：生存试炼双客户端独立场次、活动中退出、同角色重连和正常通关。'}elseif($MainlineSword){Write-Output 'PASS：主线剑九阶段真实三端场景完成，仍须执行同一弹体身份对账。'}elseif($LivingLifecycle){Write-Output 'PASS：剑灵真实生成、迟加入、活动中退出、旧攻击清理与同角色重连完成。'}elseif($FlyingLifecycle){Write-Output 'PASS：飞刃真实迟加入、活动中断线、临时状态清理与同角色重连完成。'}elseif($FlyingContracts){Write-Output 'PASS：飞刃五合同真实三端场景完成。'}elseif($CavernSword){Write-Output 'PASS：双剑自身/支援四阶段真实三端完成。'}elseif($coldSwordMode){Write-Output 'PASS：寒霜剑与冰雪镰刀的自身／支援四场景真实三端通过。'}elseif($sequenceBladeMode){Write-Output 'PASS：短弯刀与钥匙剑的自身／支援四场景真实三端通过。'}elseif($falconBreakerMode){Write-Output 'PASS：猎鹰刃与毁灭刃的自身／支援四场景真实三端通过。'}elseif($PhaseSword){Write-Output 'PASS：两档相位武器的自身／支援飞刃四场景真实三端通过。'}elseif($LightsBaneOnly){Write-Output 'PASS：魔光剑自身与有效支援的幽影合刃在真实三端同步、命中并捕获。'}elseif($MuramasaOnly){Write-Output 'PASS：村正自身和有效支援的交锋留痕在真实三端同步、命中并捕获。'}elseif($AntlionOnly){Write-Output 'PASS：颌骨剑自身/支援真实三端完成，原端实际命中，旁观端捕获。'}elseif($EarlySword){Write-Output 'PASS：肉前五剑自身/支援十阶段真实三端完成，原端实际命中，旁观端捕获。'}else{Write-Output 'PASS：拥有端与旁观端均经真实连接观察到飞刃旋转、印记爆发和同步命中事件。'}
 }finally{
     $exitedByRequest=$false
     if($FullModSet -and -not $server.HasExited){

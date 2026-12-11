@@ -130,6 +130,7 @@ public class Check : ModSystem
             {
                 CurseFixture.NeutralDefaults=true;SoulUI.DomainMode=false;
                 UiCheck.Run(Assert);UiInputCheck.Run(Assert);WindowDragCheck.Run(Assert);
+                if (Main.dedServ) JiansuHostingProbe.RunInput(Assert);
                 TraitCheck.Run(Assert);DomainCheck.Run(Assert);InformationUiCheck.Run(Assert);WeaponCatalogueCheck.Run(Assert);ArmoryUiCheck.Run(Assert);BossUnlockUiCheck.Run(Assert);
                 File.WriteAllText(path,$"PASS: {checks} focused checks; information layouts, narrow viewport, catalogue filters and read-only browsing, UI input shields, hidden-slot rejection, exact inventory exchange and recovery, existing domain controls. Graphical capture recorded separately; no live multiplayer validation.\n");
                 Console.WriteLine("ZENITH_INFORMATION_UI_PASS "+checks);Environment.Exit(0);return;
@@ -186,6 +187,7 @@ public class Check : ModSystem
                 WoodV2Check.Run(Assert);
                 ProgressionCheck.Run(Assert);
                 SwingCheck.Run(Assert);
+                JiansuTrackCheck.Run(Assert);
                 DamageBalanceCheck.Run(Assert);
                 VanillaReturnCheck.Run(Assert);
                 EchoDamageCheck.Run(Assert);
@@ -206,6 +208,7 @@ public class Check : ModSystem
                 DeviationCheck.Run(Assert);
                 ThinbladeCheck.Run(Assert);
                 DomainCheck.Run(Assert);
+                JiansuPositionCheck.Run(Assert);
                 LegendaryCheck.Run(Assert);
                 FollowupCheck.Run(Assert);
                 BlessingCheck.Run(Assert);

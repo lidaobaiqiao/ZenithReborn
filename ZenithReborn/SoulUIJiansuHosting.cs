@@ -1,0 +1,204 @@
+using Microsoft.Xna.Framework;
+using Terraria;
+
+namespace ZenithReborn;
+
+// 剑库拖拽只持有背包槽和原物品引用；松手才使用现有的背包交换入口。
+public partial class SoulUI
+{
+    private static Rectangle JArrangeModeButton => new(JRight + 105, 16, 70, 34);
+    private static Rectangle JHostModeButton => new(JRight + 176, 16, 68, 34);
+    private static Rectangle JReturnButton => new(JRight + 22, JBottom - 64, 336, 42);
+    private static Rectangle JDropSky => new(JLeft, JTop, JRight - JLeft, JBottom - JTop);
+    private sealed record JiansuHostDrag(SoulItem Soul, int InventorySlot, Item Item, int Type, Vector2 Cursor, JiansuDrop Drop, bool WasHosting);
+    // 只有允许寄宿的落点保留预览副本，松手仍从真实背包重新校验。
+    private sealed record JiansuDrop(int Slot, Vector2 Position, bool Exchange, bool Allowed, string Reason, SoulItem Preview = null);
+    private static bool jiansuHosting;
+    private static int jTargetSlot = -1;
+    private static Rectangle JTargetButton => new(JLeft + 16, JTop + 14, 228, 38);
+
+    private static bool JEmptySlot(SoulItem soul, int id) => id >= 0 && soul.VisibleSlotIds.Contains(id) &&
+        Available(soul, id) && soul.ItemAt(id).IsAir;
+
+    private static bool HandleJiansuTarget(SoulItem soul, bool pressed)
+    {
+        if (!jiansuHosting || !JHover(JTargetButton)) return false;
+        if (Main.mouseRight && Main.mouseRightRelease) jTargetSlot = -1;
+        else if (pressed)
+        {
+            int[] choices = soul.VisibleSlotIds.Where(id => Available(soul, id) && soul.ItemAt(id).IsAir).ToArray();
+            int next = Array.IndexOf(choices, jTargetSlot) + 1;
+            jTargetSlot = next < choices.Length ? choices[next] : -1;
+            feedbackUntil = 0;
+        }
+        return true;
+    }
+
+    private static void DrawJiansuTarget()
+    {
+        string choice = jTargetSlot < 0 ? "自动" : SlotName(jTargetSlot);
+        JText(jBody, "寄宿空位 · " + choice, JTargetButton.X + 8, JTargetButton.Center.Y, 14,
+            JHover(JTargetButton) || jTargetSlot >= 0 ? JJade : JMuted);
+    }
+    private static JiansuHostDrag jiansuHostDrag;
+
+    private static void CancelJiansuDrag()
+    {
+        jDifficultyUntil = 0;
+        jLibraryGrab = -1;
+        CancelJiansuArrangement();
+        if (jiansuHostDrag != null) jiansuHosting = jiansuHostDrag.WasHosting;
+        jiansuHostDrag = null;
+    }
+
+    private static void ResetJiansuInput()
+    {
+        EndJSearch();
+        jQueries.Clear();
+        CancelJiansuDrag();
+        jiansuUndo = null;
+        jTargetSlot = -1;
+        jHistory.Clear();
+        locatedBackpackSword = null;
+        jPointer = new(-1, -1);
+        jiansuHosting = false;
+        jSortDamage = false;
+        jiansuLibraryFilter = jiansuLibraryScroll = 0;
+    }
+
+    private static int JiansuTargetSlot(SoulItem soul) =>
+        jTargetSlot >= 0 ? jTargetSlot : soul.VisibleSlotIds.Where(id => Available(soul, id) && soul.ItemAt(id).IsAir)
+            .OrderByDescending(id => SoulItem.SupportOrdinal(id) >= 0).FirstOrDefault(-1);
+    private static void ReturnJiansuSword(SoulItem soul, Player player, JiansuSlot focus)
+    {
+        SelectSlot(focus.Id);
+        bool success = ReturnSelected(player, out string error);
+        if (success)
+        {
+            jiansuUndo = null;
+            jStarStates.Remove(focus.Item);
+            var next = jiansuLibraryFilter == 3 ? JiansuSlots(soul).FirstOrDefault(s => !s.Unlocked) : null;
+            if (next != null) FocusJiansuStar(soul, next.Id);
+            else
+            {
+                int bag = Array.IndexOf(player.inventory, focus.Item, 0, 50);
+                if (jiansuLibraryFilter == 3) jiansuLibraryFilter = jiansuLibraryScroll = 0;
+                if (bag >= 0 && SoulItem.CanHost(focus.Item)) HighlightReturnedSword(soul, bag);
+            }
+        }
+        DomainNote(success, success ? $"已将{focus.Item.Name}取回背包。" : error);
+    }
+
+    // 快捷操作只填空位。已有物品的交换必须拖向明确的目标剑星。
+    private static void QuickMoveJiansuSword(SoulItem soul, Player player, JiansuLibraryEntry entry)
+    {
+        if (entry.Slot != null)
+        {
+            ReturnJiansuSword(soul, player, entry.Slot);
+            return;
+        }
+        int target = JiansuTargetSlot(soul);
+        if (!JEmptySlot(soul, target))
+        {
+            DomainNote(false, "没有可用空位，拖到剑星上可预览交换。");
+            return;
+        }
+        if (!ReferenceEquals(player.inventory[entry.BackpackSlot], entry.Item)) return;
+        if (!EquipFromInventory(player, entry.BackpackSlot, target, null, out string reason))
+        {
+            DomainNote(false, reason);
+            return;
+        }
+        jTargetSlot = -1;
+        jiansuUndo = null;
+        FocusJiansuStar(soul, target);
+        DomainNote(true, $"{entry.Item.Name}已寄宿至{SlotName(target)}。");
+    }
+
+    private static bool HandleJiansuHosting(SoulItem soul, Player player, Vector2 mouse, bool held, bool press)
+    {
+        Point pointer = mouse.ToPoint();
+        if (jiansuHostDrag is { } drag)
+        {
+            if (!ReferenceEquals(drag.Soul, soul) || !ReferenceEquals(player.inventory[drag.InventorySlot], drag.Item) ||
+                drag.Item.type != drag.Type || !SoulItem.CanHost(drag.Item))
+            {
+                CancelJiansuDrag();
+                DomainNote(false, "原来的剑已不在背包位置。");
+                return true;
+            }
+            JiansuDrop drop = JDropSky.Contains(pointer) ? ResolveJiansuDrop(soul, drag.Item, jView.Unproject(mouse)) : null;
+            if (held)
+                jiansuHostDrag = drag with { Cursor = mouse, Drop = drop };
+            else
+            {
+                CancelJiansuDrag();
+                if (drop is { Allowed: true })
+                {
+                    Vector2? placement = drop.Exchange ? null : SoulJiansuPlacement.ToNormalized(drop.Position);
+                    bool success = EquipFromInventory(player, drag.InventorySlot, drop.Slot, placement, out string error);
+                    if (success)
+                    {
+                        jiansuUndo = null;
+                        jiansuHosting = true;
+                        if (!drop.Exchange) jTargetSlot = -1;
+                        SelectSlot(drop.Slot);
+                    }
+                    DomainNote(success, success ? drop.Exchange ? "已交换武器，原剑回到这格背包。" : "已寄宿。" : error);
+                }
+                else if (drop != null) DomainNote(false, drop.Reason);
+            }
+            return true;
+        }
+
+        if (!held || !press) return false;
+        var stars = JiansuSlots(soul);
+        var target = PickJiansuStar(stars, jView.Unproject(mouse).ToPoint());
+        if (target == null) return false;
+        FocusJiansuStar(soul, target.Id);
+        return true;
+    }
+
+    private static JiansuSlot PickJiansuStar(IEnumerable<JiansuSlot> stars, Point pointer) =>
+        stars.FirstOrDefault(star => SoulJiansuPlacement.HitBox(star.Position).Contains(pointer));
+
+    private static JiansuDrop ResolveJiansuDrop(SoulItem soul, Item item, Vector2 mouse)
+    {
+        var stars = JiansuSlots(soul);
+        var occupied = PickJiansuStar(stars, mouse.ToPoint());
+        if (occupied != null)
+        {
+            bool allowed = SoulArmoryPreview.TrySwapCopy(soul, occupied.Id, item, out var exchanged, out string reason);
+            return new(occupied.Id, occupied.Position, true, allowed, reason, allowed ? exchanged : null);
+        }
+
+        int slot = JiansuTargetSlot(soul);
+        var point = SoulJiansuPlacement.Place(mouse, stars.Select(star => star.Position).ToArray());
+        if (slot < 0)
+            return new(-1, point, false, false, "没有空的已解锁剑位，可拖向剑星交换。");
+        if (!JEmptySlot(soul, slot)) return new(slot, point, false, false, "指定剑位已不可用，请重新选择。");
+        bool valid = SoulArmoryPreview.TrySwapCopy(soul, slot, item, out var hosted, out string rejection);
+        if (valid) hosted.TrySetJiansuPosition(slot, SoulJiansuPlacement.ToNormalized(point));
+        return new(slot, point, false, valid, rejection, valid ? hosted : null);
+    }
+
+    private static void DrawJiansuHostDrag(SoulItem soul, List<JiansuIcon> icons)
+    {
+        if (jiansuHostDrag is not { } drag || !ReferenceEquals(drag.Soul, soul)) return;
+        if (drag.Drop is { } drop)
+        {
+            Color tint = drop.Allowed ? JJade : JCinnabar;
+            Vector2 at = jView.Project(drop.Position);
+            JHalo(at, 72, tint * .48f);
+            JRing(at, 46, tint * .70f, 66, true);
+            JRing(at, 58, tint * .22f, 64);
+            string label = !drop.Allowed ? drop.Reason : drop.Exchange ? $"松手，交换{soul.ItemAt(drop.Slot).Name}" :
+                SoulItem.SupportOrdinal(drop.Slot) >= 0 ? "松手，即寄宿为辅星" :
+                drop.Slot < 10 ? "松手，即寄宿为主星" : "松手，即寄宿至特殊剑位";
+            JText(jKai, JFit(jKai, label, 13, 286), Math.Clamp(at.X, JLeft + 148, JRight - 148),
+                at.Y + 90 < JBottom ? at.Y + 76 : at.Y - 76, 13, JInk, .5f);
+        }
+        Vector2 icon = Vector2.Clamp(drag.Cursor + new Vector2(28, -36), new Vector2(28), new Vector2(JWidth - 28, JHeight - 28));
+        icons.Add(new(drag.Item, icon, 52, Color.White));
+    }
+}

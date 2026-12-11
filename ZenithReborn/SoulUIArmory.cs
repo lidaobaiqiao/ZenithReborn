@@ -65,12 +65,30 @@ public partial class SoulUI
         float tailWidth=FontAssets.MouseText.Value.MeasureString(tailText).X*tailScale;
         Text(tailText,new(bar.Right-pad-tailWidth,bar.Y+4),unlocked?Accent:SoulPalette.TextDim,tailScale);
     }
+    private static Rectangle JiansuEntry
+    {
+        get
+        {
+            bool small = Main.screenWidth < 700;
+            int width = small ? 90 : 126;
+            int x = Main.screenWidth - (small ? 236 : 380) - width - 10;
+            return x >= (small ? 157 : 290) ? new(x, 20, width, 30) : Rectangle.Empty;
+        }
+    }
     private static void DrawArmoryHeader(Point mouse)
     {
         bool small=Main.screenWidth<700;
         Glyph(SoulGlyph.Blade,new(37,35),23,Accent);
         Text(small?"天顶剑魂":"天 顶 剑 魂  /  众剑归位",new(58,21),InfoWhite,small?.87f:1.02f);
         var empty=new Rectangle(Math.Max(24,Main.screenWidth-(small?236:380)),20,small?80:118,30);
+        var entry = JiansuEntry;
+        if (!entry.IsEmpty)
+        {
+            bool over = entry.Contains(mouse);
+            RoundedBox(entry, over ? SoulPalette.CardHover : SoulPalette.Card, 7);
+            CenterText(small ? "进入剑宿" : $"进入剑宿 · {JiansuAssignedKey() ?? "F6"}",
+                new(entry.Center.X, entry.Y + 6), Champagne, .62f);
+        }
         RoundedBox(empty,SoulPalette.Card,7);
         CenterText(small?"找空位":"定位空剑位",new(empty.Center.X,empty.Y+6),Accent,.62f);
         if(empty.Contains(mouse)&&Main.mouseLeft&&Main.mouseLeftRelease)

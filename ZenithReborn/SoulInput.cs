@@ -68,6 +68,11 @@ public static class SoulInput
 
 public class SoulUIControls : ModPlayer
 {
+    public override void OnEnterWorld()
+    {
+        if (Player.whoAmI == Main.myPlayer) SoulUI.RestoreJiansuPreference();
+    }
+
     public override void SetControls()
     {
         if(!SoulInput.Blocking) return;

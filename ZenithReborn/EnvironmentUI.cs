@@ -9,7 +9,17 @@ namespace ZenithReborn;
 public partial class SoulUI
 {
     private static int environmentGridScroll,environmentDetailScroll;
-    private static bool environmentHelp;
+    private static bool environmentHelp, revealEnvironment;
+    private static int environmentBeforeHelp;
+    private static void OpenEnvironment(SwordEnvironment environment)
+    {
+        ChangeJQuery(SoulUIPages.Environments, "");
+        environmentFocus = (int)environment;
+        environmentDetailScroll = 0;
+        environmentHelp = false;
+        revealEnvironment = true;
+        SelectPage(SoulUIPages.Environments);
+    }
     private static readonly int[] EnvironmentIcons=[0,ItemID.Acorn,ItemID.StoneBlock,ItemID.Amethyst,ItemID.Hellstone,
         ItemID.FallenStar,ItemID.SnowBlock,ItemID.IceBlock,ItemID.SandBlock,ItemID.Amber,ItemID.Seashell,
         ItemID.JungleSpores,ItemID.JungleGrassSeeds,ItemID.LihzahrdPowerCell,ItemID.GlowingMushroom,
@@ -20,14 +30,34 @@ public partial class SoulUI
         Color accent=new(135,211,168);
         int y=InfoTitle(b,"环境之力",$"已收集 {count}/21 · 共同强度 {EnvironmentRules.Shared(soul.EnvironmentCollection):0.##}倍 · 常驻 {EnvironmentRules.Count(soul.EnvironmentBlessings)}/{slots}",SoulGlyph.World,accent);
         var panes=SoulInfoLayout.MasterDetail(new(b.X+14,y,b.Width-28,Math.Max(1,b.Bottom-y-12)));
-        int columns=Math.Clamp((panes.List.Width-16)/112,1,4),rows=(21+columns-1)/columns;
+        string query = JQuery(SoulUIPages.Environments).Trim();
+        var visible = query.Length == 0 ? EnvironmentAttributes.All :
+            EnvironmentAttributes.All.Where(d => HasText(d.Name,query) || d.Traits.Any(name => HasText(name,query))).ToArray();
+        if (visible.Count == 0)
+        {
+            InfoLines("没有匹配的环境或机制，右键清空查找。",b.X+18,y+18,b.Width-36,Muted);
+            return b.Bottom;
+        }
+        if (!visible.Any(d => (int)d.Id == environmentFocus))
+        {
+            environmentFocus = (int)visible[0].Id;
+            environmentDetailScroll = 0;
+            environmentHelp = false;
+        }
+        int columns=Math.Clamp((panes.List.Width-16)/112,1,4),rows=(visible.Count+columns-1)/columns;
+        if (revealEnvironment)
+        {
+            environmentGridScroll = visible.TakeWhile(d => (int)d.Id != environmentFocus).Count() / columns * 108;
+            revealEnvironment = false;
+        }
         int atlasHeight=rows*108+12;environmentGridScroll=InfoScroll(panes.List,environmentGridScroll,atlasHeight);
         InfoSurface(panes.List,accent);
         InfoClip(panes.List,()=>
         {
-            foreach(var d in EnvironmentAttributes.All)
+            for (int i = 0; i < visible.Count; i++)
             {
-                int id=(int)d.Id;var r=SoulInfoLayout.Tile(new(panes.List.X+8,panes.List.Y+6-environmentGridScroll,panes.List.Width-16,96),id-1,columns,94);
+                var d = visible[i];
+                int id=(int)d.Id;var r=SoulInfoLayout.Tile(new(panes.List.X+8,panes.List.Y+6-environmentGridScroll,panes.List.Width-16,96),i,columns,94);
                 if(!r.Intersects(panes.List))continue;
                 bool owned=EnvironmentRules.Has(soul.EnvironmentCollection,d.Id),resident=EnvironmentRules.Has(soul.EnvironmentBlessings,d.Id),domain=soul.DomainEnvironment==d.Id;
                 bool focused=environmentFocus==id;Color tint=EnvironmentRules.Color(d.Id);
@@ -38,7 +68,7 @@ public partial class SoulUI
                 CenterText(domain?"领域展开":resident?"常驻机制":owned?"已收集":"待发现",new(r.Center.X,r.Y+73),owned?tint:InfoQuiet,.48f);
                 if(focused)Box(new(r.X+12,r.Bottom-1,Math.Max(1,r.Width-24),2),tint);
                 if(panes.List.Contains(Main.mouseX,Main.mouseY)&&InfoPressed(r))
-                {environmentFocus=id;environmentDetailScroll=0;detailStarted=UiTime;}
+                {environmentFocus=id;environmentDetailScroll=0;environmentHelp=false;detailStarted=UiTime;}
             }
         });
         InfoScrollMark(panes.List,environmentGridScroll,atlasHeight,accent);
@@ -67,6 +97,7 @@ public partial class SoulUI
         int actionHeight=Math.Min(34,Math.Max(22,(panes.Detail.Height-36)/Math.Max(3,actionRows+1)));
         int reserve=actionRows*(actionHeight+9)+14;
         var viewport=new Rectangle(panes.Detail.X+16,panes.Detail.Y+12,panes.Detail.Width-32,Math.Max(1,panes.Detail.Height-reserve-26));
+        int related = JNavigation ? WeaponCatalogue.All.Count(e => MatchesRegion(e, chosen.Id)) : 0;
         int contentHeight=0;
         void Detail(bool render)
         {
@@ -87,6 +118,13 @@ public partial class SoulUI
             if(render)Text(EnvironmentRules.MechanismNames[(int)chosen.Id],new(viewport.X+3,bottom),color,.9f);
             bottom=InfoLines(EnvironmentRules.Descriptions[(int)chosen.Id],viewport.X+3,bottom+35,viewport.Width-6,InfoQuiet*DetailReveal,.78f,draw:render)+22;
             bottom=InfoLines("自然发现："+EnvironmentDiscovery.Hint(chosen.Id),viewport.X+3,bottom+8,viewport.Width-6,InfoQuiet*DetailReveal,.76f,draw:render)+14;
+            if (related > 0)
+            {
+                if (render && InfoAction(new(viewport.X+3, bottom, Math.Min(300,viewport.Width-12), 34),
+                    $"查看{chosen.Name}共鸣武器 · {related} 项", color, glyph:SoulGlyph.Book))
+                    OpenRegionCatalogue(chosen.Id);
+                bottom += 46;
+            }
             if(environmentHelp)bottom=InfoLines(EnvironmentGuide(soul),viewport.X+3,bottom+14,viewport.Width-6,InfoQuiet,.74f,draw:render)+20;
             contentHeight=bottom-top;
         }
@@ -104,7 +142,12 @@ public partial class SoulUI
         }
         if(InfoAction(ActionAt(2),"恢复自然环境",InfoQuiet,soul.DomainEnvironment!=E.None,SoulGlyph.Return))
         {soul.SetEnvironmentDomain(E.None);Sync(soul);}
-        if(InfoAction(ActionAt(3),environmentHelp?"收起规则说明":"收集与常驻规则",InfoQuiet,true,SoulGlyph.Book))environmentHelp=!environmentHelp;
+        if(InfoAction(ActionAt(3),environmentHelp?"收起规则说明":"收集与常驻规则",InfoQuiet,true,SoulGlyph.Book))
+        {
+            if (!environmentHelp) environmentBeforeHelp = environmentDetailScroll;
+            environmentHelp = !environmentHelp;
+            environmentDetailScroll = environmentHelp ? Math.Max(0, contentHeight - 12) : environmentBeforeHelp;
+        }
         return b.Bottom;
     }
     private static string EnvironmentGuide(SoulItem soul)=>

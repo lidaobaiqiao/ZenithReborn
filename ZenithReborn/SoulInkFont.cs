@@ -1,3 +1,4 @@
+#nullable enable
 using System.Text;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -76,13 +77,14 @@ public sealed class SoulInkFont
     }
 
     public bool Has(char value) => glyphs.ContainsKey(value);
+    public bool Covers(string text) => CodePoints(text).All(cp => cp <= char.MaxValue && char.IsWhiteSpace((char)cp) || glyphs.ContainsKey(cp));
 
     /// <summary>文本在指定字号下的排版宽度；未烘焙的字符按 0.5 字宽估算。</summary>
     public float Measure(string text, float em)
     {
         float k = em / Math.Max(BakeSize, 1f), width = 0f;
         foreach (int cp in CodePoints(text))
-            width += (glyphs.TryGetValue(cp, out var g) ? g.Advance : BakeSize * 0.5f) * k;
+            width += (glyphs.TryGetValue(cp, out var g) ? g.Advance : cp == 0x3000 ? BakeSize : BakeSize * 0.5f) * k;
         return width;
     }
 

@@ -17,7 +17,8 @@ public partial class SoulUI
         if(page==0)return ArmoryLayout.Workspace;
         if(page!=0&&page!=RecoveryPage)
         {
-            int top=Main.screenWidth>=900?80:118;
+            int top=JNavigation ? (int)Math.Ceiling(JTop * SoulJiansuPlacement.Fit(Main.screenWidth,Main.screenHeight).Scale) + 16
+                : Main.screenWidth>=900?80:118;
             return new(24,top,Math.Max(1,Main.screenWidth-48),Math.Max(1,Main.screenHeight-top-50));
         }
         var left=LibraryBounds();return new(left.Right+20,118,Math.Max(1,Main.screenWidth-left.Right-44),Math.Max(1,Main.screenHeight-176));
@@ -41,6 +42,9 @@ public partial class SoulUI
     public static IEnumerable<int> LibraryItems(Player player)=>SoulArmoryPreview.BackpackItems(player);
     // 直接交换复用原有剑位校验，卸下的剑进入腾出的背包格，不复制或增加容量。
     public static bool EquipFromInventory(Player player,int inventorySlot,out string error)
+        => EquipFromInventory(player, inventorySlot, selected, null, out error);
+
+    private static bool EquipFromInventory(Player player, int inventorySlot, int targetSlot, Vector2? placement, out string error)
     {
         error="";
         if(editing==null || player!=Main.LocalPlayer || !player.inventory.Any(i=>ReferenceEquals(i.ModItem,editing)))
@@ -48,7 +52,8 @@ public partial class SoulUI
         if(!Main.mouseItem.IsAir){error="请先放下鼠标上的物品。";return false;}
         if(inventorySlot<0 || inventorySlot>=50 || !SoulItem.CanHost(player.inventory[inventorySlot]))
         {error="这把剑已不在原背包位置。";return false;}
-        if(!editing.TrySwapHost(selected,ref player.inventory[inventorySlot],out error))return false;
+        if(!editing.TrySwapHost(targetSlot,ref player.inventory[inventorySlot],out error))return false;
+        if (placement is Vector2 point) editing.TrySetJiansuPosition(targetSlot, point);
         SyncInventory(player,inventorySlot);Sync(editing);return true;
     }
     public static bool ReturnSelected(Player player,out string error)
@@ -100,6 +105,7 @@ public partial class SoulUI
     private static void DrawDomainHeader(Point mouse)
     {
         if(page==0){DrawArmoryHeader(mouse);return;}
+        if (DrawJiansuPageHeader()) return;
         if(page!=0&&page!=RecoveryPage)
         {
             // 顶部条带角饰与宽屏剑徽，纯绘制、不影响布局与命中。
@@ -127,6 +133,38 @@ public partial class SoulUI
             feedbackUntil=Main.GameUpdateCount+2;
         }
     }
+    private static int FirstLegacySlot(SoulItem soul) =>
+        Enumerable.Range(17, 8).FirstOrDefault(slot => !soul.ItemAt(slot).IsAir, 17);
+
+    private static int DrawLegacyPickup(SoulItem soul, Rectangle b, int y)
+    {
+        var player = Main.LocalPlayer;
+        var item = soul.ItemAt(selected);
+        int remaining = Enumerable.Range(17, 8).Count(id => !soul.ItemAt(id).IsAir);
+        int space = player.inventory.Take(50).Count(entry => entry.IsAir);
+        int x = b.X + 8, width = b.Width - 20;
+        y = InfoLines($"{SlotName(selected)} · {(item.IsAir ? "空位" : item.Name)}", x, y, width, Champagne, .8f) + 8;
+        y = InfoLines($"待取回 {remaining} 件 · 背包空位 {space} 格", x, y, width, InfoQuiet) + 10;
+        if (space == 0) y = InfoLines("背包已满，腾出空位后再取回。", x, y, width, Color.LightSalmon) + 10;
+        if (InfoAction(new(x, y, width, 36), "将选中旧物取回背包", Accent, !item.IsAir && space > 0, SoulGlyph.Return))
+        {
+            if (!ReturnSelected(player, out string error)) DomainNote(false, error);
+            else
+            {
+                jiansuUndo = null;
+                if (soul.HasLegacyExpansion) selected = FirstLegacySlot(soul);
+                else
+                {
+                    SelectPage(SoulUIPages.Weapons);
+                    int bag = Array.IndexOf(player.inventory, item, 0, 50);
+                    if (bag >= 0 && SoulItem.CanHost(item)) RevealBackpackSword(soul, bag);
+                }
+                DomainNote(true, $"已取回{item.Name} · 剩余 {remaining-1} 件");
+            }
+        }
+        return y + 52;
+    }
+
     private static int DrawDomainReturn(Rectangle b,int y)
     {
         if(Button(new(b.X+10,y,b.Width-20,34),"取下选中剑 · 归还背包"))
