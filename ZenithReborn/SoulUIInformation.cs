@@ -11,6 +11,8 @@ namespace ZenithReborn;
 public partial class SoulUI
 {
     private static readonly Color InfoPanel=SoulPalette.Panel,InfoQuiet=SoulPalette.TextSub,InfoWhite=SoulPalette.TextMain;
+    // 剑宿资料页共用这一档放大，换行高度随字号一起长，不单独改每一页的版心。
+    private static float InfoEm(float scale) => JNavigation ? Math.Min(1.05f, scale + .14f) : scale;
     private static readonly Dictionary<string,(float Value,double Time)> infoMotion=[];
     private static double detailStarted;
     private static int environmentFocus=1;
@@ -41,7 +43,10 @@ public partial class SoulUI
         int space = b.Width - (int)labelWidth - 84;
         if (JCanSearch) space -= 320 + (page == SoulUIPages.Traits && b.Width >= 850 ? 328 : 0);
         if (b.Width > labelWidth + 360 && space > 96)
-            Text(JCanSearch ? Fit(caption,space,.66f) : caption,new(b.X+labelWidth+68,b.Y+17),InfoQuiet,.66f);
+        {
+            float captionScale = InfoEm(.66f);
+            Text(JCanSearch ? Fit(caption,space,captionScale) : caption,new(b.X+labelWidth+68,b.Y+17),InfoQuiet,captionScale);
+        }
         DrawInfoFind(b,color);
         Line(new(b.X+12,b.Y+49),new(b.Right-12,b.Y+49),color*.18f);
         return b.Y+62;
@@ -144,7 +149,8 @@ public partial class SoulUI
     // 正文默认字号由 .65 提到 .70，提升可读性；InfoLines 逐字换行且高度自适应滚动，放大只增行不溢出。
     private static int InfoLines(string value,int x,int y,int width,Color color,float scale=.70f,int maxLines=int.MaxValue,bool draw=true)
     {
-        string line="";int lines=0,lineHeight=(int)Math.Ceiling(FontAssets.MouseText.Value.LineSpacing*scale)+3;
+        scale=InfoEm(scale);
+        string line="";int lines=0,lineHeight=(int)Math.Ceiling(FontAssets.MouseText.Value.LineSpacing*scale)+(JNavigation ? 6 : 3);
         foreach(char c in value)
         {
             if(c=='\r')continue;
@@ -161,16 +167,17 @@ public partial class SoulUI
     private static void InfoBadge(string label,Vector2 at,Color color,bool dot=true)
     {
         if(dot){Box(new((int)at.X,(int)at.Y+5,4,4),color);at.X+=11;}
-        Text(label,at,color,.54f);
+        Text(label,at,color,InfoEm(.54f));
     }
     private static int InfoHeading(string title,string note,int x,int y,int width,SoulGlyph glyph,Color color)
     {
         if(InfoVisible(new(x,y,width,42)))
         {
             Glyph(glyph,new(x+12,y+13),17,color);
-            Text(title,new(x+30,y+1),InfoWhite,.88f);
-            float titleWidth=FontAssets.MouseText.Value.MeasureString(title).X*.88f;
-            if(width>titleWidth+140)Text(note,new(x+40+titleWidth,y+6),InfoQuiet,.62f);
+            float titleScale=InfoEm(.88f), noteScale=InfoEm(.62f);
+            Text(title,new(x+30,y+1),InfoWhite,titleScale);
+            float titleWidth=FontAssets.MouseText.Value.MeasureString(title).X*titleScale;
+            if(width>titleWidth+140)Text(note,new(x+40+titleWidth,y+6),InfoQuiet,noteScale);
             Line(new(x,y+32),new(x+width,y+32),color*.12f);
         }
         return y+46;
@@ -178,12 +185,13 @@ public partial class SoulUI
     private static int InfoBlock(string title,string body,int x,int y,int width,Color color,SoulGlyph glyph=SoulGlyph.Core,float reveal=1)
     {
         int textX=x+18,textWidth=Math.Max(12,width-36);
+        float titleScale=InfoEm(.86f);
         int bottom=InfoLines(body,textX,y+50,textWidth,Ink,.75f,draw:false)+18;
         var r=new Rectangle(x,y,width,Math.Max(78,bottom-y));
         if(InfoVisible(r))
         {
             InfoSurface(r,color);Glyph(glyph,new(x+25,y+23),18,color*reveal);
-            Text(Fit(title,width-66,.86f),new(x+45,y+11),color*reveal,.86f);
+            Text(Fit(title,width-66,titleScale),new(x+45,y+11),color*reveal,titleScale);
             InfoLines(body,textX,y+50,textWidth,Ink*reveal,.75f);
         }
         return bottom+14;
@@ -205,8 +213,8 @@ public partial class SoulUI
         }
         Line(new(r.X+10,r.Bottom-1),new(r.Right-10,r.Bottom-1),accent*(enabled?.3f+motion*.4f:.08f));
         if(r.Width>100)Glyph(glyph,new(r.Right-22,r.Center.Y),14,enabled?accent:InfoQuiet);
-        float scale=Math.Min(.66f,Math.Max(8,r.Width-48)/Math.Max(1,FontAssets.MouseText.Value.MeasureString(label).X));
-        Text(label,new(r.X+14,r.Center.Y-10),enabled?InfoWhite:InfoQuiet,scale);
+        float scale=Math.Min(JNavigation ? .84f : .66f,Math.Max(8,r.Width-48)/Math.Max(1,FontAssets.MouseText.Value.MeasureString(label).X));
+        Text(label,new(r.X+14,r.Center.Y-(int)Math.Round(scale*14)),enabled?InfoWhite:InfoQuiet,scale);
         return enabled&&InfoPressed(r);
     }
     private static void DrawInformationNavigation()

@@ -15,8 +15,8 @@ public partial class SoulUI
     private sealed record JiansuLibrary(JiansuLibraryHeader[] Headers, JiansuLibraryRow[] Rows, int Scroll, int Limit, int Hosted, int Backpack, int Paused);
     private static Rectangle JPausedFilter => JCompact ? new(4,69,122,56) : new(56, 76, 71, 28);
     private static Rectangle JiansuLibraryList => JCompact ? new(5,191,284,JBottom-261) : new(60, 151, 230, JBottom - 192);
-    private static int JLibraryStep => JCompact ? 82 : 60;
-    private static int JLibraryIconX => JCompact ? 46 : 95;
+    private static int JLibraryStep => JCompact ? 82 : 64;
+    private static int JLibraryIconX => JCompact ? 46 : 92;
     private static readonly Rectangle[] JCompactFilters =
         [new(0,129,70,51), new(71,129,70,51), new(142,129,70,51)];
     private static Rectangle[] JiansuLibraryFilters => JCompact ? JCompactFilters : JWideFilters;
@@ -64,7 +64,7 @@ public partial class SoulUI
             ? [entries.OrderByDescending(entry => entry.Item.damage).ToArray()]
             : JFamilies.Append("").Select(family => entries.Where(entry => entry.Family == family).ToArray())
                 .Where(group => group.Length > 0).ToArray();
-        int start = JCompact ? 218 : 164, heading = JCompact ? 46 : 20;
+        int start = JCompact ? 218 : 172, heading = JCompact ? 46 : 34;
         int limit = Math.Max(0, start + groups.Sum(group => heading + group.Length * JLibraryStep) - JiansuLibraryList.Bottom);
         int scroll = Math.Clamp(jiansuLibraryScroll, 0, limit);
         int y = start - scroll;
@@ -73,7 +73,7 @@ public partial class SoulUI
         foreach (var group in groups)
         {
             headers.Add(new(jSortDamage ? "面板伤害从高到低" : group[0].Family, y - 2, group.Length));
-            y += JCompact ? 26 : 12;
+            y += JCompact ? 26 : 26;
             foreach (var entry in group)
             {
                 rows.Add(new(entry, new Rectangle(JiansuLibraryList.X, y + 2, JiansuLibraryList.Width - 2, JLibraryStep - 4)));
@@ -230,7 +230,7 @@ public partial class SoulUI
         if (JCompact)
             JText(jBody,$"在阵 {shelf.Hosted} · 待寄 {shelf.Backpack}",147,JBottom-34,JCompactSize*.86f,JMuted,.5f);
         else
-            JText(jBody,$"在阵 {shelf.Hosted} 把 · 待寄宿 {shelf.Backpack} 把",60,JBottom-21,13,JMuted);
+            JText(jBody,$"在阵 {shelf.Hosted} 把 · 待寄宿 {shelf.Backpack} 把",60,JBottom-22,JAux,JPaper);
         if (shelf.Limit > 0 && (jLibraryGrab >= 0 || JHover(JLibraryTrack)))
         {
             var thumb = LibraryThumb(shelf);
@@ -240,29 +240,29 @@ public partial class SoulUI
 
     private static void DrawJWideFilters(JiansuLibrary shelf)
     {
-        JVertical(jKai, "随身剑库", 27, 86, 21, 27, JInk);
-        JBox(23, 196, 8, 8, JCinnabar);
-        JText(jBody, $"暂停 {shelf.Paused}", 60, 90, 12,
-            JHover(JPausedFilter) || jiansuLibraryFilter == 3 ? JJade : shelf.Paused > 0 ? JPale : JDim);
-        if (jiansuLibraryFilter == 3) JActiveTab(83, 101);
+        JVertical(jKai, "随身剑库", 26, 84, 22, 28, JInk);
+        JBox(23, 204, 8, 8, JCinnabar);
+        JText(jBody, $"暂停 {shelf.Paused}", 60, 90, JAux,
+            JHover(JPausedFilter) || jiansuLibraryFilter == 3 ? JJade : shelf.Paused > 0 ? JPale : JPaper);
+        if (jiansuLibraryFilter == 3) JActiveTab(83, 104);
         bool finding = JTyping || JQuery(SoulUIPages.Weapons).Length > 0;
         string findLabel = JFindLabel("查找 · Ctrl+F");
-        JText(jBody, JFit(jBody, findLabel, 12, 135), 266, 90, 12, finding || JHover(JLibraryFind) ? JJade : JDim, 1);
+        JText(jBody, JFit(jBody, findLabel, JAux, 150), 278, 90, JAux, finding || JHover(JLibraryFind) ? JJade : JPaper, 1);
         JRing(new(278, 88), 5, finding ? JJade : JMuted, 16);
         JLine(282, 92, 287, 97, finding ? JJade : JMuted, 1.5f);
         if (shelf.Rows.Length == 0)
-            JText(jBody, finding ? "没有匹配项 · 右键清空查找" : "暂无可寄宿的剑", 60, 178, 12, JMuted);
+            JText(jBody, finding ? "没有匹配项 · 右键清空查找" : "暂无可寄宿的剑", 60, 186, JRead, JPaper);
         int filter = jiansuLibraryFilter;
         for (int i = 0; i < JiansuLibraryFilters.Length; i++)
         {
             float x = JiansuLibraryFilters[i].X + 5;
             string label = JiansuLibraryFilterNames[i];
-            JText(jKai, label, x, 120, 13, JHover(JiansuLibraryFilters[i]) ? JJade : i == filter ? JInk : JDim);
-            if (i == filter) JActiveTab((int)(x + JMeasure(jKai, label, 13) / 2), 131);
+            JText(jBody, label, x, 121, JAux, JHover(JiansuLibraryFilters[i]) ? JJade : i == filter ? JInk : JPaper);
+            if (i == filter) JActiveTab((int)(x + JMeasure(jBody, label, JAux) / 2), 136);
         }
-        JText(jKai, jSortDamage ? "伤害↓" : "按族", JLibrarySort.Center.X, 120, 13,
-            JHover(JLibrarySort) ? JJade : jSortDamage ? JPale : JMuted, .5f);
-        JLine(60, 142, 286, 142, JGold * .16f);
+        JText(jBody, jSortDamage ? "伤害↓" : "按族", JLibrarySort.Center.X, 121, JAux,
+            JHover(JLibrarySort) ? JJade : jSortDamage ? JPale : JPaper, .5f);
+        JLine(60, 146, 286, 146, JGold * .28f);
 
         foreach (var header in shelf.Headers)
         {
@@ -304,15 +304,17 @@ public partial class SoulUI
         if (lit) JLine(x-68,center-14,x-68,center+14,JJade,JCompact ? 4 : 2);
         Vector2 icon = new(JLibraryIconX,center);
         if (flash) JHalo(icon,52,JInk*(1-JElapsed(jFlight.At+JFlightTime,.32f)));
-        icons.Add(new(entry.Item,icon,JCompact ? 44 : 32,Color.White*(paused ? .30f : lit ? 1 : .76f), Paused: JCompact && paused));
-        JText(jBody,JFit(jBody,entry.Item.Name,size,width),x,jSortDamage ? center-size*.54f : center,
-            size,paused ? JMuted : lit ? JJade : JInk);
+        icons.Add(new(entry.Item,icon,JCompact ? 44 : 40,Color.White*(paused ? .30f : lit ? 1 : .86f), Paused: JCompact && paused));
+        float nameSize = JCompact ? size : JMain;
+        int nameWidth = JCompact ? width : 148;
+        JText(jBody,JFit(jBody,entry.Item.Name,nameSize,nameWidth),x,jSortDamage ? center-nameSize*.62f : center,
+            nameSize,paused ? JAsh : lit ? JJade : JInk);
         if (jSortDamage)
             JText(jBody,JCompact ? $"伤害 {entry.Item.damage}" : $"伤害 {entry.Item.damage} · 暴击 {entry.Item.crit}%",
-                x,center+size*.68f,JCompact ? size*.8f : 11.5f,JMuted);
+                x,center+nameSize*.55f,JCompact ? size*.8f : JAux,JPaper);
         if (slot != null)
             JText(jBody,paused && !JCompact ? $"暂停 {slot.Number}" : slot.Number,286,center,
-                JCompact ? size*.79f : 12,paused ? JDim : JJade,1);
+                JCompact ? size*.79f : JAux,paused ? JAsh : JJade,1);
         else if (jiansuHosting && JCanFill(editing,target,entry.Item))
             JDiamond(new(278,center),JCompact ? 7 : 4,JGold);
     }

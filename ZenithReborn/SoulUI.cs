@@ -172,6 +172,14 @@ public partial class SoulUI : ModSystem
     }
     private static void Text(string text, Vector2 at, Color color, float scale = .78f)
     {
+        if (JNavigation)
+        {
+            int max = Math.Max(color.R, Math.Max(color.G, color.B));
+            int min = Math.Min(color.R, Math.Min(color.G, color.B));
+            // 资料页里偏暗的灰阶抬成浅暖灰，避免正文沉进底色。
+            if (max < 180 && max - min < 48)
+                color = Color.Lerp(color, new Color(214, 206, 190), .6f);
+        }
         Color ink=JNavigation ? color : color*(.35f+.65f*PageFade);
         // 文字按布局计算的原字号绘制，避免字号与测量不一致而产生拥挤或截断。
         if(SoulUIPixel.Active)at=SoulUIPixel.Snap(at);

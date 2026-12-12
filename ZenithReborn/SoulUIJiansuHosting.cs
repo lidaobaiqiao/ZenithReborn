@@ -37,8 +37,8 @@ public partial class SoulUI
     private static void DrawJiansuTarget()
     {
         string choice = jTargetSlot < 0 ? "自动" : SlotName(jTargetSlot);
-        JText(jBody, "寄宿空位 · " + choice, JTargetButton.X + 8, JTargetButton.Center.Y, JCompact ? JCompactSize : 14,
-            JHover(JTargetButton) || jTargetSlot >= 0 ? JJade : JMuted);
+        JText(jBody, "寄宿空位 · " + choice, JTargetButton.X + 8, JTargetButton.Center.Y, JCompact ? JCompactSize : JRead,
+            JHover(JTargetButton) || jTargetSlot >= 0 ? JJade : JPaper);
     }
     private static JiansuHostDrag jiansuHostDrag;
 

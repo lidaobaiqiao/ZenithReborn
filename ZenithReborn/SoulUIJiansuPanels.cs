@@ -9,9 +9,41 @@ namespace ZenithReborn;
 public partial class SoulUI
 {
 
-    private static int JLinkedY => JTop + (JTallDetail ? 687 : 490);
-    private static Rectangle JFamilyButton => JTallDetail ? new(JRight+22,JTop+791,336,177) : new(JRight + 22, JTop + 556, 336, 92);
-    private static Rectangle JObjectiveButton => JTallDetail ? new(JRight+22,JTop+989,336,249) : new(JRight + 22, JTop + 655, 336, 92);
+    private readonly record struct JDetailSpan(int Stats, int Ability, int Tracks, int Family, int Goal, int Linked);
+
+    // 宽屏把右栏余量分给能力、星轨、阶位和目标；窄屏沿用原来的紧凑落点。
+    private static JDetailSpan JOpenSpan()
+    {
+        if (JCompact)
+            return new(JTop + (JTallDetail ? 294 : 294), JTop + (JTallDetail ? 406 : 350), JTop + (JTallDetail ? 610 : 440),
+                JTop + (JTallDetail ? 828 : 573), JTop + (JTallDetail ? 1040 : 665), JTop + (JTallDetail ? 687 : 490));
+        int stats = JTop + 252, ability = JTop + 340, tracks = JTop + 500, family = JTop + 660, goal = JTop + 790;
+        int room = JReturnButton.Y - 18 - (goal + 116);
+        if (room > 12)
+        {
+            int step = room / 4;
+            ability += step;
+            tracks += step * 2;
+            family += step * 3;
+            goal += room - 6;
+        }
+        else if (room < 0)
+        {
+            goal += room;
+            family = Math.Min(family, goal - 120);
+            tracks = Math.Min(tracks, family - 155);
+            ability = Math.Min(ability, tracks - 160);
+        }
+        return new(stats, ability, tracks, family, goal, tracks + 54);
+    }
+
+    private static int JLinkedY => JOpenSpan().Linked;
+    private static Rectangle JFamilyButton => JTallDetail ? new(JRight+22,JTop+791,336,177)
+        : JCompact ? new(JRight + 22, JTop + 556, 336, 92)
+        : new(JRight + 22, JOpenSpan().Family, 336, Math.Max(96, JOpenSpan().Goal - JOpenSpan().Family - 8));
+    private static Rectangle JObjectiveButton => JTallDetail ? new(JRight+22,JTop+989,336,249)
+        : JCompact ? new(JRight + 22, JTop + 655, 336, 92)
+        : new(JRight + 22, JOpenSpan().Goal, 336, Math.Max(80, JReturnButton.Y - JOpenSpan().Goal - 8));
     private static Rectangle JInspectWeapon => new(JRight + 22, JTop + 137, 92, 34);
     private static Vector2 LinkedSwordCenter(int index) => new(JRight + 43 + index * 52, JLinkedY);
 
@@ -89,9 +121,14 @@ public partial class SoulUI
         JRing(icon, 46, family * .42f, 56);
         icons.Add(new(weapon, icon, 74, Color.White*jOpacity));
         if (comparing)
-            JText(jKai, drop.Exchange ? "交换预览" : "寄宿预览", JInspectWeapon.Center.X, JInspectWeapon.Center.Y, JCompact ? 22 : 14, JJade, .5f);
+            JText(jKai, drop.Exchange ? "交换预览" : "寄宿预览", JInspectWeapon.Center.X, JInspectWeapon.Center.Y, JCompact ? 22 : JAux, JJade, .5f);
         else if (WeaponCatalogue.TryGet(weapon.type, out _))
-            JText(jKai, JCompact ? "图鉴" : "查看图鉴", JInspectWeapon.Center.X, JInspectWeapon.Center.Y, JCompact ? 22 : 14, JHover(JInspectWeapon) ? JJade : JPale, .5f);
+            JText(jKai, JCompact ? "图鉴" : "查看图鉴", JInspectWeapon.Center.X, JInspectWeapon.Center.Y, JCompact ? 22 : JAux, JHover(JInspectWeapon) ? JJade : JPale, .5f);
+        if (!JCompact)
+        {
+            DrawJiansuOpenDetail(soul, original, player, focus, tracks, speedPercent, icons, opacity, comparing, drop, x, w, weapon);
+            return;
+        }
         int length = Math.Clamp(weapon.Name.EnumerateRunes().Count(), 1, JNameLimit);
         const float size = 30, step = 36;
         int column = (length-1)/JNameRows, rows = (length-1)%JNameRows+1;
@@ -217,6 +254,206 @@ public partial class SoulUI
         JText(jKai, "取回剑库", x + w * .5f, by + 22, JCompact ? JCompactSize : 14, JInk, .5f);
     }
 
+    private static void DrawJiansuOpenDetail(SoulItem soul, SoulItem original, Player player, JiansuSlot focus,
+        JiansuLink[] tracks, int speedPercent, List<JiansuIcon> icons, float opacity, bool comparing, JiansuDrop drop,
+        int x, int w, Item weapon)
+    {
+        var span = JOpenSpan();
+        int length = Math.Clamp(weapon.Name.EnumerateRunes().Count(), 1, JNameLimit);
+        const float size = JArt, step = 38;
+        int column = (length - 1) / JNameRows, rows = (length - 1) % JNameRows + 1;
+        DrawJName(weapon.Name, x + 128, JTop + 16, size, step);
+        JSeal(x + 116 + column * 40, JTop + 28 + (int)(step * rows), "剑宿", 24);
+        string familyNames = WeaponFamilyTags.Of(weapon.type);
+        float side = JRead;
+        if (familyNames.Length > 0)
+            JVertical(jKai, familyNames, x + 176 + column * 40, JTop + 22, side, Math.Min(24, 180f / familyNames.Length), JGold);
+        string order = focus.Ordinal < 10 ? "一二三四五六七八九十"[focus.Ordinal].ToString() :
+            (focus.Ordinal + 1).ToString(CultureInfo.InvariantCulture);
+        JVertical(jKai, $"{focus.RoleName}其{order}", x + 214 + column * 40, JTop + 22, side, 24, JPaper);
+
+        jOpacity = opacity * JSectionAlpha(.4f);
+        float[] numbers = [soul.BladeDamage(player, weapon), player.GetWeaponCrit(weapon), player.GetWeaponKnockback(weapon)];
+        string[] stats = ["伤害", "暴击", "击退"];
+        for (int i = 0; i < stats.Length; i++)
+        {
+            float cx = x + (i + .5f) * (w / 3f);
+            string value = numbers[i].ToString(i == 0 ? "0" : i == 1 ? "0.#" : "0.##", CultureInfo.InvariantCulture);
+            JText(jBody, value + (i == 1 ? "%" : ""), cx, span.Stats, JCore, JInk, .5f);
+            JText(jBody, stats[i], cx, span.Stats + 40, JAux, JPaper, .5f);
+        }
+
+        jOpacity = opacity * JSectionAlpha(.48f);
+        var ability = ReadJAbility(weapon.type);
+        if (!focus.Unlocked)
+            ability = new("暂停", "剑位已暂停，原剑保留，可以取回背包。");
+        else if (ability.Name.Length == 0 && ability.Detail.Length == 0)
+            ability = new(focus.Role == JiansuRole.Support ? "支援" : "寄宿", focus.Role == JiansuRole.Support ? "支援位提供武器特性。" : "此剑使用自己的攻击与伤害。");
+        JSection("专属能力", x, span.Ability, w);
+        JText(jBody, ability.Name.Length == 0 ? "基础攻击" : ability.Name, x, span.Ability + 30, JMain, JInk);
+        DrawJiansuObjective(ability.Detail, x, span.Ability + 58, w, JRead, 26, 3);
+
+        jOpacity = opacity * JSectionAlpha(.56f);
+        var linked = LinkedSwords(focus, tracks);
+        int current = comparing || JPreviewMove ? SoulJiansuTracks.Read(original).SpeedPercent : speedPercent;
+        string benefit = current != speedPercent ? $"剑魂攻速 +{current}% → +{speedPercent}%" : $"剑魂攻速 +{speedPercent}%";
+        Color benefitColor = speedPercent < current ? new Color(242, 151, 120) : JJade;
+        JSection(JPreviewMove || comparing ? "成轨预览" : "星轨共鸣", x, span.Tracks, w, linked.Length.ToString(CultureInfo.InvariantCulture));
+        for (int i = 0; i < Math.Min(6, linked.Length); i++)
+        {
+            Vector2 center = LinkedSwordCenter(i);
+            bool over = JIdle && Vector2.DistanceSquared(jPointer.ToVector2(), center) <= 21 * 21;
+            JRing(center, 21, over ? JJade : JFamilyColor(focus.Family) * .45f, 32);
+            icons.Add(new(linked[i].Item, center, 34, Color.White * jOpacity));
+        }
+        JText(jBody, benefit, x, span.Tracks + 96, JMain, benefitColor);
+        string trackEffect = !focus.Unlocked ? "暂停位不参与成轨。" :
+            linked.Length == 0 ? "把同族剑星移近，就会连成星轨。" :
+            speedPercent >= SoulJiansuTracks.MaxSpeedPercent ? "星轨攻速已经达到上限。" :
+            $"每条直接成轨的主攻 +{SoulJiansuTracks.PercentPerMain}%，上限 +{SoulJiansuTracks.MaxSpeedPercent}%。";
+        JText(jBody, JFit(jBody, trackEffect, JRead, w), x, span.Tracks + 124, JRead, JPaper);
+
+        jOpacity = opacity * JSectionAlpha(.64f);
+        var growth = ReadJGrowth(soul, focus.Family);
+        if (growth.Family.Length == 0) growth = new("阶位", "", "这把剑不计入族阶", "", 0);
+        string glance = !comparing && focus.Family.Length > 0 && JHover(JFamilyButton) ? "查看同族武器" : "";
+        string stage = growth.Stage;
+        Color stageTint = default;
+        if (comparing && focus.Family.Length > 0)
+        {
+            int before = JTier(original, focus.Family), after = JTier(soul, focus.Family);
+            if (before != after)
+            {
+                stage = $"{before} → {after} 阶";
+                stageTint = after > before ? JJade : JPale;
+            }
+        }
+        JSection(growth.Family, x, span.Family, w, glance, stage, stageTint);
+        int bar = span.Family + 32;
+        JBox(x, bar, w, 3, JAsh * .28f);
+        if (growth.Progress > 0)
+        {
+            int fill = (int)(w * Math.Clamp(growth.Progress, 0, 1));
+            JBox(x, bar - 1, Math.Max(fill, 2), 5, JFamilyColor(focus.Family) * .92f);
+            JDiamond(new(x + fill, bar + 1), 4.5f, JFamilyColor(focus.Family));
+        }
+        if (growth.Count.Length > 0)
+            JText(jBody, growth.Count, x, span.Family + 48, JRead, JInk);
+        if (growth.Next.Length > 0)
+            JText(jBody, JFit(jBody, growth.Next, JRead, w), x, span.Family + 76, JRead, JJade);
+
+        jOpacity = opacity * JSectionAlpha(.72f);
+        if (comparing && drop.Exchange)
+        {
+            JSection("交换对比", x, span.Goal, w);
+            DrawJComparison(player, original, original.ItemAt(drop.Slot), weapon, x, icons, span.Goal + 32);
+            DrawJReturnPlate(x, w, "松手确认 · 右键取消", JJade);
+            return;
+        }
+        if (comparing)
+        {
+            JSection("寄宿预览", x, span.Goal, w);
+            JText(jBody, $"移入{SlotName(drop.Slot)}", x, span.Goal + 32, JMain, JInk);
+            JText(jBody, $"伤害 {weapon.damage} · 暴击 {weapon.crit}%", x, span.Goal + 62, JRead, JPaper);
+            JText(jBody, $"主攻 {soul.Active.Count()} 把 · 支援容量 {soul.SupportCapacity} 格", x, span.Goal + 90, JAux, JAsh);
+            DrawJReturnPlate(x, w, "松手确认 · 右键取消", JJade);
+            return;
+        }
+
+        if (jCompare == null)
+        {
+            JSection(focus.Unlocked ? "下一目标" : "如何重新启用", x, span.Goal, w, JHover(JObjectiveButton) ? "查看成长记忆" : "");
+            JBox(x, span.Goal + 28, 3, 72, JCinnabar);
+            string objective = focus.Unlocked ? SoulProgress.Next(soul) :
+                string.Join(" · ", SoulProgress.SlotHint(soul, focus.Id).Split('\n').Skip(1).Take(2));
+            DrawJiansuObjective(objective, x + 16, span.Goal + 30, w - 16, JRead, 28, 3);
+        }
+        DrawJReturnPlate(x, w, "取回剑库", JInk);
+    }
+
+    private static void DrawJReturnPlate(int x, int w, string label, Color ink)
+    {
+        int by = JReturnButton.Y;
+        Vector2[] border =
+        [
+            new(x+8,by),new(x+w-8,by),new(x+w,by+8),new(x+w,by+34),new(x+w-8,by+42),
+            new(x+8,by+42),new(x,by+34),new(x,by+8),
+        ];
+        Color edge = JHover(JReturnButton) ? JJade : JGold * .75f;
+        for (int i = 0; i < border.Length; i++) JLine(border[i], border[(i + 1) % border.Length], edge, 1.5f);
+        JText(jBody, label, x + w * .5f, by + 22, JRead, ink, .5f);
+    }
+
+    private readonly record struct JAbility(string Name, string Detail);
+    private readonly record struct JGrowth(string Family, string Stage, string Count, string Next, float Progress);
+
+    private static JAbility ReadJAbility(int type)
+    {
+        var early = EarlySwordRules.ForItem(type);
+        if (early.Type == type && !string.IsNullOrEmpty(early.Name))
+            return new(early.Name, JBrief(early.Action));
+        foreach (var rule in CavernSwordRules.All)
+            if (rule.Type == type) return new(rule.Name, JBrief(rule.Description));
+        foreach (var rule in MainlineSwordRules.All)
+            if (rule.Type == type) return new(rule.Name, JBrief(rule.Description));
+        int ore = PrehardOreTypes.Index(type);
+        if (ore >= 0)
+        {
+            var trait = PrehardOreTypes.All[ore];
+            return new(trait.Title, JBrief(trait.Description));
+        }
+        int hard = HardOreTypes.Index(type);
+        if (hard >= 0) return SplitAbility(HardOreTypes.Description(type));
+        return new("", JBrief(WeaponFamilies.Description(type)));
+    }
+
+    private static JAbility SplitAbility(string text)
+    {
+        int cut = text.IndexOf('：');
+        if (cut is > 0 and <= 8) return new(text[..cut], JBrief(text[(cut + 1)..]));
+        return new("", JBrief(text));
+    }
+
+    private static string JBrief(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return "";
+        int end = text.IndexOf('。');
+        if (end < 0) end = text.IndexOf('；');
+        return end is >= 8 and <= 56 ? text[..(end + 1)] : text;
+    }
+
+    private static JGrowth ReadJGrowth(SoulItem soul, string family)
+    {
+        if (family is "矿石族" or "木质族")
+        {
+            var state = family == "矿石族" ? BondSnapshot.Ore(soul) : BondSnapshot.Wood(soul);
+            string next = state.IsMax ? "已满阶" : $"再寄宿 {state.Thresholds[state.Tier] - state.Count} 种进入下一阶";
+            return new(family, state.StageLine, $"已寄宿 {state.Count} / {state.MaxCount} 种", next, state.Count / (float)Math.Max(1, state.MaxCount));
+        }
+        if (family == "飞刃族")
+        {
+            int stage = FlyingBladeFamily.Stage(soul), count = FlyingBladeFamily.Count(soul);
+            int max = FlyingBladeFamily.Stages[^1];
+            bool full = stage >= FlyingBladeFamily.Stages.Length;
+            string next = full ? "已满阶" : $"再寄宿 {FlyingBladeFamily.Stages[stage] - count} 把进入下一阶";
+            string rank = full ? "满阶" : stage <= 0 ? "未入阶" : $"第{"一二三四五六"[stage - 1]}阶";
+            return new(family, rank, $"已寄宿 {count} / {max} 把", next, Math.Clamp(count / (float)Math.Max(1, max), 0, 1));
+        }
+        if (family == "剑灵")
+        {
+            var growth = LivingArmamentProgression.For(soul);
+            int next = LivingArmamentProgression.NextThreshold(growth.Tier);
+            return new(family, LivingArmamentProgression.StageNames[growth.Tier], $"已寄宿 {growth.Count} 种",
+                next == 0 ? "五档均已激活" : $"再集齐 {next} 种进入下一档", growth.Tier / 5f);
+        }
+        if (family == "神圣天堂族")
+        {
+            bool active = HolyHeavenFamily.Enabled(soul);
+            return new(family, active ? "已启用" : "未启用", "", active ? "族效果已经生效" : "寄宿成员后启用", active ? 1 : 0);
+        }
+        return new("", "", "", "", 0);
+    }
+
     private static int JTier(SoulItem soul,string family) => family switch
     {
         "矿石族" => BondSnapshot.Ore(soul).Tier,
@@ -254,17 +491,25 @@ public partial class SoulUI
         return ("", 0);
     }
 
-    private static void JSection(string title, int x, int y, int width, string extra = "")
+    private static void JSection(string title, int x, int y, int width, string extra = "", string right = "", Color rightTint = default)
     {
-        float size = JTallDetail ? 27 : 12.5f;
-        JText(jKai, title, x, y, size, JTallDetail ? JPale : JDim);
-        float start = x + JMeasure(jKai, title, size) + 14;
+        bool open = !JCompact && !JTallDetail;
+        float size = JTallDetail ? 27 : JCompact ? 12.5f : JChapter;
+        SoulInkFont font = open ? jBody : jKai;
+        JText(font, title, x, y, size, JTallDetail ? JPale : open ? JGold : JDim);
+        float start = x + JMeasure(font, title, size) + 14;
         if (extra.Length > 0)
         {
-            JText(jBody, extra, start, y, size, JMuted);
+            JText(jBody, extra, start, y, size, open ? JJade : JMuted);
             start += JMeasure(jBody, extra, size) + 14;
         }
-        if (start < x + width) JLine(start, y - 1, x + width, y - 1, JGold * .20f);
+        float end = x + width;
+        if (right.Length > 0)
+        {
+            JText(jBody, right, end, y, size, rightTint.A == 0 ? JInk : rightTint, 1);
+            end -= JMeasure(jBody, right, size) + 12;
+        }
+        if (start < end) JLine(start, y - 1, end, y - 1, JGold * (open ? .34f : .20f));
     }
 
     private static void DrawJiansuObjective(string description, int x, int y, int width, float size = 14, int lineHeight = 22, int rows = 3)

@@ -76,7 +76,7 @@ public partial class SoulUI
                     break;
                 }
                 if (covered) continue;
-                JText(jKai, JMansions[i].ToString(), mark.X, mark.Y, 13, JGold * .64f, .5f);
+                JText(jKai, JMansions[i].ToString(), mark.X, mark.Y, JCompact ? 13 : JAux, JGold * .88f, .5f);
                 break;
             }
         }
@@ -232,22 +232,24 @@ public partial class SoulUI
         else DrawJiansuTarget();
         DrawJiansuLegend();
         if (JCompact) return;
-        JVertical(jKai, "列剑为宿，聚星成阵", 340, JCenter.Y - 122, 20, 27, JMuted * .92f);
-        JSeal(332, (int)JCenter.Y + 127, "宿", 16);
+        float motto = 26f, mottoStep = 32f;
+        float mottoTop = JCenter.Y - mottoStep * 4f;
+        JVertical(jKai, "列剑为宿，聚星成阵", 348, mottoTop, motto, mottoStep, JInk * .92f);
+        JSeal(340, (int)(mottoTop + mottoStep * 8f + 8), "宿", 18);
     }
 
     private static void DrawJWidePresets(SoulJiansuPreset preset)
     {
-        JText(jKai, "阵型", 324, 98, 12, JDim);
+        JText(jBody, "阵型", 324, 98, JAux, JGold);
         for (int i = 0; i < JiansuPresetNames.Length; i++)
         {
             string label = JiansuPresetNames[i];
-            float width = JMeasure(jKai, label, 14.5f);
+            float width = JMeasure(jBody, label, JRead);
             float x = JiansuPresetButtons[i].Center.X - width * .5f;
             bool active = i == (int)preset;
-            JText(jKai, label, x, 98, 14.5f, JHover(JiansuPresetButtons[i]) ? JJade : active ? JInk : JMuted);
-            if (active) JActiveTab(JiansuPresetButtons[i].Center.X, 110);
-            if (i < JiansuPresetNames.Length - 1) JText(jKai, "·", JiansuPresetButtons[i].Right + 1, 98, 13, JDim);
+            JText(jBody, label, x, 98, JRead, JHover(JiansuPresetButtons[i]) ? JJade : active ? JInk : JPaper);
+            if (active) JActiveTab(JiansuPresetButtons[i].Center.X, 112);
+            if (i < JiansuPresetNames.Length - 1) JText(jBody, "·", JiansuPresetButtons[i].Right + 1, 98, JAux, JAsh);
         }
     }
 
@@ -314,11 +316,11 @@ public partial class SoulUI
         for (int i = 0; i < names.Length; i++)
         {
             float scale = JCompact ? JCompactSize / 14 : 1;
-            Vector2 p = JCompact ? new(JLeft + 55 + i * 148, JBottom - 46) : new(JRight - 80, 89 + 20 * i);
+            Vector2 p = JCompact ? new(JLeft + 55 + i * 148, JBottom - 46) : new(JRight - 86, 92 + 24 * i);
             if (i < 4) DrawStarBody(p, (JShape)i, sizes[i]*scale, i == 0 ? JJade : i == 3 ? JPale : JMuted, JNight, true);
             else if (i == 4) DrawPauseMark(p, 6.5f*scale);
             else JRing(p, 6*scale, JMuted * .75f, 14, true);
-            JText(jKai, names[i], p.X + 15*scale, p.Y, 12*scale, JMuted);
+            JText(jBody, names[i], p.X + 16*scale, p.Y, (JCompact ? 12 : JAux)*scale, JPaper);
         }
     }
 
@@ -426,8 +428,9 @@ public partial class SoulUI
         }
         if (reveal<.01f) return Rectangle.Empty;
         string name = unlock < .35f ? "未解锁" : star.Unlocked ? star.Item.Name : "暂停 · " + star.Item.Name;
-        float fontSize = JCompact ? JCompactSize*.84f : 14.5f;
-        float labelWidth = JCompact ? 0 : JMeasure(jBody, star.Number, 11);
+        float fontSize = JCompact ? JCompactSize*.84f : JRead;
+        float numberSize = JCompact ? 0 : JAux;
+        float labelWidth = JCompact ? 0 : JMeasure(jBody, star.Number, numberSize);
         float prefix = JCompact ? 0 : labelWidth + 8;
         float gap = Math.Max(17, fontSize) + selected*11, y = p.Y + extent + gap + (1-reveal)*6;
         float textWidth = prefix + JMeasure(jKai, name, fontSize);
@@ -443,10 +446,10 @@ public partial class SoulUI
         Color mark = !star.Unlocked ? JDim : hovered || selectedStar ? JJade : JMuted;
         if (!JCompact)
         {
-            JText(jBody, star.Number, x, y, 11, mark*alpha);
-            JLine(x, y + 7, x + labelWidth, y + 7, mark*(.5f*alpha));
+            JText(jBody, star.Number, x, y, numberSize, mark*alpha);
+            JLine(x, y + 8, x + labelWidth, y + 8, mark*(.55f*alpha));
         }
-        JText(jKai, name, x + prefix, y, fontSize, (hovered ? JJade : star.Unlocked ? JInk : JDim)*alpha);
+        JText(jBody, name, x + prefix, y, fontSize, (hovered ? JJade : star.Unlocked ? JInk : JAsh)*alpha);
         return flip ? above : below;
     }
 

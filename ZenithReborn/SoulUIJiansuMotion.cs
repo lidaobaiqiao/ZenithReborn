@@ -231,8 +231,29 @@ public partial class SoulUI
             jHintAt = JNow;
         }
         float p = jOldHint == null ? 1 : JElapsed(jHintAt,.1f);
-        float size = JCompact ? JCompactSize : 13;
-        JText(jBody, JFit(jBody, p < .45f ? jOldHint : hint, size, JWidth-48), 24, JBottom+20, size,
-            JJade * (p < .45f ? 1-p/.45f : (p-.45f)/.55f));
+        bool acting = jiansuDrag is { Moving: true } || jiansuHostDrag != null;
+        float size = JCompact ? JCompactSize : acting ? JMain : JRead;
+        float fade = p < .45f ? 1 - p / .45f : (p - .45f) / .55f;
+        string shown = p < .45f ? jOldHint : hint;
+        if (string.IsNullOrEmpty(shown)) return;
+        float x = 28, gap = JCompact ? 18 : 28, limit = JWidth - 36, y = JBottom + (JCompact ? 28 : 20);
+        foreach (string part in shown.Split(" · "))
+        {
+            if (part.Length == 0 || x >= limit) continue;
+            string line = JFit(jBody, part, size, Math.Max(48, (int)(limit - x)));
+            JText(jBody, line, x, y, size, JHintColor(part) * fade);
+            x += JMeasure(jBody, line, size) + gap;
+        }
+    }
+
+    private static Color JHintColor(string part)
+    {
+        if (part.Contains("攻速") || part.Contains('%')) return JJade;
+        if (part.Contains("取消") || part.Contains("不能") || part.Contains("失败") || part.Contains("移出"))
+            return new Color(242, 151, 120);
+        if (part.Contains("Ctrl") || part.Contains("Alt") || part.Contains("Shift") || part.Contains("Esc") ||
+            part.Contains("F6") || part.Contains("按住") || part.Contains("右键") || part.Contains("P /"))
+            return JPale;
+        return JPaper;
     }
 }

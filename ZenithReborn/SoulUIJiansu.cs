@@ -22,7 +22,10 @@ public partial class SoulUI
     private static Vector2 JCenter => new((JLeft + JRight) * .5f, (JTop + JBottom) * .5f);
     private static readonly Color JNight = new(5, 7, 10), JInk = new(236, 229, 211), JMuted = new(170, 164, 148),
         JDim = new(119, 117, 107), JCinnabar = new(193, 67, 44), JGold = new(185, 154, 88),
-        JPale = new(201, 171, 104), JJade = new(111, 216, 192);
+        JPale = new(201, 171, 104), JJade = new(111, 216, 192),
+        JPaper = new(214, 208, 194), JAsh = new(196, 186, 168);
+    // 逻辑像素。2560×1600 的画布缩放约 1.33，乘上去后落在艺术标题、核心数字、主文、正文、辅助五档。
+    private const float JArt = 32f, JCore = 32f, JMain = 20f, JRead = 17f, JAux = 15f, JChapter = 16.5f;
     private static Rectangle JLegacyButton => JCompact ? new(79, 5, 126, 54) : new(209, 12, 80, 42);
     private static Rectangle JCloseButton => new(JWidth - 59, 13, 40, 40);
     private static readonly string[] JTabNames = ["剑阵", "特性", "成长", "环境", "图鉴"];
@@ -294,14 +297,14 @@ public partial class SoulUI
         JLine(0, JTop, JWidth, JTop, JGold * .14f);
         if (JCompact) { DrawJCompactHeader(); return; }
         JSeal(24, 15, "剑宿", 34);
-        JText(jTitle, "天顶剑魂", 76, 28, 23, JInk);
-        JText(jKai, "列剑为宿 · 聚星成阵", 78, 50, 12, JDim);
+        JText(jTitle, "天顶剑魂", 76, 26, 26, JInk);
+        JText(jKai, "列剑为宿 · 聚星成阵", 78, 50, JAux, JPaper);
         if (page == SoulUIPages.Weapons)
-            JText(jBody, "旧界面", JLegacyButton.Center.X, 33, 13, JHover(JLegacyButton) ? JJade : JMuted, .5f);
+            JText(jBody, "旧界面", JLegacyButton.Center.X, 33, JAux, JHover(JLegacyButton) ? JJade : JPaper, .5f);
         for (int i = 0; i < JTabNames.Length; i++)
         {
             int x = JTabBounds(i).Center.X;
-            JText(jBody, JTabNames[i], x, 33, 15.5f, JHover(JTabBounds(i)) ? JJade : NavigationPages[i] == page ? JInk : JMuted, .5f);
+            JText(jBody, JTabNames[i], x, 33, JMain, JHover(JTabBounds(i)) ? JJade : NavigationPages[i] == page ? JInk : JPaper, .5f);
             if (NavigationPages[i] == page || NavigationPages[i] == SoulUIPages.Memories && TrialPages.Contains(page))
                 JActiveTab(x);
         }
@@ -310,30 +313,30 @@ public partial class SoulUI
         {
             Rectangle bounds = JToolBounds(i);
             bool active = JTools[i] == page;
-            JText(jBody, JPageName(JTools[i]), bounds.Center.X, 33, 14,
-                JHover(bounds) ? JJade : active ? JInk : JMuted, .5f);
+            JText(jBody, JPageName(JTools[i]), bounds.Center.X, 33, JRead,
+                JHover(bounds) ? JJade : active ? JInk : JAsh, .5f);
             if (active) JActiveTab(bounds.Center.X);
         }
         if (page != SoulUIPages.Weapons)
-            JText(jBody, "返回 · " + JPageName(JParent), JBackButton.Center.X, 33, 14, JHover(JBackButton) ? JJade : JInk, .5f);
+            JText(jBody, "返回 · " + JPageName(JParent), JBackButton.Center.X, 33, JRead, JHover(JBackButton) ? JJade : JInk, .5f);
         else
         {
-            JText(jKai, jAnimate ? "动效 · 开" : "动效 · 关", JMotionButton.Center.X, 33, 13,
-                JHover(JMotionButton) ? JJade : JMuted, .5f);
+            JText(jKai, jAnimate ? "动效 · 开" : "动效 · 关", JMotionButton.Center.X, 33, JAux,
+                JHover(JMotionButton) ? JJade : JPaper, .5f);
             if (JConfirmDifficulty)
             {
-                JText(jBody, jRestoreDifficulty ? "确认恢复" : "确认开启", JArrangeModeButton.Center.X, 33, 13, JHover(JArrangeModeButton) ? JJade : JPale, .5f);
-                JText(jBody, "取消", JHostModeButton.Center.X, 33, 13, JHover(JHostModeButton) ? JJade : JInk, .5f);
+                JText(jBody, jRestoreDifficulty ? "确认恢复" : "确认开启", JArrangeModeButton.Center.X, 33, JAux, JHover(JArrangeModeButton) ? JJade : JPale, .5f);
+                JText(jBody, "取消", JHostModeButton.Center.X, 33, JAux, JHover(JHostModeButton) ? JJade : JInk, .5f);
             }
             else DrawJiansuModes();
             if (JHasSource)
-                JText(jBody, "返回 · " + JPageName(JParent), JSourceButton.Center.X, 33, 14,
+                JText(jBody, "返回 · " + JPageName(JParent), JSourceButton.Center.X, 33, JRead,
                     JHover(JSourceButton) ? JJade : JInk, .5f);
         }
         if (page == SoulUIPages.Weapons)
-            JText(jKai, SoulDifficulty.Legendary ? "传奇已开" : "世界难度", JDifficultyButton.Center.X, 33, 12.5f,
-                JHover(JDifficultyButton) ? JJade : SoulDifficulty.Legendary ? JPale : JMuted, .5f);
-        else if (soul.LegendaryOn) JText(jKai, "传奇 · 已开启", JWidth - 62, 32, 12.5f, JPale, 1);
+            JText(jKai, SoulDifficulty.Legendary ? "传奇已开" : "世界难度", JDifficultyButton.Center.X, 33, JAux,
+                JHover(JDifficultyButton) ? JJade : SoulDifficulty.Legendary ? JPale : JPaper, .5f);
+        else if (soul.LegendaryOn) JText(jKai, "传奇 · 已开启", JWidth - 62, 32, JAux, JPale, 1);
         Vector2 close = JCloseButton.Center.ToVector2();
         Color closeTint = JHover(JCloseButton) ? JCinnabar : JMuted * .8f;
         JLine(close - new Vector2(6, 6), close + new Vector2(6, 6), closeTint);
@@ -349,8 +352,8 @@ public partial class SoulUI
     private static void DrawJMode(Rectangle r,string label,bool active)
     {
         JBox(r.X,r.Y,r.Width,r.Height,JJade*(active ? .17f : JHover(r) ? .11f : .035f));
-        JText(jKai,label,r.Center.X,r.Center.Y,JCompact ? JCompactSize : 17,
-            active || JHover(r) ? JJade : JMuted,.5f);
+        JText(jKai,label,r.Center.X,r.Center.Y,JCompact ? JCompactSize : JMain,
+            active || JHover(r) ? JJade : JPaper,.5f);
         if (active) JActiveTab(r);
     }
 
@@ -362,10 +365,17 @@ public partial class SoulUI
     {
         color *= jOpacity;
         x -= JMeasure(font, text, size) * anchor;
+        var origin = new Vector2(MathF.Round(x), MathF.Round(y + size * .36f));
         if (font.Covers(text))
-            font.Draw(Main.spriteBatch, text, new(x, y + size * .36f), color, size);
+        {
+            // 星空和薄纱上都补一层很轻的暗影，细笔画缩小后仍能和背景分开。
+            float ink = color.A / 255f;
+            font.Draw(Main.spriteBatch, text, origin + new Vector2(Math.Max(1f, size * .04f), Math.Max(1f, size * .05f)),
+                new Color(5, 6, 10) * (ink * .5f), size);
+            font.Draw(Main.spriteBatch, text, origin, color, size);
+        }
         else
-            Main.spriteBatch.DrawString(FontAssets.MouseText.Value, text, new(x, y - size * .6f),
+            Main.spriteBatch.DrawString(FontAssets.MouseText.Value, text, new(origin.X, y - size * .6f),
                 color, 0f, Vector2.Zero, size / 22f, SpriteEffects.None, 0f);
     }
 
@@ -373,7 +383,10 @@ public partial class SoulUI
     {
         if (font.Covers(text))
         {
-            font.DrawVertical(Main.spriteBatch, text, new(x, y), y, color*jOpacity, size, step / size);
+            Color ink = color * jOpacity;
+            float fade = ink.A / 255f;
+            font.DrawVertical(Main.spriteBatch, text, new(x + 1.1f, y), y + 1.2f, new Color(5, 6, 10) * (fade * .5f), size, step / size);
+            font.DrawVertical(Main.spriteBatch, text, new(x, y), y, ink, size, step / size);
             return;
         }
         foreach (var rune in text.EnumerateRunes())
