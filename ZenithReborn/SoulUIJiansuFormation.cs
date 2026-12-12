@@ -29,21 +29,25 @@ public partial class SoulUI
 
     private static void DrawJDropHint(Vector2 at, string action, SoulJiansuTracks current, SoulJiansuTracks preview)
     {
-        bool valid = preview != null;
-        int before = current.SpeedPercent, after = preview?.SpeedPercent ?? 0;
-        int size = JCompact ? 25 : 15;
-        int w = JCompact ? 452 : 300, h = (valid ? 3 : 2)*size+12;
-        int x = Math.Clamp((int)at.X-w/2,JLeft+6,JRight-w-6);
-        int y = (int)at.Y+62;
-        if (y+h>JBottom-6) y=(int)at.Y-62-h;
-        Color color = !valid || after<before ? new Color(242,151,120) : JJade;
-        JBox(x,y,w,h,JNight*.95f);
-        JBox(x+w/2-18,y,36,2,color);
-        JText(jKai,JFit(jKai,action,size,w-18),x+w/2,y+(valid ? size : h/2),size,valid ? JInk : color,.5f);
+        string change = "";
+        if (preview != null && current.SpeedPercent != preview.SpeedPercent)
+            change = $"攻速 +{current.SpeedPercent}% → +{preview.SpeedPercent}%";
+        DrawJDropHint(at, action, change);
+    }
+
+    private static void DrawJDropHint(Vector2 at, string action, string change)
+    {
+        bool valid = change.Length > 0;
+        int size = JCompact ? 25 : 16;
+        int w = JCompact ? 452 : 340, h = (valid ? 3 : 2) * size + 14;
+        int x = Math.Clamp((int)at.X - w / 2, 12, Math.Max(12, JWidth - w - 12));
+        int y = (int)at.Y + 70;
+        if (y + h > JBottom - 8) y = (int)at.Y - 70 - h;
+        Color color = change.Contains('→') && change.Contains("伤害") ? JPaper : JJade;
+        JBox(x, y, w, h, JNight * .94f);
+        JBox(x + 16, y, w - 32, 2, JJade);
+        JText(jBody, JFit(jBody, action, size, w - 24), x + w / 2, y + (valid ? size + 2 : h / 2), size, JInk, .5f);
         if (!valid) return;
-        string result = before != after ? $"剑魂攻速 +{before}% → +{after}%" :
-            current.Links.Length != preview.Links.Length ? $"星轨 {current.Links.Length} → {preview.Links.Length} · 攻速 +{after}%" :
-            $"成轨 {preview.Links.Length} 条 · 攻速 +{after}%";
-        JText(jBody,result,x+w/2,y+h-size,size,color,.5f);
+        JText(jBody, JFit(jBody, change, size - 1, w - 24), x + w / 2, y + h - size, size - 1, color, .5f);
     }
 }

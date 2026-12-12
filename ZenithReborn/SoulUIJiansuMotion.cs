@@ -226,9 +226,10 @@ public partial class SoulUI
     {
         if (jHint != hint)
         {
-            jOldHint = jHint;
+            bool finished = jHint != null && jHint.Contains("松手") && (hint == null || !hint.Contains("松手"));
+            jOldHint = finished ? null : jHint;
             jHint = hint;
-            jHintAt = JNow;
+            jHintAt = finished ? JNow - 1 : JNow;
         }
         float p = jOldHint == null ? 1 : JElapsed(jHintAt,.1f);
         bool acting = jiansuDrag is { Moving: true } || jiansuHostDrag != null;

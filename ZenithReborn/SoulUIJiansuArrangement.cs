@@ -23,10 +23,10 @@ public partial class SoulUI
         [new(318,74,117,56), new(436,74,94,56), new(532,74,94,56), new(628,74,94,56)];
     private static Rectangle[] JOpenPresets =>
     [
-        new(JWidth / 2 - 150, 76, 72, 28), new(JWidth / 2 - 70, 76, 52, 28),
-        new(JWidth / 2 - 10, 76, 52, 28), new(JWidth / 2 + 50, 76, 52, 28),
+        new(JWidth / 2 - 150, 18, 72, 26), new(JWidth / 2 - 70, 18, 52, 26),
+        new(JWidth / 2 - 10, 18, 52, 26), new(JWidth / 2 + 50, 18, 52, 26),
     ];
-    private static Rectangle JLegendButton => new(JWidth / 2 + 112, 76, 52, 28);
+    private static Rectangle JLegendButton => new(JWidth / 2 + 112, 18, 52, 26);
     private static Rectangle[] JiansuPresetButtons => JCompact ? JCompactPresets : SoulJiansuPlacement.WideSky ? JOpenPresets : JWidePresets;
     private static readonly Rectangle[] JWidePresets =
     [

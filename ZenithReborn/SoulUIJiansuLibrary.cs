@@ -14,7 +14,15 @@ public partial class SoulUI
     private sealed record JiansuLibraryHeader(string Family, int Y, int Count);
     private sealed record JiansuLibrary(JiansuLibraryHeader[] Headers, JiansuLibraryRow[] Rows, int Scroll, int Limit, int Hosted, int Backpack, int Paused);
     private static Rectangle JPausedFilter => JCompact ? new(4,69,122,56) : new(56, 76, 71, 28);
-    private static Rectangle JBeadViewport => new(0, JTop + (int)Jpx(92), (int)Jpx(120), Math.Max(40, JBottom - JTop - (int)Jpx(120)));
+    private static Rectangle JBeadViewport
+    {
+        get
+        {
+            int top = JTop + (int)Jpx(96);
+            int bottom = JBottom - (int)Jpx(28);
+            return new(0, top, (int)Math.Max(48, Jpx(112)), Math.Max(40, bottom - top));
+        }
+    }
     private static Rectangle JiansuLibraryList => JCompact ? new(5,191,284,JBottom-261) : SoulJiansuPlacement.WideSky ? JBeadViewport : new(60, 151, 230, JBottom - 192);
     private static int JLibraryStep => JCompact ? 82 : SoulJiansuPlacement.WideSky ? Math.Max(36, (int)Jpx(88)) : 64;
     private static int JLibraryIconX => JCompact ? 46 : 92;
@@ -341,9 +349,9 @@ public partial class SoulUI
             jBookmarkItem = hover;
             jBookmarkHold = JNow;
         }
-        bool open = hover != null && JNow - jBookmarkHold >= .08;
+        bool open = hover != null && JNow - jBookmarkHold >= .04;
         float target = open ? 1 : 0;
-        jBookmarkT = jAnimate ? MathHelper.Lerp(jBookmarkT, target, .4f) : target;
+        jBookmarkT = jAnimate ? MathHelper.Lerp(jBookmarkT, target, .62f) : target;
         if (jBookmarkT < .02f && hover == null) jBookmarkItem = null;
     }
 
@@ -374,7 +382,7 @@ public partial class SoulUI
             JText(jBody, finding ? "没有匹配 · 右键清空" : "暂无剑", Jpx(28), JBeadViewport.Top + 24, JAux, JPaper);
         foreach (var row in shelf.Rows)
         {
-            if (row.Bounds.Bottom < JBeadViewport.Top - 8 || row.Bounds.Top > JBeadViewport.Bottom + 8) continue;
+            if (row.Bounds.Center.Y < JBeadViewport.Top || row.Bounds.Center.Y > JBeadViewport.Bottom) continue;
             var entry = row.Entry;
             bool chosen = jCodex != null && ReferenceEquals(jCodex.Item, entry.Item);
             bool marked = ReferenceEquals(entry.Item, jBookmarkItem);
@@ -400,7 +408,11 @@ public partial class SoulUI
             icons.Add(new(entry.Item, center, Jpx(44), Color.White * (entry.Slot is { Unlocked: false } ? .4f : 1f)));
         }
         if (shelf.Limit > 0 && (jLibraryGrab >= 0 || JHover(JBeadViewport)))
-            JBox((int)Jpx(8), JBeadViewport.Top, 3, Math.Max(18, JBeadViewport.Height * JBeadViewport.Height / (JBeadViewport.Height + shelf.Limit)), JJade * .7f);
+        {
+            int span = Math.Max(1, JBeadViewport.Height - 28);
+            int y = JBeadViewport.Top + (int)(span * shelf.Scroll / (float)shelf.Limit);
+            JBox(4, y, 2, 22, JJade * .85f);
+        }
     }
 
     private static void DrawJiansuLibrary(JiansuLibrary shelf, JiansuSlot focus, JiansuSlot hovered, List<JiansuIcon> icons)

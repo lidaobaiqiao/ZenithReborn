@@ -424,7 +424,9 @@ public partial class SoulUI
                 if (shape == JShape.Fate) JRing(p,extent-2,Color.White*selected,64);
             }
             if (!JObserving)
-                icons.Add(new(star.Item,p,size*(1+.15f*n.Lift.Value),Color.White*(fade*bright*body),!star.Unlocked));
+                icons.Add(new(star.Item,p,size*(1+.15f*n.Lift.Value),Color.White*(fade*bright*body*(star.Unlocked ? 1 : .45f))));
+            if (!star.Unlocked && !JObserving)
+                DrawPauseMark(p + new Vector2(face * .62f, -face * .15f), Math.Max(3.2f, face * .16f));
         }
         float burst = jFlight is {Returning:false} f && f.Slot==star.Id ? JFlightAge-JFlightTime : 100;
         float age = Math.Min((float)JNewStarAge(star.Item),burst);

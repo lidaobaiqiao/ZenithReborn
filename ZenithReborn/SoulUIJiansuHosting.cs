@@ -16,7 +16,7 @@ public partial class SoulUI
     private sealed record JiansuDrop(int Slot, Vector2 Position, bool Exchange, bool Allowed, string Reason, SoulItem Preview = null);
     private static bool jiansuHosting;
     private static int jTargetSlot = -1;
-    private static Rectangle JTargetButton => JCompact ? new(JLeft+16,JTop+10,438,56) : new(JLeft + 16, JTop + 14, 228, 38);
+    private static Rectangle JTargetButton => JCompact ? new(JLeft+16,JTop+10,438,56) : SoulJiansuPlacement.WideSky ? new(JWidth - 470, 16, 132, 30) : new(JLeft + 16, JTop + 14, 228, 38);
 
     private static bool JEmptySlot(SoulItem soul, int id) => id >= 0 && soul.VisibleSlotIds.Contains(id) &&
         Available(soul, id) && soul.ItemAt(id).IsAir;
@@ -38,7 +38,7 @@ public partial class SoulUI
     private static void DrawJiansuTarget()
     {
         string choice = jTargetSlot < 0 ? "自动" : SlotName(jTargetSlot);
-        JText(jBody, "寄宿空位 · " + choice, JTargetButton.X + 8, JTargetButton.Center.Y, JCompact ? JCompactSize : JRead,
+        JText(jBody, (SoulJiansuPlacement.WideSky ? "空位 · " : "寄宿空位 · ") + choice, JTargetButton.X + 8, JTargetButton.Center.Y, JCompact ? JCompactSize : JAux,
             JHover(JTargetButton) || jTargetSlot >= 0 ? JJade : JPaper);
     }
     private static JiansuHostDrag jiansuHostDrag;
@@ -215,11 +215,31 @@ public partial class SoulUI
     private static void DrawJHostHint(SoulItem soul,JiansuHostDrag drag)
     {
         var drop = drag.Drop;
-        string label = !drop.Allowed ? drop.Reason : drop.Exchange ? $"{soul.ItemAt(drop.Slot).Name} → {drag.Item.Name}" :
+        Item sitting = drop.Slot >= 0 ? soul.ItemAt(drop.Slot) : new Item();
+        string label = !drop.Allowed ? drop.Reason : drop.Exchange ? $"{sitting.Name} → {drag.Item.Name}" :
             SoulItem.SupportOrdinal(drop.Slot) >= 0 ? "松手，即寄宿为辅星" :
             drop.Slot < 10 ? "松手，即寄宿为主星" : "松手，即寄宿至特殊剑位";
-        DrawJDropHint(jView.Project(drop.Position),label,SoulJiansuTracks.Read(soul),
-            drop.Allowed && drop.Preview != null ? SoulJiansuTracks.Read(drop.Preview) : null);
+        string change = "";
+        if (drop.Allowed && drop.Exchange && !sitting.IsAir)
+        {
+            change = $"伤害 {sitting.damage} → {drag.Item.damage}";
+            string family = JiansuFamily(drag.Item.type);
+            if (family.Length > 0 && drop.Preview != null)
+            {
+                int before = JTier(soul, family), after = JTier(drop.Preview, family);
+                if (before != after) change += $"    {family} {before} → {after} 阶";
+            }
+            int speedBefore = SoulJiansuTracks.Read(soul).SpeedPercent;
+            int speedAfter = drop.Preview == null ? speedBefore : SoulJiansuTracks.Read(drop.Preview).SpeedPercent;
+            if (speedBefore != speedAfter) change += $"    攻速 +{speedBefore}% → +{speedAfter}%";
+        }
+        else if (drop.Allowed && drop.Preview != null)
+        {
+            int speedBefore = SoulJiansuTracks.Read(soul).SpeedPercent;
+            int speedAfter = SoulJiansuTracks.Read(drop.Preview).SpeedPercent;
+            if (speedBefore != speedAfter) change = $"攻速 +{speedBefore}% → +{speedAfter}%";
+        }
+        DrawJDropHint(jView.Project(drop.Position), label, change);
     }
 
     private static void DrawJiansuHostDrag(SoulItem soul, List<JiansuIcon> icons)

@@ -247,12 +247,14 @@ public partial class SoulUI
         if (row != null)
         {
             int slot = row.Entry.Slot == null ? JiansuTargetSlot(soul) : -1;
-            string action = row.Entry.Slot != null ? " · 点击定位剑星 · Shift+左键取回背包" :
-                " · 拖入空处寄宿，拖到剑星上交换" + (slot >= 0 ? $" · Shift+左键寄宿至{SlotName(slot)}" : "");
+            string action = SoulJiansuPlacement.WideSky
+                ? row.Entry.Slot != null ? " · 单击打开剑籍 · Shift+左键取回" : " · 单击打开剑籍 · 拖到天幕寄宿" + (slot >= 0 ? $" · Shift+左键寄宿至{SlotName(slot)}" : "")
+                : row.Entry.Slot != null ? " · 点击定位剑星 · Shift+左键取回背包" :
+                    " · 拖入空处寄宿，拖到剑星上交换" + (slot >= 0 ? $" · Shift+左键寄宿至{SlotName(slot)}" : "");
             return row.Entry.Item.Name + action + (WeaponCatalogue.TryGet(row.Entry.Item.type, out _) ? " · 右键查看图鉴" : "") + undo;
         }
         if (hovered != null) return $"{hovered.Item.Name} · {SlotName(hovered.Id)} · " +
-            (jiansuHosting ? "点击查看详情" : "点击查看详情，按住拖动排布") + undo;
+            (SoulJiansuPlacement.WideSky ? "单击左侧剑珠打开剑籍" : jiansuHosting ? "点击查看详情" : "点击查看详情，按住拖动排布") + undo;
         if (!jiansuHosting && JiansuPresetButtons.Any(JHover)) return "套用阵型会重置手动位置 · Ctrl+Z 撤销上一次排布";
         if (JCompact)
             return (jiansuHosting ? "拖入空处寄宿 · 拖到剑星上交换" : "拖动排布 · Shift+拖动换位" + (undo.Length > 0 ? undo : " · 同族相邻成轨")) +
