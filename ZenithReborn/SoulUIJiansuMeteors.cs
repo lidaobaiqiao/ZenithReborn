@@ -112,18 +112,21 @@ public partial class SoulUI
 
     private static bool MeteorBlocked(JiansuSlot[] slots, Vector2 from, Vector2 to)
     {
-        if (SegmentHits(from, to, new Rectangle(0, 0, (int)Jpx(150), JHeight))) return true;
-        if (SegmentHits(from, to, new Rectangle(0, 0, JWidth, (int)Jpx(52)))) return true;
-        if (SegmentHits(from, to, new Rectangle(0, JBottom - (int)Jpx(48), JWidth, (int)Jpx(64)))) return true;
-        if (jCodex != null && SegmentHits(from, to, new Rectangle(JCodexX - 24, JTop, JWidth - JCodexX + 24, JBottom - JTop))) return true;
-        if (jBookmarkT > .2f && jBookmarkItem != null && editing != null)
+        // 观星只画星空和剑星，剑珠列、顶部操作、底部提示和剑籍都没有画出，不为它们留空。
+        bool observing = JObserving;
+        if (!observing)
         {
-            var row = ReadJiansuLibrary(slots, Main.LocalPlayer).Rows.FirstOrDefault(entry => ReferenceEquals(entry.Entry.Item, jBookmarkItem));
-            if (row != null && SegmentHits(from, to, JBookmarkBounds(row))) return true;
+            if (SegmentHits(from, to, new Rectangle(0, 0, (int)Jpx(150), JHeight))) return true;
+            if (SegmentHits(from, to, new Rectangle(0, 0, JWidth, (int)Jpx(52)))) return true;
+            if (SegmentHits(from, to, new Rectangle(0, JBottom - (int)Jpx(48), JWidth, (int)Jpx(64)))) return true;
+            if (jCodex != null && SegmentHits(from, to, new Rectangle(JCodexX - 24, JTop, JWidth - JCodexX + 24, JBottom - JTop))) return true;
+            if (jBookmarkRect.Width > 0 && SegmentHits(from, to, jBookmarkRect)) return true;
         }
         foreach (var slot in slots)
         {
-            float pad = jCodex?.Slot == slot.Id || jTrackFocus == slot.Id ? Jpx(120) : Jpx(56);
+            // 选中加宽是为了护住剑籍引出的高亮；观星时不画高亮，只按星体本身避让。
+            bool focused = jCodex?.Slot == slot.Id || jTrackFocus == slot.Id;
+            float pad = focused && !observing ? Jpx(120) : Jpx(56);
             if (DistanceToSegment(jView.Project(slot.Position), from, to) < pad) return true;
         }
         return false;

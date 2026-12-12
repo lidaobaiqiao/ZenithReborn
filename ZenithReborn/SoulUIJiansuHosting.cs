@@ -72,6 +72,7 @@ public partial class SoulUI
         jCodexFresh = false;
         jBookmarkItem = jBookmarkBlock = null;
         jBookmarkT = jMarkFrom = 0;
+        jBookmarkRect = default;
         jMarkPhase = jCodexGlow = 0;
         jMoreOpen = jGearOpen = jFilterOpen = false;
     }

@@ -19,7 +19,7 @@ public partial class SoulUI
     private static double jSkyStamp = -1;
     private static double jSkyFrozenAt, jSkySlip;
     private static float jSkyMeteorGate = 1, jSkyActivity = 1, jSkyAwake, jSkyDustOpen, jSkyRelease;
-    private static bool jSkyHoldReady, jSkyFollowPaused;
+    private static bool jSkyHoldReady, jSkyFollowPaused, jSkyAwakeReady;
     private static int jSkyHoverId = -1, jSkySelectId = -1;
     private static double jSkyHoverAt, jSkySelectAt;
 
@@ -168,10 +168,16 @@ public partial class SoulUI
             jSkyActivity += (target - jSkyActivity) * (1 - MathF.Exp(-dt / tau));
             float dustTarget = frame.Mode == 3 ? 1 : 0;
             jSkyDustOpen += (dustTarget - jSkyDustOpen) * (1 - MathF.Exp(-dt / (dustTarget > jSkyDustOpen ? .45f : .25f)));
-            jSkyAwake += (frame.Awake - jSkyAwake) * (1 - MathF.Exp(-dt / .4f));
         }
-        else if (!jSkyHoldReady)
+        // 觉醒进度只在首次绘制时直接取剑魂的真实状态。之后时钟没有前进的帧保持现有进度，
+        // 同一时刻重复绘制不会把渐变直接跳到终点；时钟前进时才向真实状态靠近。
+        if (!jSkyAwakeReady)
+        {
             jSkyAwake = frame.Awake;
+            jSkyAwakeReady = true;
+        }
+        else if (jAnimate && dt > 0)
+            jSkyAwake += (frame.Awake - jSkyAwake) * (1 - MathF.Exp(-dt / .4f));
         float gate = frame.Mode == 2 ? 0 : 1;
         if (dt > 0)
             jSkyMeteorGate += (gate - jSkyMeteorGate) * (1 - MathF.Exp(-dt / (gate < jSkyMeteorGate ? .1f : .3f)));

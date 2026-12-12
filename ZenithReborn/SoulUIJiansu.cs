@@ -141,6 +141,7 @@ public partial class SoulUI
         JiansuLink[] tracks = JiansuLinks(stars, formation);
         TickJScroll();
         var shelf = ReadJiansuLibrary(stars, player);
+        UpdateJBookmarkRect(shelf);
         var row = JIdle ? shelf.Rows.FirstOrDefault(r => SoulJiansuPlacement.WideSky ? JBeadHit(r, jPointer) : VisibleJiansuRow(r.Bounds) && r.Bounds.Contains(jPointer)) : null;
         bool reading = SoulJiansuPlacement.WideSky && jCodex != null && jiansuHostDrag == null && jiansuDrag is not { Moving: true }
             && JCodexVeil.Contains(jPointer);

@@ -307,6 +307,16 @@ public partial class SoulUI
         return new(row.Bounds.X, row.Bounds.Y - 2, row.Bounds.Width + extra, row.Bounds.Height + 4);
     }
 
+    // 书签占位每帧只按这一帧的剑库计算一次，绘制前更新。宿名和流星避让共用，不再各自重读剑库。
+    private static Rectangle jBookmarkRect;
+
+    private static void UpdateJBookmarkRect(JiansuLibrary shelf)
+    {
+        var row = jBookmarkT > .2f && jBookmarkItem != null && editing != null
+            ? shelf.Rows.FirstOrDefault(entry => ReferenceEquals(entry.Entry.Item, jBookmarkItem)) : null;
+        jBookmarkRect = row == null ? default : JBookmarkBounds(row);
+    }
+
     private static void DrawJBookmark(Vector2 center, float radius, float open, Color family, string name, string identity)
     {
         float half = radius * .92f;

@@ -83,25 +83,17 @@ public partial class SoulUI
             JLine(JCenter+unit*radius-tangent*16,JCenter+unit*radius+tangent*16,JGold*.18f);
             // 先留在环上，再向内退。向外只会在内侧都被挡住时尝试，并避开顶部操作。
             ReadOnlySpan<int> offsets = [-22, -60, -92, 14];
-            Rectangle bookmark = JMansionBookmark(slots);
             foreach (int offset in offsets)
             {
                 Vector2 mark = JCenter + unit * (436 * radiusScale + offset);
-                if (JMansionBlocked(mark, slots, bookmark)) continue;
+                if (JMansionBlocked(mark, slots)) continue;
                 JText(jKai, JMansions[i].ToString(), mark.X, mark.Y, JCompact ? 13 : JAux, JGold * .88f, .5f);
                 break;
             }
         }
     }
 
-    private static Rectangle JMansionBookmark(JiansuSlot[] slots)
-    {
-        if (jBookmarkT <= .2f || jBookmarkItem == null || editing == null) return default;
-        var row = ReadJiansuLibrary(slots, Main.LocalPlayer).Rows.FirstOrDefault(entry => ReferenceEquals(entry.Entry.Item, jBookmarkItem));
-        return row == null ? default : JBookmarkBounds(row);
-    }
-
-    private static bool JMansionBlocked(Vector2 mark, JiansuSlot[] slots, Rectangle bookmark)
+    private static bool JMansionBlocked(Vector2 mark, JiansuSlot[] slots)
     {
         foreach (var slot in slots)
         {
@@ -109,10 +101,12 @@ public partial class SoulUI
             if (Math.Abs(delta.X) > 48 || delta.Y < -38 || delta.Y > 55) continue;
             return true;
         }
+        // 观星只画星空和剑星，页签、按钮、剑珠和剑籍都没有画出，不再为它们留空。
+        if (JObserving) return false;
         float size = JCompact ? 13 : JAux;
         var glyph = new Rectangle((int)(mark.X - size), (int)(mark.Y - size * .85f), (int)(size * 2), (int)(size * 1.7f));
         bool Hit(Rectangle area) => area.Width > 0 && glyph.Intersects(area);
-        if (Hit(bookmark)) return true;
+        if (Hit(jBookmarkRect)) return true;
         if (jCodex != null && Hit(JCodexVeil)) return true;
         if (Hit(new Rectangle(8, 6, 220, 56))) return true;
         for (int i = 0; i < JTabNames.Length; i++)
