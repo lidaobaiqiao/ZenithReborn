@@ -156,6 +156,17 @@ public partial class SoulUI
                 if (icon.Paused)
                     DrawPauseMark(icon.At, JCompact ? Math.Max(11 * jView.IconScale, 4.5f / JPixelScale) : 11 * jView.IconScale);
             }
+            // 提示最后画，避免相邻剑星的像素图标盖住收益读数。
+            if (JPreviewMove || jiansuHostDrag?.Drop != null)
+            {
+                batch.End();
+                batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
+                    DepthStencilState.None, RasterizerState.CullNone, null, fit);
+                if (JPreviewMove)
+                    DrawJDropHint(jView.Project(jiansuDrag.Position), jiansuDrag.Swap >= 0 ? "松手交换剑位" : "松手放置",
+                        SoulJiansuTracks.Read(soul),formation);
+                else DrawJHostHint(soul,jiansuHostDrag);
+            }
             if (JTyping) Main.instance.DrawWindowsIMEPanel(new Vector2(JLibraryFind.Left, JLibraryFind.Bottom), .8f);
         }
         finally
@@ -320,10 +331,16 @@ public partial class SoulUI
 
     private static void DrawJiansuModes()
     {
-        JActiveTab(JRight + (jiansuHosting ? 200 : 142));
-        JText(jKai, "排布", JRight + 128, 32, 14.5f, JHover(JArrangeModeButton) ? JJade : jiansuHosting ? JDim : JInk);
-        JLine(JRight + 176, 24, JRight + 176, 40, JGold * .3f);
-        JText(jKai, "寄宿", JRight + 186, 32, 14.5f, JHover(JHostModeButton) ? JJade : jiansuHosting ? JInk : JDim);
+        DrawJMode(JArrangeModeButton,"排布",!jiansuHosting);
+        DrawJMode(JHostModeButton,"寄宿",jiansuHosting);
+    }
+
+    private static void DrawJMode(Rectangle r,string label,bool active)
+    {
+        JBox(r.X,r.Y,r.Width,r.Height,JJade*(active ? .17f : JHover(r) ? .11f : .035f));
+        JText(jKai,label,r.Center.X,r.Center.Y,JCompact ? JCompactSize : 17,
+            active || JHover(r) ? JJade : JMuted,.5f);
+        if (active) JActiveTab(r);
     }
 
     private static float JMeasure(SoulInkFont font, string text, float size) => font.Covers(text)

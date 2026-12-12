@@ -34,6 +34,7 @@ public partial class SoulUI
     }
     private static int InfoTitle(Rectangle b,string title,string caption,SoulGlyph icon,Color color)
     {
+        if (JNavigation) color = JJade;
         Glyph(icon,new(b.X+23,b.Y+24),24,color);
         Text(title,new(b.X+46,b.Y+7),InfoWhite,1.2f);
         float labelWidth=FontAssets.MouseText.Value.MeasureString(title).X*1.2f;
@@ -121,6 +122,13 @@ public partial class SoulUI
     private static void InfoSurface(Rectangle r,Color accent,float hover=0)
     {
         if(!InfoVisible(r))return;
+        if (JNavigation)
+        {
+            Box(r,Color.Lerp(new Color(13,20,26),new Color(21,46,48),hover)*.94f);
+            Line(new(r.Left+4,r.Top),new(r.Right-4,r.Top),Color.Lerp(JGold,JJade,hover)*(.23f+.45f*hover));
+            if (hover>.01f) Box(new(r.Left,r.Center.Y-9,2,18),JJade*hover);
+            return;
+        }
         RoundedBox(new(r.X,r.Y+3,r.Width,r.Height),Color.Black*.20f,11);
         RoundedBox(r,Color.Lerp(InfoPanel,SoulPalette.CardHover,hover)*.98f,11);
         Line(new(r.X+12,r.Y),new(r.Right-12,r.Y),accent*(.12f+hover*.35f));
@@ -184,8 +192,17 @@ public partial class SoulUI
     {
         if(!InfoVisible(r))return false;
         bool hovered=enabled&&InfoHovered(r);float motion=InfoHover("action/"+label,hovered);
-        RoundedBox(r,enabled?Color.Lerp(SoulPalette.Card,SoulPalette.CardHover,motion):SoulPalette.Card,8);
-        SoulUIDecor.DrawActionPlate(r,enabled,motion);
+        if (JNavigation)
+        {
+            accent = JJade;
+            Box(r,enabled ? JJade*(.09f+.12f*motion) : JMuted*.06f);
+            Line(new(r.X+10,r.Y),new(r.Right-10,r.Y),JGold*(enabled ? .34f : .12f));
+        }
+        else
+        {
+            RoundedBox(r,enabled?Color.Lerp(SoulPalette.Card,SoulPalette.CardHover,motion):SoulPalette.Card,8);
+            SoulUIDecor.DrawActionPlate(r,enabled,motion);
+        }
         Line(new(r.X+10,r.Bottom-1),new(r.Right-10,r.Bottom-1),accent*(enabled?.3f+motion*.4f:.08f));
         if(r.Width>100)Glyph(glyph,new(r.Right-22,r.Center.Y),14,enabled?accent:InfoQuiet);
         float scale=Math.Min(.66f,Math.Max(8,r.Width-48)/Math.Max(1,FontAssets.MouseText.Value.MeasureString(label).X));

@@ -17,11 +17,13 @@ internal static class SoulJiansuPlacement
     {
         internal int Right => CanvasWidth - (Width - SkyRight);
         internal int Bottom => CanvasHeight - (Height - SkyBottom);
-        private Vector2 Ratio => new((Right - SkyLeft) / (float)(SkyRight - SkyLeft),
-            (Bottom - SkyTop) / (float)(SkyBottom - SkyTop));
-        private static readonly Vector2 Origin = new(SkyLeft, SkyTop);
-        internal Vector2 Project(Vector2 point) => Origin + (point - Origin) * Ratio;
-        internal Vector2 Unproject(Vector2 point) => Origin + (point - Origin) / Ratio;
+        // 竖屏将多余高度留给上下留白。投影与鼠标逆变换共用中心及纵横比。
+        private float ScaleX => (Right - SkyLeft) / (float)(SkyRight - SkyLeft);
+        private Vector2 Ratio => new(ScaleX, Math.Min(ScaleX*1.40f,(Bottom - SkyTop) / (float)(SkyBottom - SkyTop)));
+        private static readonly Vector2 Origin = new((SkyLeft+SkyRight)*.5f,(SkyTop+SkyBottom)*.5f);
+        private Vector2 Center => new((SkyLeft+Right)*.5f,(SkyTop+Bottom)*.5f);
+        internal Vector2 Project(Vector2 point) => Center + (point - Origin) * Ratio;
+        internal Vector2 Unproject(Vector2 point) => Origin + (point - Center) / Ratio;
         internal float IconScale => Math.Min(1, Math.Min(Ratio.X, Ratio.Y));
     }
 

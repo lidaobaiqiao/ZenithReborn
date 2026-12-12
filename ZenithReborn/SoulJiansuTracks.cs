@@ -5,7 +5,7 @@ namespace ZenithReborn;
 internal sealed class SoulJiansuTracks
 {
     internal const float Radius = 240;
-    private const int PercentPerMain = 4, MaxSpeedPercent = 12;
+    internal const int PercentPerMain = 4, MaxSpeedPercent = 12;
     private static readonly SoulJiansuTracks Empty = new([], 0);
 
     internal readonly record struct Link(int A, int B, SwordFamily Family);

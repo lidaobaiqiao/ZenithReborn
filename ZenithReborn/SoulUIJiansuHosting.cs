@@ -111,6 +111,8 @@ public partial class SoulUI
         }
         if (!ReferenceEquals(player.inventory[entry.BackpackSlot], entry.Item)) return;
         Vector2 start = JRowOrigin(soul,entry.Item);
+        string family = JiansuFamily(entry.Item.type);
+        int tier = JTier(soul,family);
         if (!EquipFromInventory(player, entry.BackpackSlot, target, null, out string reason))
         {
             DomainNote(false, reason);
@@ -119,7 +121,7 @@ public partial class SoulUI
         jTargetSlot = -1;
         jiansuUndo = null;
         FocusJiansuStar(soul, target);
-        JStartFlight(entry.Item,target,start,jView.Project(JiansuSlots(soul).First(s=>s.Id==target).Position),false);
+        JStartFlight(entry.Item,target,start,jView.Project(JiansuSlots(soul).First(s=>s.Id==target).Position),false,JTier(soul,family)>tier);
         DomainNote(true, $"{entry.Item.Name}已寄宿至{SlotName(target)}。");
     }
 
@@ -145,6 +147,8 @@ public partial class SoulUI
                 {
                     Vector2? placement = drop.Exchange ? null : SoulJiansuPlacement.ToNormalized(drop.Position);
                     Vector2 start = JRowOrigin(soul,drag.Item);
+                    string family = JiansuFamily(drag.Item.type);
+                    int tier = JTier(soul,family);
                     Item previous = soul.ItemAt(drop.Slot);
                     bool success = EquipFromInventory(player, drag.InventorySlot, drop.Slot, placement, out string error);
                     if (success)
@@ -153,7 +157,7 @@ public partial class SoulUI
                         jiansuHosting = true;
                         if (!drop.Exchange) jTargetSlot = -1;
                         SelectSlot(drop.Slot);
-                        JStartFlight(drag.Item,drop.Slot,start,jView.Project(drop.Position),false);
+                        JStartFlight(drag.Item,drop.Slot,start,jView.Project(drop.Position),false,JTier(soul,family)>tier);
                         if (drop.Exchange) jCompare = new(previous,drag.Item,JNow+2);
                     }
                     DomainNote(success, success ? drop.Exchange ? "已交换武器，原剑回到这格背包。" : "已寄宿。" : error);
@@ -198,6 +202,16 @@ public partial class SoulUI
         return new(slot, point, false, valid, rejection, valid ? hosted : null);
     }
 
+    private static void DrawJHostHint(SoulItem soul,JiansuHostDrag drag)
+    {
+        var drop = drag.Drop;
+        string label = !drop.Allowed ? drop.Reason : drop.Exchange ? $"松手，交换{soul.ItemAt(drop.Slot).Name}" :
+            SoulItem.SupportOrdinal(drop.Slot) >= 0 ? "松手，即寄宿为辅星" :
+            drop.Slot < 10 ? "松手，即寄宿为主星" : "松手，即寄宿至特殊剑位";
+        DrawJDropHint(jView.Project(drop.Position),label,SoulJiansuTracks.Read(soul),
+            drop.Allowed && drop.Preview != null ? SoulJiansuTracks.Read(drop.Preview) : null);
+    }
+
     private static void DrawJiansuHostDrag(SoulItem soul, List<JiansuIcon> icons)
     {
         if (jiansuHostDrag is not { } drag || !ReferenceEquals(drag.Soul, soul)) return;
@@ -208,11 +222,6 @@ public partial class SoulUI
             JHalo(at, 72, tint * .48f);
             JRing(at, 46, tint * .70f, 66, true);
             JRing(at, 58, tint * .22f, 64);
-            string label = !drop.Allowed ? drop.Reason : drop.Exchange ? $"松手，交换{soul.ItemAt(drop.Slot).Name}" :
-                SoulItem.SupportOrdinal(drop.Slot) >= 0 ? "松手，即寄宿为辅星" :
-                drop.Slot < 10 ? "松手，即寄宿为主星" : "松手，即寄宿至特殊剑位";
-            JText(jKai, JFit(jKai, label, 13, 286), Math.Clamp(at.X, JLeft + 148, JRight - 148),
-                at.Y + 90 < JBottom ? at.Y + 76 : at.Y - 76, 13, JJade, .5f);
         }
         Vector2 icon = Vector2.Clamp(drag.Cursor + new Vector2(28, -36), new Vector2(28), new Vector2(JWidth - 28, JHeight - 28));
         icons.Add(new(drag.Item, icon, 52, Color.White));

@@ -16,7 +16,7 @@ public partial class SoulUI
     private static void JCompactTab(Rectangle bounds, string label, bool active = false)
     {
         Point c = bounds.Center;
-        float size = Math.Min(JCompactSize, (bounds.Width - 6f) / label.Length);
+        float size = Math.Min(JCompactSize, (bounds.Width - 14f) / label.Length);
         JText(jBody, label, c.X, c.Y, size, JHover(bounds) ? JJade : active ? JInk : JMuted, .5f);
         if (active) JLine(c.X - 19, bounds.Bottom - 3, c.X + 19, bounds.Bottom - 3, JJade, 3);
     }
@@ -34,8 +34,8 @@ public partial class SoulUI
         {
             if (JHasSource) JCompactTab(JSourceButton, "返回");
             JCompactTab(JMotionButton, "动效", jAnimate);
-            JCompactTab(JArrangeModeButton, JConfirmDifficulty ? "确认" : "排布", !JConfirmDifficulty && !jiansuHosting);
-            JCompactTab(JHostModeButton, JConfirmDifficulty ? "取消" : "寄宿", !JConfirmDifficulty && jiansuHosting);
+            DrawJMode(JArrangeModeButton, JConfirmDifficulty ? "确认" : "排布", !JConfirmDifficulty && !jiansuHosting);
+            DrawJMode(JHostModeButton, JConfirmDifficulty ? "取消" : "寄宿", !JConfirmDifficulty && jiansuHosting);
             JCompactTab(JDifficultyButton, SoulDifficulty.Legendary ? "传奇" : "难度");
         }
         else JCompactTab(JBackButton, "返回");
@@ -54,6 +54,7 @@ public partial class SoulUI
             JLibraryFind.Center.X, JLibraryFind.Center.Y, size, finding || JHover(JLibraryFind) ? JJade : JInk, .5f);
         for (int i = 0; i < JiansuLibraryFilters.Length; i++)
             JCompactTab(JiansuLibraryFilters[i], JCompactFilterNames[i], i == jiansuLibraryFilter);
+        JLine(JLibrarySort.Left-2,JLibrarySort.Top+10,JLibrarySort.Left-2,JLibrarySort.Bottom-10,JGold*.64f,2);
         JCompactTab(JLibrarySort, jSortDamage ? "伤害" : "按族", jSortDamage);
         if (shelf.Rows.Length == 0)
             JText(jBody, finding ? "没有匹配项" : "暂无可寄宿的剑", 14, 228, size, JMuted);

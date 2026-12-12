@@ -82,7 +82,7 @@ public partial class SoulUI
         const int w = 336;
         Item weapon = focus.Item;
         jOpacity = opacity * JSectionAlpha(.28f);
-        Color family = JGold;
+        Color family = focus.Unlocked ? JFamilyColor(focus.Family) : JMuted;
         Vector2 icon = new(x + 44, JTop + 70);
 
         JRing(icon, 54, family * .16f, 56);
@@ -106,6 +106,11 @@ public partial class SoulUI
             (focus.Ordinal + 1).ToString(CultureInfo.InvariantCulture);
         JVertical(jKai, $"{focus.RoleName}其{order}", x + (JTallDetail ? 212 : 198) + column*36, JTop + 24, JTallDetail ? 26 : 14, JTallDetail ? 32 : 19, JMuted);
 
+        int current = comparing || JPreviewMove ? SoulJiansuTracks.Read(original).SpeedPercent : speedPercent;
+        string benefit = current != speedPercent ? $"剑魂攻速 +{current}% → +{speedPercent}%" :
+            $"同族星轨 {tracks.Count(t => !t.Sequence)} 条 · 剑魂攻速 +{speedPercent}%";
+        JText(jBody,benefit,x+w*.5f,JTop+234,JTallDetail ? 22 : 17,
+            speedPercent < current ? new Color(242,151,120) : JJade,.5f);
         JLine(x, JTop + 262, x + w, JTop + 262, JGold * .22f);
         float[] numbers = [soul.BladeDamage(player, weapon),player.GetWeaponCrit(weapon),player.GetWeaponKnockback(weapon)];
         string[] stats = ["伤害", "暴击", "击退"];
@@ -124,8 +129,18 @@ public partial class SoulUI
         JText(jBody, $"{focus.RoleName} · {focus.Number}", x, JTop + (JTallDetail ? 459 : 380), JTallDetail ? 30 : 14, JInk);
         string roleDescription = !focus.Unlocked ? "剑位已暂停，原剑保留，可取回。" :
             focus.Role == JiansuRole.Support ? "支援位提供武器特性。" : "此剑使用自己的攻击与伤害。";
+        if (focus.Unlocked)
+        {
+            int type = weapon.type;
+            string skill = PrehardOreTypes.All.FirstOrDefault(t=>t.Type==type).Title
+                ?? EarlySwordRules.ForItem(type).Name
+                ?? CavernSwordRules.All.FirstOrDefault(t=>t.Type==type).Name
+                ?? MainlineSwordRules.All.FirstOrDefault(t=>t.Type==type).Name;
+            if (!string.IsNullOrEmpty(skill)) roleDescription = $"专属能力 · {skill}";
+            else if (focus.Role != JiansuRole.Support) roleDescription = WeaponFamilies.Description(type);
+        }
         if (JTallDetail) DrawJiansuObjective(roleDescription.TrimEnd('。'),x,JTop+509,w,26,37,2);
-        else JText(jKai, roleDescription, x, JTop + 406, 13, JMuted);
+        else JText(jKai, JFit(jKai,roleDescription,13,w), x, JTop + 406, 13, JMuted);
 
         jOpacity = opacity*JSectionAlpha(numbersAt+.24f);
         var linked = LinkedSwords(focus, tracks);
@@ -137,9 +152,10 @@ public partial class SoulUI
             JRing(center, 21, over ? JJade : family * .45f, 32);
             icons.Add(new(linked[i].Item, center, 32, Color.White*jOpacity));
         }
-        string trackEffect = comparing ? $"剑魂攻速 +{SoulJiansuTracks.Read(original).SpeedPercent}% → +{speedPercent}%" :
-            JPreviewMove ? $"松手后 · 剑魂攻速 +{speedPercent}%" : speedPercent > 0 ? $"同族星轨 · 剑魂攻速 +{speedPercent}%" :
-            linked.Length > 0 ? "同族星轨 · 邻接主攻剑位可提速" : "靠近同族剑星可成轨";
+        string trackEffect = !focus.Unlocked ? "暂停位不参与成轨" :
+            linked.Length == 0 ? "移近同族剑星可成轨" :
+            speedPercent >= SoulJiansuTracks.MaxSpeedPercent ? "星轨攻速已达上限" :
+            $"每颗成轨主攻星 +{SoulJiansuTracks.PercentPerMain}% · 上限 +{SoulJiansuTracks.MaxSpeedPercent}%";
         if (JTallDetail) DrawJiansuObjective(trackEffect,x,JTop+738,w,26,35,2);
         else JText(jBody, trackEffect, x, JTop + 520, 13, JMuted);
 
@@ -147,6 +163,13 @@ public partial class SoulUI
         JSection("族阶位", x, JFamilyButton.Y + (JTallDetail ? 37 : 17), w, !comparing && focus.Family.Length > 0
             ? JHover(JFamilyButton) ? "查看同族武器" : "同族图鉴" : "");
         var growth = JiansuGrowth(soul, focus.Family);
+        if (comparing && focus.Family.Length > 0)
+        {
+            int before = JTier(original,focus.Family), after = JTier(soul,focus.Family);
+            if (before != after)
+                JText(jBody,$"{before} → {after} 阶",x+w,JFamilyButton.Y+(JTallDetail ? 37 : 17),
+                    JTallDetail ? 25 : 15,after > before ? JJade : JPale,1);
+        }
         JBox(x, JFamilyButton.Y + (JTallDetail ? 76 : 47), w, 2, JDim * .25f);
         if (growth.Progress > 0)
         {
@@ -194,6 +217,15 @@ public partial class SoulUI
         JText(jKai, "取回剑库", x + w * .5f, by + 22, JCompact ? JCompactSize : 14, JInk, .5f);
     }
 
+    private static int JTier(SoulItem soul,string family) => family switch
+    {
+        "矿石族" => BondSnapshot.Ore(soul).Tier,
+        "木质族" => BondSnapshot.Wood(soul).Tier,
+        "飞刃族" => FlyingBladeFamily.Stage(soul),
+        "剑灵" => LivingArmamentProgression.For(soul).Tier,
+        _ => 0
+    };
+
     private static (string Label, float Progress) JiansuGrowth(SoulItem soul, string family)
     {
         if (family is "矿石族" or "木质族")
@@ -206,7 +238,8 @@ public partial class SoulUI
         {
             int stage = FlyingBladeFamily.Stage(soul), count = FlyingBladeFamily.Count(soul);
             int max = FlyingBladeFamily.Stages[^1];
-            return ($"{family} · 第 {stage} 阶　{count}/{max}", Math.Clamp(count / (float)max, 0, 1));
+            string goal = stage < FlyingBladeFamily.Stages.Length ? $" · 再寄宿 {FlyingBladeFamily.Stages[stage]-count} 把进阶" : " · 满阶";
+            return ($"{family} · 第 {stage} 阶　{count}/{max}{goal}", Math.Clamp(count / (float)max, 0, 1));
         }
         if (family == "剑灵")
         {

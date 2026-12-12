@@ -5,7 +5,7 @@ namespace ZenithReborn;
 
 public partial class SoulUI
 {
-    private sealed record JFlight(Item Item, int Slot, Vector2 Start, Vector2 End, bool Returning, float At);
+    private sealed record JFlight(Item Item, int Slot, Vector2 Start, Vector2 End, bool Returning, float At, bool Promoted);
     private sealed record JComparison(Item Before, Item After, float Until);
     private static JFlight jFlight;
     private static JComparison jCompare;
@@ -21,11 +21,11 @@ public partial class SoulUI
             JiansuLibraryList.Top + 20, JiansuLibraryList.Bottom - 20));
     }
 
-    private static void JStartFlight(Item item, int slot, Vector2 from, Vector2 to, bool returning)
+    private static void JStartFlight(Item item, int slot, Vector2 from, Vector2 to, bool returning, bool promoted = false)
     {
         jCompare = null;
         if (!jAnimate) return;
-        jFlight = new(item, slot, from, to, returning, JNow);
+        jFlight = new(item, slot, from, to, returning, JNow, promoted);
         JBusy(returning ? .65f : 1.95f);
     }
 
@@ -35,7 +35,19 @@ public partial class SoulUI
         float age = JFlightAge, duration = JFlightTime;
         if (age > duration + .56f) { jFlight = null; return; }
         if (f.Returning) JRipple(f.Start, 24, age, .34f);
-        if (age >= duration) return;
+        if (age >= duration)
+        {
+            if (f.Promoted)
+            {
+                float t = JUnit((age-duration)/.56f);
+                for (int i=0;i<12;i++)
+                {
+                    Vector2 d = JDirection(i*MathHelper.TwoPi/12);
+                    JDiamond(f.End+d*(34+44*JOut(t)),4*(1-t),JPale*(1-t));
+                }
+            }
+            return;
+        }
         Vector2 Point(float t)
         {
             float u = JOut(t);
@@ -132,7 +144,16 @@ public partial class SoulUI
             {
                 JLine(a,b,ink*.82f,1.5f);
                 float u = formed < 1 ? formed : JElapsed(jFocusAt,.42f);
-                if (u < 1) JSolid(Vector2.Lerp(a,b,u),3,JInk*shine);
+                if (u < 1)
+                {
+                    Vector2 head = Vector2.Lerp(a,b,u);
+                    if (formed<1)
+                    {
+                        JLine(Vector2.Lerp(a,b,Math.Max(0,u-.16f)),head,ink*.47f,3);
+                        JHalo(head,18,ink*.72f);
+                    }
+                    JSolid(head,3,JInk*shine);
+                }
             }
         }
         foreach (var key in jSegments.Keys.Where(k=>!seen.Contains(k)).ToArray()) jSegments.Remove(key);

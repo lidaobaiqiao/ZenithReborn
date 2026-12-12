@@ -76,7 +76,8 @@ public partial class SoulUI
     private static void DrawDomainBackdrop(Rectangle panel)
     {
         EnsureEffects();float t=(float)(UiTime%3600),open=Ease((float)(UiTime-openedAt)/.55f);
-        Box(panel,SoulPalette.Backdrop);
+        Box(panel,JNavigation ? JNight : SoulPalette.Backdrop);
+        if (JNavigation && !jAnimate) t=0;
         // 稀疏背景以不同速度漂移；前景剑环保持固定，保证点击位置稳定。
         Vector2 mouse=new(Main.mouseX/(float)Math.Max(1,panel.Width)-.5f,Main.mouseY/(float)Math.Max(1,panel.Height)-.5f);
         // 极简：只保留单一一团主色低强度光晕，去掉青色+紫色双光斑造成的脏感。
@@ -90,6 +91,7 @@ public partial class SoulUI
             float flicker=.14f+.12f*MathF.Sin(t*(.4f+i%4*.2f)+i);
             Glow(at,1+i%2,SoulPalette.TextSub,flicker*open);
         }
+        if (JNavigation) return;
         float horizon=panel.Height*.72f;
         for(int i=0;i<8;i++)
         {

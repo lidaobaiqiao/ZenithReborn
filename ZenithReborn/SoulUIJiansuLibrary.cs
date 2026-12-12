@@ -283,6 +283,15 @@ public partial class SoulUI
         bool drawn = jiansuHostDrag?.InventorySlot == entry.BackpackSlot;
         bool lit = slot != null ? slot.Id == (focus ?? hovered)?.Id : drawn || located || focus == null && JHover(box);
         bool flash = jFlight is { Returning:true } f && ReferenceEquals(f.Item,entry.Item) && JFlightAge >= JFlightTime;
+        if (lit || JHover(box))
+        {
+            Color wash = (paused ? JMuted : JJade)*(lit ? .135f : .067f);
+            for (int i=0;i<12;i++)
+            {
+                int x0=box.X+i*box.Width/12;
+                JBox(x0,box.Y+1,box.X+(i+1)*box.Width/12-x0,box.Height-2,wash*(1-i/13f));
+            }
+        }
         Color dot = paused ? JDim : JFamilyColor(entry.Family);
         Vector2 p = new(JCompact ? 14 : 66,center);
         if (!paused) JHalo(p,lit ? 28 : 16,dot*(lit ? .85f : .38f));
@@ -297,7 +306,7 @@ public partial class SoulUI
         if (flash) JHalo(icon,52,JInk*(1-JElapsed(jFlight.At+JFlightTime,.32f)));
         icons.Add(new(entry.Item,icon,JCompact ? 44 : 32,Color.White*(paused ? .30f : lit ? 1 : .76f), Paused: JCompact && paused));
         JText(jBody,JFit(jBody,entry.Item.Name,size,width),x,jSortDamage ? center-size*.54f : center,
-            size,paused ? JMuted : JInk);
+            size,paused ? JMuted : lit ? JJade : JInk);
         if (jSortDamage)
             JText(jBody,JCompact ? $"伤害 {entry.Item.damage}" : $"伤害 {entry.Item.damage} · 暴击 {entry.Item.crit}%",
                 x,center+size*.68f,JCompact ? size*.8f : 11.5f,JMuted);

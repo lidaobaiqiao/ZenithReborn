@@ -53,8 +53,12 @@ def collect():
     shared = jiansu + [catalogue, fixture]
     shared += [SOURCE / name for name in ("WeaponFamilyTags.cs", "SlotProgression.cs", "Progression.cs",
                                          "BondSnapshot.cs", "LivingArmamentProgression.cs")]
+    # 剑位摘要只引用能力短名，长篇规则仍由图鉴绘制。
+    shared.append(SOURCE / "WeaponFamilies.cs")
+    rules = ("PrehardOreTypes", "EarlySwordRules", "CavernSwordRules", "MainlineSwordRules", "PhaseSwordRules")
+    skill_names = [s for rule in rules for s in literals(SOURCE / (rule + ".cs")) if len(s) <= 12]
     locale = (SOURCE / "Localization/zh-Hans.hjson").read_text(encoding="utf-8-sig")
-    body = characters([TITLES, JIANSU_COPY, locale, *(s for path in shared for s in literals(path))])
+    body = characters([TITLES, JIANSU_COPY, locale, *skill_names, *(s for path in shared for s in literals(path))])
     return {"InkTitle": characters([TITLES, *names, *sample_titles, *preview_titles]), "InkBody": body, "InkKai": body}
 
 

@@ -20,6 +20,8 @@ public partial class SoulUI
             jCompare = new(soul.ItemAt(jiansuDrag.Swap),jiansuDrag.Item,JNow+2);
         else if (jiansuDrag != null) jCompare = null;
         bool preview = jiansuHostDrag?.Drop?.Preview != null;
+        // 排布时旧详情的退场快照会把上一帧的成轨数留在右栏。
+        bool live = preview || JPreviewMove;
         bool arriving = jAnimate && jFlight is {Returning:false} flight && pinned?.Id == flight.Slot &&
             ReferenceEquals(flight.Item,pinned.Item) && JFlightAge < JFlightTime+.48f;
         var desired = fallback == null || arriving ? null : new JDetailState(fallback,links,speed,pinned != null);
@@ -39,7 +41,7 @@ public partial class SoulUI
         jDetail = desired;
         try
         {
-            if (jOutgoing != null && !preview && jAnimate && JNow-jExitAt < .15f)
+            if (jOutgoing != null && !live && jAnimate && JNow-jExitAt < .15f)
             {
                 var old = jOutgoing;
                 float p = JElapsed(jExitAt,.15f);
@@ -51,7 +53,8 @@ public partial class SoulUI
             }
             jOutgoing = null;
             if (desired == null && !preview) return;
-            jDetailAge = jAnimate && pinned != null && !preview ? JNow-jDetailAt : 10;
+            if (live) jDetailAt = JNow - 10;
+            jDetailAge = jAnimate && pinned != null && !live ? JNow-jDetailAt : 10;
             if (pinned != null && !preview) DrawJLeader(pinned,JOut(jDetailAge/.28f));
             if (jDetailAge >= .28f)
                 DrawJiansuDetail(soul,player,fallback,links,speed,icons,1);
@@ -146,10 +149,17 @@ public partial class SoulUI
             for (int k=0;k<3;k++)
             {
                 int y=top+(JTallDetail ? 52+k*48 : 29+k*23);
-                if (i==1 && MathF.Abs(a[k]-b[k])>.001f) JLine(origin,y-6,origin,y+6,JJade,2);
+                Color valueColor = JInk;
+                if (i==1 && MathF.Abs(a[k]-b[k])>.001f)
+                {
+                    int sign = b[k]>a[k] ? 1 : -1;
+                    valueColor = sign>0 ? JJade : new Color(242,151,120);
+                    JLine(origin-5,y+3*sign,origin,y-3*sign,valueColor,2);
+                    JLine(origin,y-3*sign,origin+5,y+3*sign,valueColor,2);
+                }
                 JText(jKai,names[k],origin+10,y,JTallDetail ? 25 : 13,JMuted);
                 JText(jBody,(i==0 ? a[k] : b[k]).ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)
-                    +(k==1 ? "%" : ""),origin+146,y,JTallDetail ? 25 : 14,JInk,1);
+                    +(k==1 ? "%" : ""),origin+146,y,JTallDetail ? 25 : 14,valueColor,1);
             }
         }
     }

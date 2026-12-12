@@ -309,6 +309,7 @@ public partial class SoulUI
             if (!available.IsOpen(id)) JRing(jView.Project(point), 18 * jView.IconScale, JMuted * .55f, 28, true);
             else if (jiansuHosting && id == target && LibraryItems(Main.LocalPlayer).Any(index => JCanFill(soul,id,Main.LocalPlayer.inventory[index]))) JDiamond(jView.Project(point), 5, JGold);
         }
+        DrawJFormationEye(occupied);
     }
 
     private static Rectangle DrawJiansuStar(JiansuSlot star, bool selectedStar, bool hovered,
@@ -339,6 +340,16 @@ public partial class SoulUI
         float unlock = jAnimate ? JUnit((float)JNewStarAge(star.Item)/.50f) : 1;
         if (unlock<1) JRing(p,extent,JMuted*(1-unlock),32,true);
         DrawStarBody(p, shape, face, rim*(.3f+.7f*unlock), fill);
+        if (star.Unlocked && !n.Yielding)
+        {
+            float light = active*bright*unlock*(1-selected);
+            bool spike = shape==JShape.Strike;
+            JSolid(p,face*.86f,tint*(.36f*light),spike);
+            JSolid(p,face*.70f,JNight*(.61f*light),spike);
+            JSolid(p-new Vector2(.31f,.40f)*face,face*.14f,JInk*(.54f*light),spike);
+            if (shape==JShape.Fate)
+                for (int i=0;i<4;i++) JDiamond(p+JDirection(i*MathHelper.PiOver2)*extent,2.6f*unit,JPale*light);
+        }
         if (selected > .01f)
         {
             JHalo(p,(int)(extent*1.55f),Color.White*selected);
