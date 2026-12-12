@@ -361,6 +361,8 @@ public partial class SoulUI
     {
         if (HandleJiansuMenus(pointer)) return true;
         if (!SoulJiansuPlacement.WideSky && page == SoulUIPages.Weapons && JMotionButton.Contains(pointer)) { ToggleJMotion(); return true; }
+        // 宽屏的难度入口收在设置菜单里，确认和取消仍落在排布、寄宿两个按钮上，提示期间先按它们处理。
+        if (SoulJiansuPlacement.WideSky && JConfirmDifficulty && HandleJiansuDifficulty(pointer)) return true;
         if (!SoulJiansuPlacement.WideSky && HandleJiansuDifficulty(pointer)) return true;
         if (!SoulJiansuPlacement.WideSky && page == SoulUIPages.Weapons && JLegacyButton.Contains(pointer)) return ToggleJiansuPreview();
         if (JCloseButton.Contains(pointer))
