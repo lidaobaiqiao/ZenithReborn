@@ -66,6 +66,7 @@ public sealed partial class JiansuWorldRenderCheck : ModSystem
                 Prepare(Main.LocalPlayer);
                 delay = 8;
             }
+            if (TestMotion) DriveInteraction();
         }
         catch (Exception error) { Fail(error); }
     }

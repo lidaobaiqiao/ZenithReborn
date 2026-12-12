@@ -116,15 +116,17 @@ public partial class SoulUI
         }
     }
 
+    private const int JNameRows = 5, JNameLimit = 4 * JNameRows;
+
     private static void DrawJName(string name, float x, float y, float size, float step)
     {
         int index = 0;
         foreach (var rune in name.EnumerateRunes())
         {
             float a = JSectionAlpha(.28f + index*.05f);
-            if (index >= 20) break;
-            string glyph = index==19 && name.EnumerateRunes().Count()>20 ? "…" : rune.ToString();
-            JVertical(jTitle,glyph,x+index/5*36,y+index%5*step,size,step,JInk*a);
+            if (index >= JNameLimit) break;
+            string glyph = index==JNameLimit-1 && name.EnumerateRunes().Count()>JNameLimit ? "…" : rune.ToString();
+            JVertical(jTitle,glyph,x+index/JNameRows*step,y+index%JNameRows*step,size,step,JInk*a);
             index++;
         }
     }

@@ -4,7 +4,7 @@
 
 ```text
 生成命令 : python checks/build_file_index.py      （配套审计：python checks/map_audit.py）
-生成时间 : 2026-12-11 22:21:45
+生成时间 : 2026-12-12 14:36:06
 数据来源 : docs/archive/codebase-map-survey-2026-11-03/ 下 9 份分组调查报告（A~I）的六列索引表
 索引条目 : 1093 条（去重合并 4 次重复出现；报告未覆盖的人工补写 381 条）
 覆盖口径 : 仓库内全部自有文件，与 checks/map_audit.py 的分母一致
@@ -523,7 +523,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/ZenithPrototypeCheck/InkFontRenderCheck.cs` | 字形图形验证夹具 | 验证体系 / 界面 | 加载真实打包的三套图集，在游戏 GPU 上绘制两种分辨率的横排、竖排和小字号样张，记录纹理规格及包摘要 | SoulInkFont、run_ink_font_gpu.ps1 | 阶段 A |
 | `checks/ZenithPrototypeCheck/JiansuArrangementProbe.cs` | 剑宿多分辨率排布夹具 | 验证体系 / 界面 | 模拟正式输入逐星点击、核对命中框、拖动与临时让位，并原生保存后读回坐标 | JiansuWorldRenderCheck、SoulUIJiansuArrangement | 阶段 D |
 | `checks/ZenithPrototypeCheck/JiansuHostingProbe.cs` | 剑宿寄宿实机检查 | 验证体系 / 界面 | 按实际输入测试寄宿、交换、取回、满背包、锁槽、重复剑及陈旧拖拽 | JiansuWorldRenderCheck、run_jiansu_world_render.ps1 | 阶段 E |
-| `checks/ZenithPrototypeCheck/JiansuMotionProbe.cs` | 剑宿动效验收 | 验证体系 / 界面 | 在世界图层静置十秒计帧，单独按游戏时间间隔采集生产界面序列 | JiansuWorldRenderCheck、JiansuArrangementProbe | 交互语言 |
+| `checks/ZenithPrototypeCheck/JiansuMotionProbe.cs` | 剑宿动效验收 | 验证体系 / 界面 | 在世界图层分别统计静置、拖拽和改选帧率，按游戏时间采集连续帧并核对取回落点 | JiansuWorldRenderCheck、JiansuArrangementProbe | 交互语言 |
 | `checks/ZenithPrototypeCheck/JiansuMultiplayerCheck.cs` | 剑宿三端星轨同步夹具 | 验证体系 / 联机 | 核验默认与拖动后的坐标、同族星轨、攻速及同一主攻弹体在三端的身份 | MultiplayerFixtureSession、run_flying_multiplayer.ps1 | 阶段 D |
 | `checks/ZenithPrototypeCheck/JiansuPositionCheck.cs` | 剑宿坐标回归 | 验证体系 / 存档 | 核对全部真实剑位、原生物品往返、旧档默认、坏数据回落和复制独立性 | SoulItemJiansuPositions、SoulUIJiansuView | 阶段 C |
 | `checks/ZenithPrototypeCheck/JiansuTrackCheck.cs` | 剑宿成轨回归 | 验证体系 / 剑宿 | 同族、距离、支援、槽位、封顶、原生发射及图形端拖拽提交的检查 | SwingCheck、JiansuWorldRenderCheck、JiansuMultiplayerCheck | 阶段 F |

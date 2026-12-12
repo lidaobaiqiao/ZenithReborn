@@ -94,18 +94,19 @@ public partial class SoulUI
         HighlightReturnedSword(soul, index);
     }
 
-    private static void HighlightReturnedSword(SoulItem soul, int index)
+    private static Vector2? HighlightReturnedSword(SoulItem soul, int index)
     {
         if (!JMatchesWeapon(Main.LocalPlayer.inventory[index].type, JQuery(SoulUIPages.Weapons).Trim()))
             ChangeJQuery(SoulUIPages.Weapons, "");
         if (jiansuLibraryFilter is 2 or 3) jiansuLibraryFilter = 0;
         var shelf = ReadJiansuLibrary(JiansuSlots(soul), Main.LocalPlayer);
         var row = shelf.Rows.FirstOrDefault(r => r.Entry.BackpackSlot == index);
-        if (row == null) return;
+        if (row == null) return null;
         jScrollTarget = -1;
         locatedBackpackSlot = index;
         locatedBackpackSword = row.Entry.Item;
         jiansuLibraryScroll = Math.Clamp(shelf.Scroll + row.Bounds.Center.Y - JiansuLibraryList.Center.Y, 0, shelf.Limit);
+        return new Vector2(JLibraryIconX, row.Bounds.Center.Y + shelf.Scroll - jiansuLibraryScroll);
     }
 
     private static void FocusJiansuStar(SoulItem soul, int id)
@@ -294,7 +295,7 @@ public partial class SoulUI
         if (lit) JLine(x-68,center-14,x-68,center+14,JJade,JCompact ? 4 : 2);
         Vector2 icon = new(JLibraryIconX,center);
         if (flash) JHalo(icon,52,JInk*(1-JElapsed(jFlight.At+JFlightTime,.32f)));
-        icons.Add(new(entry.Item,icon,JCompact ? 44 : 32,Color.White*(paused ? .30f : lit ? 1 : .76f)));
+        icons.Add(new(entry.Item,icon,JCompact ? 44 : 32,Color.White*(paused ? .30f : lit ? 1 : .76f), Paused: JCompact && paused));
         JText(jBody,JFit(jBody,entry.Item.Name,size,width),x,jSortDamage ? center-size*.54f : center,
             size,paused ? JMuted : JInk);
         if (jSortDamage)

@@ -69,13 +69,21 @@ foreach ($screen in $screens) {
     $process = Start-Process -FilePath $loader -ArgumentList $arguments -WorkingDirectory $LoaderRoot -PassThru -WindowStyle Hidden `
         -Environment $settings -RedirectStandardOutput "$output/B1-$dimensions-stdout.log" -RedirectStandardError "$output/B1-$dimensions-stderr.log"
     Write-Output "剑宿隔离图形客户端 $dimensions，PID $($process.Id)"
-    if (-not $process.WaitForExit(180000)) { throw "剑宿回放超时，看日志 $output；保留客户端正常退出" }
+    if (-not $process.WaitForExit($(if ($Motion) { 300000 } else { 180000 }))) { throw "剑宿回放超时，看日志 $output；保留客户端正常退出" }
     if (-not (Test-Path -LiteralPath $reportPath)) { throw "没有生成本轮回执：$reportPath" }
     $report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
     $packageHash = (Get-FileHash -LiteralPath "$profile/Mods/ZenithReborn.tmod").Hash
     if ($Motion) {
         if (!$report.passed -or $process.ExitCode -ne 0 -or $report.testedPackageSha256 -ne $packageHash -or
             $report.elapsedSeconds -lt 10 -or $report.frames -le 0) { throw "动效证据不完整：$reportPath" }
+        $landing = $report.returnEvidence
+        if (!$landing -or $landing.fromFilter -ne 2 -or $landing.finalFilter -ne 0 -or
+            $landing.endX -ne $landing.rowX -or $landing.endY -ne $landing.rowY) { throw "取回落点与名牌不符：$reportPath" }
+        foreach ($action in @('drag','selection')) {
+            $rate = @($report.interactionRates | Where-Object action -eq $action)
+            if ($rate.Count -ne 1 -or $rate[0].seconds -lt 10 -or $rate[0].frames -le 0) { throw "交互计帧缺失：$action" }
+            Write-Output "剑宿 $dimensions，$action $($rate[0].fps) FPS"
+        }
         Write-Output "剑宿 $dimensions，静置 $($report.elapsedSeconds) 秒，$($report.frames) 帧，$($report.fps) FPS，游戏时间推进 $($report.gameSeconds) 秒"
         continue
     }

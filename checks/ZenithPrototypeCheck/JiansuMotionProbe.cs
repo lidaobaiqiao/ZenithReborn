@@ -22,9 +22,85 @@ public sealed partial class JiansuWorldRenderCheck
         set => typeof(SoulUI).GetField("jClock",Hidden).SetValue(null,value);
     }
 
+    private bool measuringInteractions;
+    private readonly List<object> interactionRates = [];
+    private readonly Stopwatch interactionWatch = new();
+    private int interactionFrames, focusedFrames, changes, lastSlot = -1;
+    private object heldDrag, returnEvidence;
+    private Vector2 dragAnchor, selectA, selectB;
+    private double idleSeconds, idleGameSeconds, interactionClock;
+    private static readonly System.Reflection.FieldInfo DragField = typeof(SoulUI).GetField("jiansuDrag", Hidden);
+    private static readonly System.Reflection.FieldInfo FocusField = typeof(SoulUI).GetField("jTrackFocus", Hidden);
+
+    // 在真实 Draw 的前后接入模拟输入。保留两帧之间的按住状态，避免物理鼠标松开覆盖模拟拖动。
+    private void DriveInteraction()
+    {
+        if (!measuringInteractions) return;
+        var pp = Main.graphics.GraphicsDevice.PresentationParameters;
+        void Input(Vector2 at, bool down, bool press) =>
+            JiansuArrangementProbe.Input(at, pp.BackBufferWidth, pp.BackBufferHeight, down, press);
+        if (!interactionWatch.IsRunning)
+        {
+            var nodes = JiansuArrangementProbe.Nodes(soul);
+            dragAnchor = selectA = nodes[0];
+            selectB = nodes[15];
+            interactionClock = MotionClock;
+            interactionWatch.Start();
+        }
+        float seconds = (float)interactionWatch.Elapsed.TotalSeconds;
+        if (interactionRates.Count == 0)
+        {
+            if (heldDrag == null) Input(dragAnchor,true,true);
+            else DragField.SetValue(null,heldDrag);
+            Input(dragAnchor + new Vector2(68 * MathF.Sin(seconds*4), 50 + 15*MathF.Cos(seconds*4)),true,false);
+        }
+        else
+        {
+            int id = (int)(seconds / .4f) % 2 == 0 ? 0 : 15;
+            if (id == lastSlot) return;
+            Vector2 at = id == 0 ? selectA : selectB;
+            Input(at,true,true);
+            Input(at,false,false);
+            if ((int)FocusField.GetValue(null) != id) throw new InvalidOperationException("选星计帧未切到目标星");
+            lastSlot = id;
+            changes++;
+        }
+    }
+
+    private bool FinishInteractionFrame()
+    {
+        if (!interactionWatch.IsRunning) return false;
+        bool dragging = interactionRates.Count == 0;
+        if (dragging)
+        {
+            heldDrag = DragField.GetValue(null);
+            if (heldDrag?.GetType().GetProperty("Moving").GetValue(heldDrag) is not true)
+                throw new InvalidOperationException("计帧期间没有实际拖起剑星");
+            DragField.SetValue(null,null);
+        }
+        interactionFrames++;
+        if (Main.instance.IsActive && !Main.gamePaused) focusedFrames++;
+        double seconds = interactionWatch.Elapsed.TotalSeconds;
+        if (seconds < 10) return false;
+        double advanced = MotionClock - interactionClock;
+        if (advanced < 9 || focusedFrames < interactionFrames*.95 || !dragging && changes < 20)
+            throw new InvalidOperationException($"拖拽={dragging}，活动帧 {focusedFrames}/{interactionFrames}，游戏时间 {advanced}，选星 {changes}");
+        interactionRates.Add(new { action = dragging ? "drag" : "selection", seconds, frames=interactionFrames,
+            activeFrames=focusedFrames, gameSeconds=advanced, selectionChanges=changes, fps=Math.Round(interactionFrames/seconds,2) });
+        interactionWatch.Reset();
+        heldDrag = null;
+        interactionFrames = focusedFrames = 0;
+        return interactionRates.Count == 2;
+    }
+
     private void MeasureAndCaptureMotion()
     {
         var pp = Main.graphics.GraphicsDevice.PresentationParameters;
+        if (measuringInteractions)
+        {
+            if (FinishInteractionFrame()) WriteMotionReport();
+            return;
+        }
         if (!idleWatch.IsRunning)
         {
             if (requestedWidth == 1920 && (pp.BackBufferWidth != 1920 || pp.BackBufferHeight != 1080))
@@ -39,17 +115,29 @@ public sealed partial class JiansuWorldRenderCheck
         idleWatch.Stop();
         double elapsedSeconds = idleWatch.Elapsed.TotalSeconds;
         double gameSeconds = MotionClock-clockStart;
-        if (requestedWidth==1920 && (gameSeconds<9 || activeFrames<frames*.95))
+        if (gameSeconds<9 || activeFrames<frames*.95)
             throw new InvalidOperationException($"静置时窗口失焦或游戏暂停，活动帧 {activeFrames}/{frames}，游戏时间 {gameSeconds}");
-        var series = ReplayMotion();
+        idleSeconds = elapsedSeconds;
+        idleGameSeconds = gameSeconds;
+        measuringInteractions = true;
+    }
+
+    private void WriteMotionReport()
+    {
+        var pp = Main.graphics.GraphicsDevice.PresentationParameters;
+        double elapsedSeconds = idleSeconds, gameSeconds = idleGameSeconds;
+        measuringInteractions = false;
+        typeof(SoulUI).GetMethod("ResetJiansuInput", Hidden).Invoke(null,null);
+        typeof(SoulUI).GetMethod("ClearJMotion", Hidden).Invoke(null,null);
+        var capturedSeries = ReplayMotion();
         string stem = $"B1-{requestedWidth}x{requestedHeight}";
         File.WriteAllText(Path.Combine(output, stem+".json"), JsonSerializer.Serialize(new
         {
             passed = true, actualGpu=true, actualWorld=true, actualProductionUi=true, requestedWidth, requestedHeight,
             actualWidth=pp.BackBufferWidth, actualHeight=pp.BackBufferHeight, uiScale=Main.UIScale,
             frames, activeFrames, elapsedSeconds, gameSeconds, fps=Math.Round(frames/elapsedSeconds,2),
-            method="OnPostDraw idle interval before any frame readback; series sampled separately in game time",
-            series, testedPackageSha256=Hash(Path.Combine(saveRoot,"Mods","ZenithReborn.tmod"))
+            method="OnPostDraw idle, drag and selection intervals before readback; series sampled separately in game time",
+            interactionRates, returnEvidence, series=capturedSeries, testedPackageSha256=Hash(Path.Combine(saveRoot,"Mods","ZenithReborn.tmod"))
         },new JsonSerializerOptions {WriteIndented=true}));
         finished=true;
         Main.instance.Exit();
@@ -156,7 +244,20 @@ public sealed partial class JiansuWorldRenderCheck
         Series("11-寄宿流星",110);
         Series("12-落点双环与迸开",70);
         Series("13-寄宿后引线与详情",145);
+        Tap(filters[2].Center.ToVector2());
+        if ((int)Field("jiansuLibraryFilter") != 2) throw new InvalidOperationException("取回前没有切到已在阵中");
         Click("JReturnButton"); Away();
+        int bag = Array.IndexOf(Main.LocalPlayer.inventory,item);
+        if (bag < 0 || (int)Field("jiansuLibraryFilter") != 0) throw new InvalidOperationException("取回未显示真实背包行");
+        var flight = Field("jFlight");
+        var endpoint = (Vector2)flight.GetType().GetProperty("End").GetValue(flight);
+        int scroll = (int)Field("jiansuLibraryScroll");
+        Vector2 expected = Row(bag,true);
+        expected.X = (int)typeof(SoulUI).GetProperty("JLibraryIconX",Hidden).GetValue(null);
+        if (scroll != (int)Field("jiansuLibraryScroll") || expected != endpoint ||
+            !ReferenceEquals(flight.GetType().GetProperty("Item").GetValue(flight),item))
+            throw new InvalidOperationException("取回流星与可见名牌图标中心不吻合");
+        returnEvidence = new { bag, scroll, fromFilter=2, finalFilter=0, endX=endpoint.X,endY=endpoint.Y,rowX=expected.X,rowY=expected.Y };
         if (!soul.ItemAt(12).IsAir) throw new InvalidOperationException("取回失败");
         Series("14-取回剑库与行亮起",85);
         Tap(filters[1].Center.ToVector2());
@@ -193,7 +294,12 @@ public sealed partial class JiansuWorldRenderCheck
         var swapped=JiansuArrangementProbe.Nodes(soul);
         if (Vector2.Distance(swapped[0],nodes[2])>1 || Vector2.Distance(swapped[2],nodes[0])>1)
             throw new InvalidOperationException("换位未同时提交");
+        Set("feedbackUntil",0UL);
+        Row(13); // 保证暂停位与撤销提示同时可见。
+        Away();
         Series("19-换位后两秒与收回",330);
+        if (!((string)Field("jHint")).Contains("Ctrl+Z") || (bool)typeof(SoulUI).GetMethod("Available",Hidden).Invoke(null,[soul,13]))
+            throw new InvalidOperationException("暂停位或撤销提示不符合预期");
         if (Field("jCompare")!=null) throw new InvalidOperationException("换位对比未收回");
         if (typeof(SoulUI).GetMethod("UndoJiansuLayout",Hidden).Invoke(null,[soul]) is not true ||
             !JiansuArrangementProbe.SameNodes(nodes,JiansuArrangementProbe.Nodes(soul)))
@@ -218,6 +324,12 @@ public sealed partial class JiansuWorldRenderCheck
         if (Directory.GetFiles(Path.Combine(output,$"{w}x{h}","22-关闭动效静止对照"),"*.png").Select(Hash).Distinct().Count()!=1)
             throw new InvalidOperationException("关闭动效后画面仍变化");
         Click("JMotionButton");
+        Preset(0); Wait(.5f); Wait(.5f);
+        var named = soul.ItemAt(0);
+        named.SetNameOverride("铜短剑铜短剑铜短剑铜短剑铜短剑铜短剑铜短剑");
+        Tap(JiansuArrangementProbe.Nodes(soul)[0],true); Away();
+        Series("25-二十一字剑名与朱砂印",260);
+        named.ClearNameOverride();
         return series.OrderBy(s=>s.ToString(),StringComparer.Ordinal).ToList();
     }
 }

@@ -92,11 +92,11 @@ public partial class SoulUI
             JText(jKai, drop.Exchange ? "交换预览" : "寄宿预览", JInspectWeapon.Center.X, JInspectWeapon.Center.Y, JCompact ? 22 : 14, JJade, .5f);
         else if (WeaponCatalogue.TryGet(weapon.type, out _))
             JText(jKai, JCompact ? "图鉴" : "查看图鉴", JInspectWeapon.Center.X, JInspectWeapon.Center.Y, JCompact ? 22 : 14, JHover(JInspectWeapon) ? JJade : JPale, .5f);
-        int length = Math.Max(1, weapon.Name.EnumerateRunes().Count());
+        int length = Math.Clamp(weapon.Name.EnumerateRunes().Count(), 1, JNameLimit);
         const float size = 30, step = 36;
-        int column = (Math.Min(length,20)-1)/5, rows = (length-1)%5+1;
+        int column = (length-1)/JNameRows, rows = (length-1)%JNameRows+1;
         DrawJName(weapon.Name, x + 130, JTop + 20, size, step);
-        float numbersAt = .33f + Math.Min(length,20)*.05f;
+        float numbersAt = .33f + length*.05f;
         jOpacity = opacity * JSectionAlpha(numbersAt-.05f);
         JSeal(x + 118 + column*36, JTop + 36 + (int)(step * rows), "剑宿", 24);
         string familyNames = WeaponFamilyTags.Of(weapon.type);

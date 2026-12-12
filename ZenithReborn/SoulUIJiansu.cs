@@ -153,7 +153,8 @@ public partial class SoulUI
             foreach (var icon in icons)
             {
                 ArmoryItem(icon.Item, icon.At, icon.Size, icon.Tint);
-                if (icon.Paused) DrawPauseMark(icon.At, 11 * jView.IconScale);
+                if (icon.Paused)
+                    DrawPauseMark(icon.At, JCompact ? Math.Max(11 * jView.IconScale, 4.5f / JPixelScale) : 11 * jView.IconScale);
             }
             if (JTyping) Main.instance.DrawWindowsIMEPanel(new Vector2(JLibraryFind.Left, JLibraryFind.Bottom), .8f);
         }
@@ -207,7 +208,7 @@ public partial class SoulUI
             (jiansuHosting ? "点击查看详情" : "点击查看详情，按住拖动排布") + undo;
         if (!jiansuHosting && JiansuPresetButtons.Any(JHover)) return "套用阵型会重置手动位置 · Ctrl+Z 撤销上一次排布";
         if (JCompact)
-            return (jiansuHosting ? "拖入空处寄宿 · 拖到剑星上交换" : "拖动排布 · Shift+拖动换位 · 同族相邻成轨") +
+            return (jiansuHosting ? "拖入空处寄宿 · 拖到剑星上交换" : "拖动排布 · Shift+拖动换位" + (undo.Length > 0 ? undo : " · 同族相邻成轨")) +
                 $" · Ctrl+F 查找 · {JiansuAssignedKey() ?? "F6"} 旧界面 · Esc 关闭";
         return (jiansuHosting ? "拖入空处寄宿 · 拖到剑星上交换" : "拖动剑星排布 · Shift+拖动交换位置 · 同族相邻自动成轨") + undo + " · " + JFindHelp +
             $" · {JiansuAssignedKey() ?? "F6"} 切回旧界面 · P / Esc 关闭";

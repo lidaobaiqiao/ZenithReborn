@@ -79,7 +79,8 @@ public partial class SoulUI
         {
             jiansuUndo = null;
             jStarStates.Remove(focus.Item);
-            JStartFlight(focus.Item,focus.Id,jView.Project(focus.Position),JRowOrigin(soul,focus.Item),true);
+            jFlight = null;
+            jCompare = null;
             jTrackFocus = -1;
             var next = jiansuLibraryFilter == 3 ? JiansuSlots(soul).FirstOrDefault(s => !s.Unlocked) : null;
             if (next != null) FocusJiansuStar(soul, next.Id);
@@ -87,7 +88,8 @@ public partial class SoulUI
             {
                 int bag = Array.IndexOf(player.inventory, focus.Item, 0, 50);
                 if (jiansuLibraryFilter == 3) jiansuLibraryFilter = jiansuLibraryScroll = 0;
-                if (bag >= 0 && SoulItem.CanHost(focus.Item)) HighlightReturnedSword(soul, bag);
+                if (bag >= 0 && SoulItem.CanHost(focus.Item) && HighlightReturnedSword(soul, bag) is Vector2 landing)
+                    JStartFlight(focus.Item, focus.Id, jView.Project(focus.Position), landing, true);
             }
         }
         DomainNote(success, success ? $"已将{focus.Item.Name}取回背包。" : error);

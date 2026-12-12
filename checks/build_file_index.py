@@ -310,7 +310,7 @@ SUPPLEMENT_ROWS = [
     ('ZenithReborn/SoulUIJiansuMotion.cs', '剑宿时序和联动', '界面 / 剑宿', '客户端动效偏好、游戏时间、焦点切换、滚动定位与可打断的位置过渡', 'SoulUIJiansu、SoulUIJiansuLibrary', '交互语言'),
     ('ZenithReborn/SoulUIJiansuEvents.cs', '剑宿事件动效', '界面 / 剑宿', '寄宿与取回的物品轨迹、星芒涟漪、成轨和光点传播', 'SoulUIJiansuMotion、SoulUIJiansuHosting', '交互语言'),
     ('ZenithReborn/SoulUIJiansuDetailMotion.cs', '剑宿详情过渡', '界面 / 剑宿', '金丝引线、旧详情淡出、竖排标题、分段出现和换剑对比', 'SoulUIJiansuMotion、SoulUIJiansuPanels', '交互语言'),
-    ('checks/ZenithPrototypeCheck/JiansuMotionProbe.cs', '剑宿动效验收', '验证体系 / 界面', '在世界图层静置十秒计帧，单独按游戏时间间隔采集生产界面序列', 'JiansuWorldRenderCheck、JiansuArrangementProbe', '交互语言'),
+    ('checks/ZenithPrototypeCheck/JiansuMotionProbe.cs', '剑宿动效验收', '验证体系 / 界面', '在世界图层分别统计静置、拖拽和改选帧率，按游戏时间采集连续帧并核对取回落点', 'JiansuWorldRenderCheck、JiansuArrangementProbe', '交互语言'),
     ('ZenithReborn/SoulUIJiansuSky.cs', '剑宿天幕绘制', '界面 / 剑宿', '绘制整屏墨气、星野、宿环、职分轮廓、暂停和暗位，调用成轨与焦点动画', 'SoulUIJiansuView、SoulInkFont', '阶段 B'),
     ('ZenithReborn/SoulUIJiansuPanels.cs', '剑宿详情栏', '界面 / 剑宿', '展示有效寄宿、逐剑数值、族阶位、下一目标和取回按钮', 'SoulUIJiansuHosting、BondSnapshot、SoulProgress', '阶段 E'),
     ('checks/ZenithPrototypeCheck/JiansuWorldRenderCheck.cs', '剑宿实机隔离夹具', '验证体系 / 界面', '从真实世界图层回放剑宿和旧界面切换，核对数据只读与截图摘要', 'SoulUIJiansu、run_jiansu_world_render.ps1', '阶段 B'),
