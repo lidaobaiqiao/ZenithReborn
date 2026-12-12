@@ -106,6 +106,7 @@ public partial class SoulUI
 
     private static void DrawJSegments(JiansuLink[] links)
     {
+        var skeleton = JConstellation(links);
         var seen = new HashSet<(int,int,bool)>();
         int step = 0;
         foreach (var link in links.OrderBy(t => t.A.Id == jLit || t.B.Id == jLit ? 0 : 1))
@@ -127,34 +128,50 @@ public partial class SoulUI
                 JBusy(.8f);
             }
             bool lit = aId==jLit || bId==jLit;
+            bool backbone = !sequence && skeleton.Contains((key.Item1,key.Item2));
             seg.Shine.Set(lit ? 1 : 0, lit ? .17f : .09f);
             Vector2 a = jView.Project(link.A.Position), b = jView.Project(link.B.Position);
             if (lit ? bId == jLit : bId == seg.Start) (a,b)=(b,a);
-            float formed = JElapsed(seg.Formed,.45f);
-            float shine = Math.Max(seg.Shine.Value, MathF.Sin(MathHelper.Pi*formed));
-            JLine(a,b,JGold*(jLit >= 0 && !lit ? .086f : .145f),.84f);
-            if (shine <= .001f) continue;
-            Color ink = (sequence ? JJade : JFamilyColor(WeaponFamilyTags.Name(link.Family))) * shine;
+            float formed = JElapsed(seg.Formed,.62f);
+            float shine = JObserving ? 0 : seg.Shine.Value;
             if (sequence)
             {
+                if (shine<=.001f) continue;
                 float d = Vector2.Distance(a,b);
-                for (float t=0;t<d;t+=6) JDot(Vector2.Lerp(a,b,t/d),.88f,ink);
+                for (float t=0;t<d;t+=6) JDot(Vector2.Lerp(a,b,t/d),.88f,JJade*(shine*.66f));
+                continue;
             }
-            else
+            Color family = JFamilyColor(WeaponFamilyTags.Name(link.Family));
+            Color line = Color.Lerp(family,new Color(204,225,250),.58f);
+            if (formed<1 && !JPreviewMove)
             {
-                JLine(a,b,ink*.82f,1.5f);
-                float u = formed < 1 ? formed : JElapsed(jFocusAt,.42f);
-                if (u < 1)
+                float u=JOut(Math.Min(1,formed/.6f))*.5f;
+                Vector2 left=Vector2.Lerp(a,b,u), right=Vector2.Lerp(b,a,u);
+                float pulse=MathF.Sin(MathHelper.Pi*formed);
+                Color light=family*pulse;
+                JLine(a,left,light,1.65f);
+                JLine(b,right,light,1.65f);
+                JHalo(left,21,light);
+                JHalo(right,21,light);
+                JSolid(left,3,JInk*pulse);
+                JSolid(right,3,JInk*pulse);
+                if (formed>.6f)
                 {
-                    Vector2 head = Vector2.Lerp(a,b,u);
-                    if (formed<1)
-                    {
-                        JLine(Vector2.Lerp(a,b,Math.Max(0,u-.16f)),head,ink*.47f,3);
-                        JHalo(head,18,ink*.72f);
-                    }
-                    JSolid(head,3,JInk*shine);
+                    JHalo((a+b)*.5f,42,light);
+                    JHalo(a,58,light);
+                    JHalo(b,58,light);
                 }
             }
+            if (backbone)
+            {
+                float ambient = jLit<0 ? .51f : .23f;
+                JLine(a,b,line*(ambient*JUnit((formed-.5f)*2)),1.02f);
+            }
+            if (shine<=.001f) continue;
+            JLine(a,b,family*(shine*.26f),3.5f);
+            JLine(a,b,line*(shine*.94f),1.45f);
+            float progress=JElapsed(jFocusAt,.42f);
+            if (progress<1) JSolid(Vector2.Lerp(a,b,progress),3,JInk*shine);
         }
         foreach (var key in jSegments.Keys.Where(k=>!seen.Contains(k)).ToArray()) jSegments.Remove(key);
         if (!JPreviewMove)

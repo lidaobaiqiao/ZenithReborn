@@ -4,45 +4,27 @@ namespace ZenithReborn;
 
 public partial class SoulUI
 {
-    // 阵眼只占用空白，不新增可点击剑位。暗位及让位中的剑星也参与避让。
-    private static void DrawJFormationEye(List<Vector2> seats)
+    // 每个同族连通分量取最短生成树。仅决定常亮的线，不改变真实星轨与收益。
+    private static HashSet<(int,int)> JConstellation(JiansuLink[] links)
     {
-        Vector2 c = JCenter;
-        float r = 66;
-        foreach (var seat in seats)
+        var parent = new Dictionary<(SwordFamily,int),int>();
+        var edges = new HashSet<(int,int)>();
+        int Root(SwordFamily family,int id)
         {
-            Vector2 offset = jView.Project(seat) - c;
-            r = Math.Min(r, offset.Length() - (offset.Y < 0 ? 46 : 34)*jView.IconScale);
+            while (parent.TryGetValue((family,id),out int next)) id=next;
+            return id;
         }
-        if (r < 15) return;
-        float a = JUnit((r-15)/17) * (jLit >= 0 ? .64f : .9f);
-        Color jade = JJade*a, gold = JPale*a;
-        JHalo(c,(int)(r*2.3f),jade*.47f);
-        JRing(c,r,gold*.44f,64);
-        JRing(c,r*.84f,jade*.32f,64,true);
-        for (int i=0;i<24;i++)
+        foreach (var link in links.Where(t=>!t.Sequence && !JInFlight(t.A.Id) && !JInFlight(t.B.Id))
+                     .OrderBy(t=>Vector2.DistanceSquared(t.A.Position,t.B.Position))
+                     .ThenBy(t=>t.A.Id).ThenBy(t=>t.B.Id))
         {
-            Vector2 d = JDirection(i*MathHelper.TwoPi/24);
-            if (i%6==0) JDiamond(c+d*r,r*.072f,gold);
-            else JLine(c+d*r*.92f,c+d*r,gold*.6f);
+            int a=link.A.Id,b=link.B.Id;
+            int x=Root(link.Family,a),y=Root(link.Family,b);
+            if (x==y) continue;
+            parent[(link.Family,x)]=y;
+            edges.Add((Math.Min(a,b),Math.Max(a,b)));
         }
-        Vector2 At(float x,float y) => c + new Vector2(x,y)*r;
-        JLine(At(0,.31f),At(0,.68f),gold,r*.084f);
-        JDiamond(At(0,.68f),r*.085f,jade);
-        for (int side=-1;side<=1;side+=2)
-        {
-            Color facet = side<0 ? JInk*a : jade*.78f;
-            for (int i=0;i<24;i++)
-            {
-                float y = i/24f;
-                float w = .115f*Math.Min(1,y*5)*(.72f+.28f*y);
-                JLine(At(0,y-.70f),At(side*w,y-.70f),facet,r*.05f);
-            }
-            JLine(At(0,.32f),At(side*.23f,.24f),gold,r*.065f);
-            JLine(At(side*.23f,.24f),At(side*.33f,.13f),gold,r*.043f);
-        }
-        JDiamond(At(0,.3f),r*.097f,gold);
-        JDiamond(At(0,.3f),r*.052f,JCinnabar*a);
+        return edges;
     }
 
     private static void DrawJDropHint(Vector2 at, string action, SoulJiansuTracks current, SoulJiansuTracks preview)

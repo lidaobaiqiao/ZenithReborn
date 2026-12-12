@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
 using Terraria;
 using Terraria.GameInput;
 using Terraria.ID;
@@ -196,6 +197,8 @@ public sealed partial class JiansuWorldRenderCheck : ModSystem
                 case 1:
                     image = $"B1-同心环-{requestedWidth}x{requestedHeight}.png";
                     preview = Capture(image);
+                    if (TestArrangement && Environment.GetEnvironmentVariable("ZENITH_JIANSU_SKY") == "1")
+                        CaptureStarmaps();
                     if (TestArrangement)
                         arrangement = JiansuArrangementProbe.Run(soul, requestedWidth, requestedHeight, state =>
                             CaptureAtRequestedSize(Main.graphics.GraphicsDevice, Path.Combine(output, $"D-{state}-{requestedWidth}x{requestedHeight}.png")));
@@ -265,6 +268,48 @@ public sealed partial class JiansuWorldRenderCheck : ModSystem
             // 系统限制窗口大小时，在同一个已加载世界中以目标尺寸重放正式界面。
             CaptureAtRequestedSize(device, path);
         return Hash(path);
+    }
+
+    // 在同一隔离世界抽取不同密度的视觉样本，结束后恢复物品引用和输入。
+    private void CaptureStarmaps()
+    {
+        var keys = Main.keyState;
+        var clock = typeof(SoulUI).GetField("jClock",Hidden);
+        var clear = typeof(SoulUI).GetMethod("ClearJMotion",Hidden);
+        object now = clock.GetValue(null);
+        var slots = (soul.Hosts,soul.SupportHosts,soul.AdditionalSupports,soul.ForestHosts,soul.CrownHosts,soul.LegendaryHost);
+        void CaptureSky(string name) => CaptureAtRequestedSize(Main.graphics.GraphicsDevice,
+            Path.Combine(output,$"Sky-{name}-{requestedWidth}x{requestedHeight}.png"));
+        try
+        {
+            Main.keyState = new KeyboardState(Keys.O);
+            CaptureSky("观星");
+            Main.keyState = new KeyboardState(Keys.LeftAlt);
+            CaptureAtRequestedSize(Main.graphics.GraphicsDevice,null);
+            clock.SetValue(null,(double)now+.3);
+            CaptureSky("全部剑名");
+            Main.keyState = default;
+            soul.LegendaryHost = new Item();
+            soul.AdditionalSupports = [];
+            soul.ForestHosts = [new Item(),new Item()];
+            soul.CrownHosts = [new Item(),new Item()];
+            foreach (int count in new[]{15,7,2})
+            {
+                soul.Hosts = slots.Hosts.Select((item,i)=>i<Math.Min(10,count) ? item : new Item()).ToArray();
+                soul.SupportHosts = slots.SupportHosts.Select((item,i)=>i<count-10 ? item : new Item()).ToArray();
+                soul.RefreshStats();
+                clear.Invoke(null,null);
+                CaptureSky($"{count}剑");
+            }
+        }
+        finally
+        {
+            (soul.Hosts,soul.SupportHosts,soul.AdditionalSupports,soul.ForestHosts,soul.CrownHosts,soul.LegendaryHost)=slots;
+            soul.RefreshStats();
+            Main.keyState = keys;
+            clock.SetValue(null,now);
+            clear.Invoke(null,null);
+        }
     }
 
     private void CaptureAtRequestedSize(GraphicsDevice device, string path, Point? pointer = null, bool press = false)

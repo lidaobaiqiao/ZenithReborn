@@ -4,7 +4,7 @@
 
 ```text
 生成命令 : python checks/build_file_index.py      （配套审计：python checks/map_audit.py）
-生成时间 : 2026-12-12 15:10:29
+生成时间 : 2026-12-12 16:38:52
 数据来源 : docs/archive/codebase-map-survey-2026-11-03/ 下 9 份分组调查报告（A~I）的六列索引表
 索引条目 : 1094 条（去重合并 4 次重复出现；报告未覆盖的人工补写 382 条）
 覆盖口径 : 仓库内全部自有文件，与 checks/map_audit.py 的分母一致
@@ -251,14 +251,14 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/SoulUIJiansuCompact.cs` | 剑宿窄屏排版 | 界面 / 剑宿 | 按实际像素缩放调整页签、剑库、底部提示和详情，保留天幕与剑位投影 | SoulUIJiansu、SoulUIJiansuLibrary、SoulUIJiansuPanels | 交互语言 |
 | `ZenithReborn/SoulUIJiansuDetailMotion.cs` | 剑宿详情过渡 | 界面 / 剑宿 | 金丝引线、旧详情淡出、竖排标题、分段出现和换剑对比 | SoulUIJiansuMotion、SoulUIJiansuPanels | 交互语言 |
 | `ZenithReborn/SoulUIJiansuEvents.cs` | 剑宿事件动效 | 界面 / 剑宿 | 寄宿与取回的物品轨迹、星芒涟漪、成轨和光点传播 | SoulUIJiansuMotion、SoulUIJiansuHosting | 交互语言 |
-| `ZenithReborn/SoulUIJiansuFormation.cs` | 剑宿阵眼与落点提示 | 界面 / 剑宿 | 按剑位留白绘制阵眼，展示拖动前后剑魂攻速 | SoulUIJiansuSky、SoulUIJiansuHosting | 交互语言 |
+| `ZenithReborn/SoulUIJiansuFormation.cs` | 剑宿星座与落点提示 | 界面 / 剑宿 | 按族提取最短生成树，展示拖动前后剑魂攻速 | SoulUIJiansuEvents、SoulUIJiansuHosting | 交互语言 |
 | `ZenithReborn/SoulUIJiansuHosting.cs` | 剑宿寄宿输入 | 界面 / 剑宿 | 预览天幕落点与剑星交换，锁定原背包物品，复用真实寄宿和取回流程 | SoulUIJiansuLibrary、SoulDomainUI、SoulJiansuPlacement | 阶段 E |
 | `ZenithReborn/SoulUIJiansuLibrary.cs` | 剑宿剑库布局 | 界面 / 剑宿 | 共用分组、行高与可见范围处理背包列表绘制、筛选和滚动 | SoulUIJiansu、SoulUIJiansuHosting、SoulArmoryPreview | 阶段 E |
 | `ZenithReborn/SoulUIJiansuMotion.cs` | 剑宿时序和联动 | 界面 / 剑宿 | 客户端动效偏好、游戏时间、焦点切换、滚动定位与可打断的位置过渡 | SoulUIJiansu、SoulUIJiansuLibrary | 交互语言 |
 | `ZenithReborn/SoulUIJiansuNavigation.cs` | 剑宿跨页导航 | 界面 / 剑宿 | 共享顶栏、页签切换、工具入口和浏览历史，正文保留各页阅读位置 | SoulUI、SoulUIJiansu、SoulUIPages、SoulDomainUI | 交互 |
 | `ZenithReborn/SoulUIJiansuPanels.cs` | 剑宿详情栏 | 界面 / 剑宿 | 展示有效寄宿、逐剑数值、族阶位、下一目标和取回按钮 | SoulUIJiansuHosting、BondSnapshot、SoulProgress | 阶段 E |
 | `ZenithReborn/SoulUIJiansuSearch.cs` | 剑宿页内查找 | 界面 / 剑宿 | 接收游戏文字输入，按页保留剑库、武器图鉴、特性和环境查询，切页或关闭释放键盘焦点 | SoulUIJiansuLibrary、SoulUIWeaponCatalogue、SoulUIArchive、EnvironmentUI | 交互 |
-| `ZenithReborn/SoulUIJiansuSky.cs` | 剑宿天幕绘制 | 界面 / 剑宿 | 绘制整屏墨气、星野、宿环、职分轮廓、暂停和暗位，调用成轨与焦点动画 | SoulUIJiansuView、SoulInkFont | 阶段 B |
+| `ZenithReborn/SoulUIJiansuSky.cs` | 剑宿天幕绘制 | 界面 / 剑宿 | 缓存银河星尘，绘制二十八宿、观星与辨剑状态、暂停和暗位，调用成轨与焦点动画 | SoulUIJiansuView、SoulInkFont | 阶段 B |
 | `ZenithReborn/SoulUIJiansuView.cs` | 剑宿只读剑位视图 | 界面 / 剑宿 | 映射正式布局和成轨结果，预览拖动让位、双星换位及出剑次序 | SoulJiansuLayout、SoulJiansuTracks、WeaponFamilyTags | 阶段 B |
 | `ZenithReborn/SoulUIJourney.cs` | UI partial | 成长 / 操作 | 旅程卡导航/原魂芯入口、共享章节排版；封印焦点延迟到新分组完成测量后定位，不用旧路线高度裁剪 | SoulJourney、SoulMemoryStories、SoulUIMemories | 候选验证中 |
 | `ZenithReborn/SoulUILibrary.cs` | partial 分部 | 军械库列表 | `LibraryBounds`、`ArmoryLibraryItems`（筛选/排序）、`DrawArmoryLibrary`、旧物 `DrawLibrary` | `SoulItem.CanHost`、`SelectArmoryCandidate`、`SoulVisuals.Tint` | 已验证 |

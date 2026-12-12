@@ -104,6 +104,11 @@ public partial class SoulUI
         return jTitle.Valid && jBody.Valid && jKai.Valid;
     }
 
+    private static bool JShowNames => !JTyping && !Main.drawingPlayerChat &&
+        (Main.keyState.IsKeyDown(Keys.LeftAlt) || Main.keyState.IsKeyDown(Keys.RightAlt));
+    private static bool JObserving => page == SoulUIPages.Weapons && JIdle && !JTyping &&
+        !Main.drawingPlayerChat && !JConfirmDifficulty && Main.keyState.IsKeyDown(Keys.O);
+
     private static bool DrawJiansuPreview(SoulItem soul, Player player, Rectangle panel)
     {
         if (!LoadJiansuFonts()) return false;
@@ -121,6 +126,7 @@ public partial class SoulUI
         var shelf = ReadJiansuLibrary(stars, player);
         var row = JIdle ? shelf.Rows.FirstOrDefault(r => VisibleJiansuRow(r.Bounds) && r.Bounds.Contains(jPointer)) : null;
         var hovered = JHover(JDropSky) ? PickJiansuStar(stars, jView.Unproject(jPointer.ToVector2()).ToPoint()) : row?.Entry.Slot;
+        if (JObserving) { hovered=null; pinned=null; }
         if (JHover(JDropSky) && hovered != null && pinned == null && hovered.Id != jLastHover)
             RevealJRow(shelf, hovered.Id);
         FocusJMotion(stars,pinned,hovered,tracks);
@@ -137,6 +143,11 @@ public partial class SoulUI
         try
         {
             DrawJiansuBackdrop(stars);
+            if (JObserving)
+            {
+                DrawJiansuSky(stars,tracks,null,null,soul.JiansuPreset,icons);
+                return true;
+            }
             DrawJiansuHeader(soul);
             DrawJiansuLibrary(shelf, pinned, hovered, icons);
             DrawJDetailSequence(soul, player, focus, pinned, tracks, formation.SpeedPercent, icons);
@@ -221,7 +232,7 @@ public partial class SoulUI
         if (JCompact)
             return (jiansuHosting ? "拖入空处寄宿 · 拖到剑星上交换" : "拖动排布 · Shift+拖动换位" + (undo.Length > 0 ? undo : " · 同族相邻成轨")) +
                 $" · Ctrl+F 查找 · {JiansuAssignedKey() ?? "F6"} 旧界面 · Esc 关闭";
-        return (jiansuHosting ? "拖入空处寄宿 · 拖到剑星上交换" : "拖动剑星排布 · Shift+拖动交换位置 · 同族相邻自动成轨") + undo + " · " + JFindHelp +
+        return (jiansuHosting ? "拖入空处寄宿 · 拖到剑星上交换" : "拖动剑星排布 · Shift+拖动交换位置 · 同族相邻自动成轨") + undo + " · 按住 Alt 显示剑名 · 按住 O 观星 · " + JFindHelp +
             $" · {JiansuAssignedKey() ?? "F6"} 切回旧界面 · P / Esc 关闭";
     }
 

@@ -106,7 +106,7 @@ public partial class SoulUI
             {
                 jNodes[star.Id] = n = new() { Item = star.Item, At = star.Position, Target = star.Position };
                 n.Active.Snap(star.Unlocked ? 1 : 0);
-                n.Label.Snap(1);
+                n.Label.Snap(0);
             }
             bool drag = moving == star.Id;
             bool yield = moving >= 0 && !drag && star.Position != seats[i].Position;
@@ -177,17 +177,22 @@ public partial class SoulUI
         Color tint = fixedStar is { Unlocked: true, Family.Length: > 0 } ? JFamilyColor(fixedStar.Family) : Color.Transparent;
         if (tint != jCloudTo) { jCloudFrom = jCloud; jCloudTo = tint; jCloudAt = JNow; }
         jCloud = Color.Lerp(jCloudFrom, jCloudTo, JMove(JElapsed(jCloudAt,.85f)));
+        string query = JQuery(SoulUIPages.Weapons).Trim();
         foreach (var star in stars)
         {
             var n = jNodes[star.Id];
             bool chosen = star.Id == pinned;
             bool over = star.Id == temp;
-            bool connected = lit < 0 || chosen || over || tracks.Any(t =>
-                t.A.Id == lit && t.B.Id == star.Id || t.B.Id == lit && t.A.Id == star.Id);
+            bool found = query.Length > 0 && (HasText(star.Item.Name,query) || JMatchesWeapon(star.Item.type,query)
+                || HasText(star.RoleName+star.Number,query));
+            bool target = jiansuDrag?.Swap == star.Id || jiansuHostDrag?.Drop?.Slot == star.Id;
+            bool identify = chosen || over || found || target || JShowNames || n.Dragged;
+            bool connected = lit>=0 && tracks.Any(t => !t.Sequence &&
+                (t.A.Id == lit && t.B.Id == star.Id || t.B.Id == lit && t.A.Id == star.Id));
             n.Selected.Set(chosen && star.Unlocked ? 1 : 0, chosen ? .17f : .075f,
                 chosen ? Math.Max(0,jSwitchAt-JNow) : 0);
-            n.Contrast.Set(pinned>=0 && !chosen ? (over ? .16f : .38f) : 0,.16f);
-            n.Label.Set(connected ? 1 : .38f, .16f);
+            n.Contrast.Set(lit>=0 && !identify ? (connected ? .12f : .36f) : 0,.16f);
+            n.Label.Set(identify ? 1 : 0, identify ? .12f : .16f);
             n.Hover.Set(over ? 1 : 0, over ? .15f : .1f);
             n.Rays.Set(chosen || over ? 1 : 0, chosen || over ? .17f : .075f,
                 chosen ? Math.Max(0, jSwitchAt-JNow) : 0);

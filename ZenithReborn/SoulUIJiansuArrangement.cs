@@ -93,6 +93,12 @@ public partial class SoulUI
         jView = SoulJiansuPlacement.Fit((int)(Main.screenWidth / uiScale), (int)(Main.screenHeight / uiScale));
         var mouse = new Vector2(Main.mouseX, Main.mouseY) / (uiScale * jView.Scale);
         jPointer = mouse.ToPoint();
+        if (JObserving)
+        {
+            if (Main.mouseLeft) Main.mouseLeftRelease = false;
+            if (Main.mouseRight) Main.mouseRightRelease = false;
+            return true;
+        }
         if (jPointer.X < JLeft && (Main.mouseLeft || PlayerInput.ScrollWheelDelta != 0)) jScrollTarget = -1;
         if (jLibraryGrab >= 0)
         {
