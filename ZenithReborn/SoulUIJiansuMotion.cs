@@ -181,7 +181,13 @@ public partial class SoulUI
         if (lit != jLit) { jFocusAt = JNow; jLit = lit; }
         if (!JIdle || Main.mouseLeft || Main.keyState != Main.oldKeyState) JBusy(.16f);
         jQuiet.Set(JNow < jBusyUntil ? 1 : 0, JNow < jBusyUntil ? .06f : .18f);
-        Color tint = fixedStar is { Unlocked: true, Family.Length: > 0 } ? JFamilyColor(fixedStar.Family) : Color.Transparent;
+        // 打开的剑籍优先于天幕上一次固定的剑星，颜色和过渡用同一个目标。
+        JiansuSlot tintStar = null;
+        if (jCodex != null)
+            tintStar = stars.FirstOrDefault(star => star.Id == jCodex.Slot && star.Unlocked && star.Family.Length > 0 && ReferenceEquals(star.Item, jCodex.Item));
+        else if (fixedStar is { Unlocked: true, Family.Length: > 0 })
+            tintStar = fixedStar;
+        Color tint = tintStar == null ? Color.Transparent : JFamilyColor(tintStar.Family);
         if (tint != jCloudTo) { jCloudFrom = jCloud; jCloudTo = tint; jCloudAt = JNow; }
         jCloud = Color.Lerp(jCloudFrom, jCloudTo, JMove(JElapsed(jCloudAt,.85f)));
         string query = JQuery(SoulUIPages.Weapons).Trim();

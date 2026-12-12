@@ -165,7 +165,7 @@ public partial class SoulUI
             DepthStencilState.None, RasterizerState.CullNone, null, fit);
         try
         {
-            DrawJiansuBackdrop(stars);
+            DrawJiansuBackdrop(stars, tracks);
             if (JObserving)
             {
                 DrawJiansuSky(stars,tracks,null,null,soul.JiansuPreset,icons);

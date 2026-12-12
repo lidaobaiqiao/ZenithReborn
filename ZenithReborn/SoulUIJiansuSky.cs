@@ -22,10 +22,16 @@ public partial class SoulUI
         return stars;
     }
 
-    private static void DrawJiansuBackdrop(JiansuSlot[] slots)
+    private static JiansuLink[] jSkyFrameLinks = [];
+
+    private static void DrawJiansuBackdrop(JiansuSlot[] slots, JiansuLink[] tracks)
     {
+        jSkyFrameLinks = tracks ?? [];
         if (!TryDrawDynamicSky(slots))
+        {
+            jSkyRoute = "static";
             DrawStaticSky(slots);
+        }
         DrawJiansuMansions(slots);
         DrawSkyVignette();
     }
@@ -75,24 +81,55 @@ public partial class SoulUI
             if (cardinal) JDiamond(JCenter+unit*(radius+5),3,JPale*.75f);
             Vector2 tangent = new(-unit.Y,unit.X);
             JLine(JCenter+unit*radius-tangent*16,JCenter+unit*radius+tangent*16,JGold*.18f);
-            // 只移动背景宿名。外移仍会碰到星体时，退到同一刻度的内侧。
-            ReadOnlySpan<int> offsets = [-22, 14, -60, -92];
+            // 先留在环上，再向内退。向外只会在内侧都被挡住时尝试，并避开顶部操作。
+            ReadOnlySpan<int> offsets = [-22, -60, -92, 14];
+            Rectangle bookmark = JMansionBookmark(slots);
             foreach (int offset in offsets)
             {
                 Vector2 mark = JCenter + unit * (436 * radiusScale + offset);
-                bool covered = false;
-                foreach (var slot in slots)
-                {
-                    Vector2 delta = mark - jView.Project(slot.Position);
-                    if (Math.Abs(delta.X) > 48 || delta.Y < -38 || delta.Y > 55) continue;
-                    covered = true;
-                    break;
-                }
-                if (covered) continue;
+                if (JMansionBlocked(mark, slots, bookmark)) continue;
                 JText(jKai, JMansions[i].ToString(), mark.X, mark.Y, JCompact ? 13 : JAux, JGold * .88f, .5f);
                 break;
             }
         }
+    }
+
+    private static Rectangle JMansionBookmark(JiansuSlot[] slots)
+    {
+        if (jBookmarkT <= .2f || jBookmarkItem == null || editing == null) return default;
+        var row = ReadJiansuLibrary(slots, Main.LocalPlayer).Rows.FirstOrDefault(entry => ReferenceEquals(entry.Entry.Item, jBookmarkItem));
+        return row == null ? default : JBookmarkBounds(row);
+    }
+
+    private static bool JMansionBlocked(Vector2 mark, JiansuSlot[] slots, Rectangle bookmark)
+    {
+        foreach (var slot in slots)
+        {
+            Vector2 delta = mark - jView.Project(slot.Position);
+            if (Math.Abs(delta.X) > 48 || delta.Y < -38 || delta.Y > 55) continue;
+            return true;
+        }
+        float size = JCompact ? 13 : JAux;
+        var glyph = new Rectangle((int)(mark.X - size), (int)(mark.Y - size * .85f), (int)(size * 2), (int)(size * 1.7f));
+        bool Hit(Rectangle area) => area.Width > 0 && glyph.Intersects(area);
+        if (Hit(bookmark)) return true;
+        if (jCodex != null && Hit(JCodexVeil)) return true;
+        if (Hit(new Rectangle(8, 6, 220, 56))) return true;
+        for (int i = 0; i < JTabNames.Length; i++)
+            if (Hit(JTabBounds(i))) return true;
+        if (Hit(JMoreButton) || Hit(JGearButton) || Hit(JArrangeModeButton) || Hit(JHostModeButton) || Hit(JCloseButton))
+            return true;
+        if (jMoreOpen || jGearOpen)
+            for (int i = 0; i < 4; i++)
+                if (Hit(JMenuRow(i))) return true;
+        foreach (var button in JiansuPresetButtons)
+        {
+            if (Hit(button)) return true;
+            if (SoulJiansuPlacement.WideSky && Hit(new Rectangle(button.X - 16, 78, button.Width + 32, 44))) return true;
+        }
+        if (Hit(JLegendButton)) return true;
+        if (SoulJiansuPlacement.WideSky && Hit(new Rectangle(JLegendButton.X - 10, 78, JLegendButton.Width + 20, 44))) return true;
+        return false;
     }
 
     private static void DrawSkyVignette()

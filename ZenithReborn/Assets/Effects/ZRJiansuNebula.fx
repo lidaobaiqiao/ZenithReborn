@@ -30,13 +30,17 @@ float4 Nebula(float4 tint:COLOR0,float2 uv:TEXCOORD0):COLOR0
     float4 nearC=tex2D(cloudSampler,q2);
     float detail=tex2D(noiseSampler,nearUv*float2(7.2,4.8)+uTime*float2(0.042,-0.027)).r;
     float lane=saturate(farC.g*3.2);
-    float gain=lerp(1,lerp(0.62,1.38,lerp(nearC.a,detail,0.6)),lane*saturate(uActivity));
+    float act=min(uActivity,1.15);
+    float gain=lerp(1,lerp(0.7,1.25,lerp(nearC.a,detail,0.6)),lane*act);
     float3 color=lerp(farC.rgb,nearC.rgb,0.28*lane)*gain*(1-0.19*saturate(uDensity));
-    color+=float3(0.07,0.15,0.22)*saturate(nearC.a-0.62)*uAwake*lane;
+    float2 bq=saturate(q1+float2(0.012,0.14)*uAwake);
+    float4 fork=tex2D(cloudSampler,bq);
+    float forkMask=saturate(fork.g*5-0.55)*saturate(1-lane*1.6)*saturate(1.05-uv.x*1.15)*uAwake;
+    color=lerp(color,fork.rgb,forkMask*0.7);
     color=lerp(color,uFamily,saturate(uFamilyMix)*lane);
     color=lerp(color,uLine,saturate(uLineMix)*nearC.a*lane);
     float4 stars=tex2D(starSampler,saturate(uv+uFar*0.35));
-    color=lerp(color,stars.rgb,stars.a*(1-0.23*saturate(uDensity)));
+    color=lerp(color,stars.rgb,stars.a*(1-0.23*saturate(uDensity))*(1+forkMask*0.35));
     return float4(saturate(color),1)*tint;
 }
 

@@ -24,7 +24,8 @@ public partial class SoulUI
         for (int i = 0; i < jMeteors.Length; i++)
             if (jMeteors[i].On && now > jMeteors[i].Start + jMeteors[i].Life + jMeteors[i].Trail)
                 jMeteors[i].On = false;
-        if (!jAnimate || frame.Mode == 2 || frame.Mode == 4 || jSkyMeteorGate < .8f) return;
+        if (!jAnimate || frame.Mode == 4) return;
+        if (frame.Mode == 2 || jSkyMeteorGate < .8f) return;
         if (jSkyCue >= 0)
         {
             TrySpawnMeteor(slots, now, jSkyCue, true);
@@ -85,12 +86,25 @@ public partial class SoulUI
                 From = from, To = to
             };
             if (kind == 2)
+            {
+                Vector2 dir = to - from;
+                float span = dir.Length();
+                Vector2 side = span < 1 ? new Vector2(0, 1) : new Vector2(-dir.Y, dir.X) / span;
                 for (int extra = 1; extra <= 2 && slot + extra < jMeteors.Length; extra++)
+                {
+                    if (jMeteors[slot + extra].On) continue;
+                    Vector2 shift = side * Jpx(18f * extra);
+                    Vector2 fromExtra = from + shift + dir * (.05f * extra);
+                    Vector2 toExtra = to + shift;
+                    if (MeteorBlocked(slots, fromExtra, toExtra)) continue;
                     jMeteors[slot + extra] = jMeteors[slot] with
                     {
                         Start = now + extra * .4,
-                        To = to + new Vector2(0, Jpx(18 * extra))
+                        From = fromExtra,
+                        To = toExtra
                     };
+                }
+            }
             return true;
         }
         return false;
@@ -102,6 +116,11 @@ public partial class SoulUI
         if (SegmentHits(from, to, new Rectangle(0, 0, JWidth, (int)Jpx(52)))) return true;
         if (SegmentHits(from, to, new Rectangle(0, JBottom - (int)Jpx(48), JWidth, (int)Jpx(64)))) return true;
         if (jCodex != null && SegmentHits(from, to, new Rectangle(JCodexX - 24, JTop, JWidth - JCodexX + 24, JBottom - JTop))) return true;
+        if (jBookmarkT > .2f && jBookmarkItem != null && editing != null)
+        {
+            var row = ReadJiansuLibrary(slots, Main.LocalPlayer).Rows.FirstOrDefault(entry => ReferenceEquals(entry.Entry.Item, jBookmarkItem));
+            if (row != null && SegmentHits(from, to, JBookmarkBounds(row))) return true;
+        }
         foreach (var slot in slots)
         {
             float pad = jCodex?.Slot == slot.Id || jTrackFocus == slot.Id ? Jpx(120) : Jpx(56);
@@ -133,30 +152,59 @@ public partial class SoulUI
         return Vector2.Distance(p, a + ab * t);
     }
 
+    private static void ClearJSkyTransients(double now)
+    {
+        for (int i = 0; i < jMeteors.Length; i++) jMeteors[i].On = false;
+        jSkyCue = -1;
+        if (jNextMicro > 0 && jNextMicro <= now) jNextMicro = now + 8;
+        if (jNextSilver > 0 && jNextSilver <= now) jNextSilver = now + 30;
+        if (jDust == null) return;
+        for (int i = 0; i < jDust.Length; i++)
+        {
+            var grain = jDust[i];
+            grain.Push = Vector2.Zero;
+            grain.Track = Vector2.Zero;
+            jDust[i] = grain;
+        }
+    }
+
     private static void DrawJSkyMeteors(JSkyFrame frame)
     {
-        if (jSkyMeteorGate <= .02f) return;
+        if (!jAnimate || jSkyMeteorGate <= .02f) return;
         double now = SkyNow();
         foreach (var meteor in jMeteors)
         {
             if (!meteor.On) continue;
             float age = (float)(now - meteor.Start);
-            if (age < 0) continue;
+            if (age < 0 || meteor.Life <= 0) continue;
             float head = MathHelper.Clamp(age / meteor.Life, 0, 1);
-            // 尾迹停在已经飞过的那段上慢慢变淡，不整根缩向终点。
             float back = Math.Max(0, (age > meteor.Life ? 1 : head) - .42f);
-            float fade = age > meteor.Life ? 1 - (age - meteor.Life) / meteor.Trail : MathHelper.Clamp(age / .08f, 0, 1);
-            fade *= jSkyMeteorGate * (frame.Mode == 1 && jCodex != null ? .35f : 1);
+            float fadeIn = MathHelper.Clamp(age / .08f, 0, 1);
+            float front = age > meteor.Life ? 1 - (age - meteor.Life) / meteor.Trail : 1;
+            float rear = age > meteor.Life ? 1 - (age - meteor.Life) / (meteor.Trail * .55f) : 1;
+            float veil = jSkyMeteorGate * (frame.Mode == 1 && jCodex != null ? .35f : 1);
             Vector2 a = Vector2.Lerp(meteor.From, meteor.To, back);
             Vector2 b = Vector2.Lerp(meteor.From, meteor.To, head);
+            float along = MathHelper.Clamp(1.15f - Math.Abs(b.Y / Math.Max(1, JHeight) - (.84f - .77f * b.X / Math.Max(1, JWidth))) * 5f, .78f, 1.06f);
             const int parts = 7;
             for (int i = 0; i < parts; i++)
             {
                 float near = (i + 1f) / parts;
-                JLine(Vector2.Lerp(a, b, i / (float)parts), Vector2.Lerp(a, b, near),
-                    new Color(214, 228, 242) * (fade * near * near), meteor.Width * (.28f + .72f * near));
+                float piece = MathHelper.Clamp(MathHelper.Lerp(rear, front, near), 0, 1) * fadeIn * veil * along;
+                Vector2 from = Vector2.Lerp(a, b, i / (float)parts);
+                Vector2 to = Vector2.Lerp(a, b, near);
+                JLine(from, to, new Color(126, 164, 204) * (piece * .22f), meteor.Width * (1.8f + near));
+                JLine(from, to, new Color(214, 228, 242) * (piece * near), meteor.Width * (.28f + .72f * near));
             }
-            if (age < meteor.Life) JSolid(b, meteor.Width + .4f, new Color(236, 244, 252) * fade);
+            if (age < meteor.Life)
+            {
+                Vector2 dir = b - a;
+                if (dir.LengthSquared() > 1) dir.Normalize();
+                float core = fadeIn * veil * along;
+                JLine(b - dir * Jpx(6), b, new Color(226, 238, 248) * core, meteor.Width * .8f);
+                JHalo(b, Math.Max(3, (int)Jpx(6)), new Color(140, 178, 214) * (core * .2f));
+                JSolid(b, meteor.Width * .65f, new Color(236, 244, 252) * core);
+            }
         }
     }
 }

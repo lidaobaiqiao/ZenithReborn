@@ -10,7 +10,7 @@ public partial class SoulUI
     {
         public Vector2 Home;
         public float Speed, Phase, Size;
-        public Vector2 Push;
+        public Vector2 Push, Track;
     }
 
     private static JDustGrain[] jDust;
@@ -18,12 +18,15 @@ public partial class SoulUI
     private static bool jSkyReady;
     private static double jSkyStamp = -1;
     private static double jSkyFrozenAt, jSkySlip;
-    private static float jSkyMeteorGate = 1;
-    private static bool jSkyHoldReady;
+    private static float jSkyMeteorGate = 1, jSkyActivity = 1, jSkyAwake, jSkyDustOpen, jSkyRelease;
+    private static bool jSkyHoldReady, jSkyFollowPaused;
+    private static int jSkyHoverId = -1, jSkySelectId = -1;
+    private static double jSkyHoverAt, jSkySelectAt;
 
     // 暂停只停住已经走过的相位。重新打开后从停住的地方继续，星云不会跳到绝对时钟。
     private static double SkyNow() => (jAnimate ? jClock : jSkyFrozenAt) - jSkySlip;
     private static int jSkyCue = -1;
+    private static string jSkyRoute = "未绘制";
 
     private readonly record struct JSkyFrame(float Activity, int Mode, float Density, float Awake, Vector2 Aim, Color Family, float FamilyMix, Color Line, float LineMix);
 
@@ -35,8 +38,9 @@ public partial class SoulUI
         Vector2 size = new(Math.Max(1, JWidth), Math.Max(1, JHeight));
         Vector2 far = new(jSkySmooth.X * Jpx(4) / size.X, jSkySmooth.Y * Jpx(2.5f) / size.Y);
         Vector2 near = new(jSkySmooth.X * Jpx(8) / size.X, jSkySmooth.Y * Jpx(5) / size.Y);
-        if (!DrawJiansuNebula(far, near, frame.Activity, frame.Density, frame.Awake, frame.Family, frame.FamilyMix, frame.Line, frame.LineMix))
+        if (!DrawJiansuNebula(far, near, jSkyActivity, frame.Density, jSkyAwake, frame.Family, frame.FamilyMix, frame.Line, frame.LineMix))
             return false;
+        jSkyRoute = "ZRJiansuNebula";
         DrawJSkyStars(frame);
         DrawJSkyDust(frame);
         DrawJSkyMeteors(frame);
@@ -63,24 +67,69 @@ public partial class SoulUI
 
     private static void CountJSkyFamilies(JiansuSlot[] slots, out Color family, out float familyMix, out Color line, out float lineMix)
     {
-        family = jCloud;
-        familyMix = jCloud.A / 255f * .055f;
-        line = Color.Transparent;
-        lineMix = 0;
-        string first = null, second = null;
-        int firstCount = 0, secondCount = 0;
+        family = line = Color.Transparent;
+        familyMix = lineMix = 0;
+        Span<int> counts = stackalloc int[JFamilies.Length];
         foreach (var slot in slots)
         {
             if (!slot.Unlocked || slot.Family.Length == 0) continue;
-            if (slot.Family == first || first == null) { first = slot.Family; firstCount++; }
-            else if (slot.Family == second || second == null) { second = slot.Family; secondCount++; }
+            int rank = Array.IndexOf(JFamilies, slot.Family);
+            if (rank >= 0) counts[rank]++;
         }
-        if (firstCount < 2) return;
-        line = JFamilyColor(first);
-        lineMix = Math.Min(.03f, .01f * firstCount);
-        if (secondCount >= 2 && familyMix + lineMix < .08f)
-            lineMix = Math.Min(lineMix, .08f - familyMix);
-        else if (secondCount < 2) lineMix = 0;
+        int qualified = 0, primary = -1, secondary = -1;
+        for (int i = 0; i < counts.Length; i++)
+        {
+            if (counts[i] < 2) continue;
+            qualified++;
+            if (primary < 0 || counts[i] > counts[primary]) { secondary = primary; primary = i; }
+            else if (secondary < 0 || counts[i] > counts[secondary]) secondary = i;
+        }
+        string focusName = SkyFocusFamily(slots);
+        bool focus = !JObserving && focusName != null && jCloud.A > 8;
+        if (focus)
+        {
+            family = jCloud;
+            familyMix = Math.Min(.055f, jCloud.A / 255f * .055f);
+        }
+        if (qualified > 2)
+            return;
+        if (!focus && qualified == 1)
+        {
+            family = JFamilyColor(JFamilies[primary]);
+            familyMix = .055f;
+            return;
+        }
+        if (!focus && qualified == 2)
+        {
+            family = JFamilyColor(JFamilies[primary]);
+            familyMix = .04f;
+            line = JFamilyColor(JFamilies[secondary]);
+            lineMix = .03f;
+            return;
+        }
+        int other = -1;
+        if (primary >= 0 && JFamilies[primary] != focusName) other = primary;
+        else if (secondary >= 0 && JFamilies[secondary] != focusName) other = secondary;
+        if (focus && other >= 0)
+        {
+            line = JFamilyColor(JFamilies[other]);
+            lineMix = Math.Min(.03f, .08f - familyMix);
+        }
+    }
+
+    private static string SkyFocusFamily(JiansuSlot[] slots)
+    {
+        if (jCodex != null)
+        {
+            foreach (var slot in slots)
+                if (slot.Id == jCodex.Slot && slot.Unlocked && slot.Family.Length > 0 && ReferenceEquals(slot.Item, jCodex.Item))
+                    return slot.Family;
+            return null;
+        }
+        if (jTrackFocus < 0) return null;
+        foreach (var slot in slots)
+            if (slot.Id == jTrackFocus && slot.Unlocked && slot.Family.Length > 0) return slot.Family;
+        return null;
     }
 
     private static void StepJSky(JSkyFrame frame, JiansuSlot[] slots)
@@ -89,21 +138,44 @@ public partial class SoulUI
         float dt = jSkyStamp < 0 ? 0 : (float)Math.Min(.05, Math.Max(0, now - jSkyStamp));
         if (!jAnimate) dt = 0;
         jSkyStamp = now;
-        if (!jAnimate && !jSkyHoldReady) { jSkyFrozenAt = now; jSkyHoldReady = true; }
-        else if (jAnimate && jSkyHoldReady) { jSkySlip += now - jSkyFrozenAt; jSkyHoldReady = false; }
-        bool valid = jPointer.X >= 0 && jPointer.Y >= 0 && jPointer.X <= JWidth && jPointer.Y <= JHeight;
-        if (valid && frame.Mode != 2)
-            jSkyAim = Vector2.Clamp(jPointer.ToVector2() / new Vector2(JWidth, JHeight) * 2 - Vector2.One, -Vector2.One, Vector2.One);
-        if (!jSkyReady) { jSkySmooth = jSkyAim; jSkyReady = true; }
-        else if (dt > 0 && frame.Mode != 2 && frame.Mode != 4)
+        if (!jAnimate && !jSkyHoldReady)
         {
-            float tau = frame.Mode == 2 ? .25f : .14f;
-            jSkySmooth += (jSkyAim - jSkySmooth) * (1 - MathF.Exp(-dt / tau));
+            jSkyFrozenAt = now;
+            jSkyHoldReady = true;
+            ClearJSkyTransients(SkyNow());
         }
+        else if (jAnimate && jSkyHoldReady) { jSkySlip += now - jSkyFrozenAt; jSkyHoldReady = false; }
+        bool follow = frame.Mode is 0 or 3;
+        bool valid = jPointer.X >= 0 && jPointer.Y >= 0 && jPointer.X <= JWidth && jPointer.Y <= JHeight;
+        if (valid && follow)
+            jSkyAim = Vector2.Clamp(jPointer.ToVector2() / new Vector2(JWidth, JHeight) * 2 - Vector2.One, -Vector2.One, Vector2.One);
+        bool paused = frame.Mode is 1 or 2;
+        if (jSkyFollowPaused && !paused && frame.Mode != 4) jSkyRelease = .25f;
+        jSkyFollowPaused = paused;
+        if (!jSkyReady) { jSkySmooth = jSkyAim; jSkyReady = true; }
+        else if (dt > 0 && frame.Mode != 4 && !paused)
+        {
+            float tau = jSkyRelease > 0 ? .25f : .14f;
+            jSkySmooth += (jSkyAim - jSkySmooth) * (1 - MathF.Exp(-dt / tau));
+            if (jSkyRelease > 0) jSkyRelease = Math.Max(0, jSkyRelease - dt);
+        }
+        if (jAnimate && dt > 0)
+        {
+            float target = frame.Activity;
+            bool entering = target > 1.02f && jSkyActivity <= 1.02f;
+            bool leaving = jSkyActivity > 1.02f && target <= 1.02f;
+            float tau = entering ? .45f : leaving ? .25f : target < jSkyActivity ? .1f : .3f;
+            jSkyActivity += (target - jSkyActivity) * (1 - MathF.Exp(-dt / tau));
+            float dustTarget = frame.Mode == 3 ? 1 : 0;
+            jSkyDustOpen += (dustTarget - jSkyDustOpen) * (1 - MathF.Exp(-dt / (dustTarget > jSkyDustOpen ? .45f : .25f)));
+            jSkyAwake += (frame.Awake - jSkyAwake) * (1 - MathF.Exp(-dt / .4f));
+        }
+        else if (!jSkyHoldReady)
+            jSkyAwake = frame.Awake;
         float gate = frame.Mode == 2 ? 0 : 1;
         if (dt > 0)
             jSkyMeteorGate += (gate - jSkyMeteorGate) * (1 - MathF.Exp(-dt / (gate < jSkyMeteorGate ? .1f : .3f)));
-        StepJSkyDust(frame, dt);
+        StepJSkyDust(frame, slots, dt);
         StepJSkyMeteors(frame, slots, SkyNow());
     }
 
@@ -173,13 +245,15 @@ public partial class SoulUI
             };
     }
 
-    private static void StepJSkyDust(JSkyFrame frame, float dt)
+    private static void StepJSkyDust(JSkyFrame frame, JiansuSlot[] slots, float dt)
     {
         EnsureJSkyDust();
-        bool push = frame.Mode == 0 && jPointer.X > Jpx(130) && (jCodex == null || jPointer.X < JCodexX - 36);
+        bool idle = frame.Mode == 0;
+        bool push = idle && jPointer.X > Jpx(130) && (jCodex == null || jPointer.X < JCodexX - 36);
         for (int i = 0; i < jDust.Length; i++)
         {
             var grain = jDust[i];
+            grain.Track = Vector2.Zero;
             grain.Push *= dt <= 0 ? 1 : MathF.Exp(-dt / .55f);
             if (push)
             {
@@ -189,9 +263,104 @@ public partial class SoulUI
                 float dist = away.Length();
                 if (dist < reach && dist > .01f)
                     grain.Push += away / dist * Jpx(10) * (1 - dist / reach) * dt * 8;
-                if (grain.Push.Length() > Jpx(14)) grain.Push = Vector2.Normalize(grain.Push) * Jpx(14);
             }
             jDust[i] = grain;
+        }
+        int chosen = -1;
+        if (jCodex != null)
+        {
+            foreach (var slot in slots)
+                if (slot.Id == jCodex.Slot && slot.Unlocked && ReferenceEquals(slot.Item, jCodex.Item)) { chosen = slot.Id; break; }
+        }
+        else chosen = jTrackFocus;
+        if (chosen != jSkySelectId)
+        {
+            jSkySelectId = chosen;
+            if (chosen >= 0) jSkySelectAt = SkyNow();
+        }
+        bool reading = frame.Mode == 1;
+        if (idle)
+        {
+            var hover = jPointer.X >= 0 ? PickJiansuStar(slots, jView.Unproject(jPointer.ToVector2()).ToPoint()) : null;
+            if (hover == null || hover.Id != jSkyHoverId) { jSkyHoverId = hover?.Id ?? -1; jSkyHoverAt = SkyNow(); }
+            if (hover is { Unlocked: true } && SkyNow() - jSkyHoverAt >= .12 && dt > 0)
+                PullNearestDust(jView.Project(hover.Position), 4, 8, dt);
+            DriftDustAlongTracks();
+        }
+        var selected = chosen >= 0 ? slots.FirstOrDefault(slot => slot.Id == chosen && slot.Unlocked) : null;
+        if ((idle || reading) && selected != null && SkyNow() - jSkySelectAt < .22 && dt > 0)
+            PullNearestDust(jView.Project(selected.Position), 5, 10, dt);
+        for (int i = 0; i < jDust.Length; i++)
+        {
+            var grain = jDust[i];
+            if (grain.Push.Length() > Jpx(14)) grain.Push = Vector2.Normalize(grain.Push) * Jpx(14);
+            jDust[i] = grain;
+        }
+    }
+
+    private static void PullNearestDust(Vector2 target, int take, float reachPx, float dt)
+    {
+        Span<int> pick = stackalloc int[5];
+        Span<float> near = stackalloc float[5];
+        for (int n = 0; n < take; n++) { pick[n] = -1; near[n] = float.MaxValue; }
+        float reach = Jpx(reachPx + 64);
+        for (int i = 0; i < Math.Min(36, jDust.Length); i++)
+        {
+            float dist = Vector2.Distance(DustAt(jDust[i], default), target);
+            if (dist > reach) continue;
+            for (int n = 0; n < take; n++)
+                if (dist < near[n])
+                {
+                    for (int s = take - 1; s > n; s--) { near[s] = near[s - 1]; pick[s] = pick[s - 1]; }
+                    near[n] = dist;
+                    pick[n] = i;
+                    break;
+                }
+        }
+        for (int n = 0; n < take; n++)
+        {
+            if (pick[n] < 0 || near[n] < 1) continue;
+            var grain = jDust[pick[n]];
+            Vector2 toward = target - DustAt(grain, default);
+            float dist = toward.Length();
+            if (dt <= 0) continue;
+            grain.Push += toward / dist * Jpx(8) * (1 - dist / reach) * dt * 6;
+            jDust[pick[n]] = grain;
+        }
+    }
+
+    private static void DriftDustAlongTracks()
+    {
+        if (jSkyFrameLinks == null || jSkyFrameLinks.Length == 0) return;
+        int used = 0;
+        foreach (var link in jSkyFrameLinks)
+        {
+            if (link.Sequence || !link.A.Unlocked || !link.B.Unlocked || used >= 2) continue;
+            Vector2 a = jView.Project(link.A.Position), b = jView.Project(link.B.Position);
+            Vector2 ab = b - a;
+            float length = ab.Length();
+            if (length < 8) continue;
+            Vector2 tangent = ab / length;
+            int first = -1, second = -1;
+            float firstDist = float.MaxValue, secondDist = float.MaxValue;
+            for (int i = 0; i < Math.Min(36, jDust.Length); i++)
+            {
+                float dist = DistanceToSegment(new Vector2(jDust[i].Home.X * JWidth, jDust[i].Home.Y * JHeight), a, b);
+                if (dist > Jpx(120) || dist >= secondDist) continue;
+                if (dist < firstDist) { second = first; secondDist = firstDist; first = i; firstDist = dist; }
+                else { second = i; secondDist = dist; }
+            }
+            float time = (float)SkyNow();
+            void Aim(int index)
+            {
+                if (index < 0) return;
+                var grain = jDust[index];
+                grain.Track = tangent * Jpx(7) * MathF.Sin(time * .35f * grain.Speed + grain.Phase);
+                jDust[index] = grain;
+            }
+            Aim(first);
+            Aim(second);
+            used++;
         }
     }
 
@@ -199,22 +368,25 @@ public partial class SoulUI
     {
         float time = (float)SkyNow();
         Vector2 drift = new(MathF.Sin(time * .15f * grain.Speed + grain.Phase), MathF.Cos(time * .11f * grain.Speed + grain.Phase));
-        return new Vector2(grain.Home.X * JWidth, grain.Home.Y * JHeight) + drift * Jpx(16) + grain.Push - jSkySmooth * new Vector2(Jpx(16), Jpx(10));
+        return new Vector2(grain.Home.X * JWidth, grain.Home.Y * JHeight) + drift * Jpx(16) + grain.Track + grain.Push - jSkySmooth * new Vector2(Jpx(16), Jpx(10));
     }
 
     private static void DrawJSkyDust(JSkyFrame frame)
     {
         EnsureJSkyDust();
-        int count = frame.Mode == 3 ? 56 : 36;
-        float gain = frame.Mode == 3 ? 1.15f : frame.Mode == 2 ? .45f : 1;
-        for (int i = 0; i < count; i++)
+        float gain = frame.Mode == 2 ? .45f : MathHelper.Lerp(1, 1.15f, jSkyDustOpen);
+        for (int i = 0; i < 56 && i < jDust.Length; i++)
         {
+            float open = i < 36 ? 1 : jSkyDustOpen;
+            if (open <= .02f) continue;
             Vector2 at = DustAt(jDust[i], frame);
             float fade = EdgeFade(at);
-            JSolid(at, jDust[i].Size, new Color(145, 172, 205) * (.28f * fade * gain));
+            JSolid(at, jDust[i].Size, new Color(145, 172, 205) * (.28f * fade * gain * open));
         }
     }
 
+    internal static string JSkyRoute() => jSkyRoute;
+    internal static float JSkyAwakeProgress() => jSkyAwake;
     internal static void JSkyCueMeteor(int kind) => jSkyCue = kind;
     internal static Vector2 JSkyParallax() => jSkySmooth;
 

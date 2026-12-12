@@ -488,11 +488,42 @@ public sealed partial class JiansuWorldRenderCheck : ModSystem
         At(sample[0] >= 1 ? sample[1] - start + sample[2] + sample[3] * .4 : 10.1, center, "05-动效关闭.png");
         At(16, center, "05-时间停住.png");
         animate.SetValue(null, was);
+        double[] frozen = MeteorSample();
+        float awakeProgress = 0;
+        using (var memory = new MemoryStream())
+        {
+            using (var writer = new BinaryWriter(memory, new System.Text.UTF8Encoding(false), leaveOpen: true))
+                soul.NetSend(writer);
+            memory.Position = 0;
+            JiansuArrangementProbe.FillSlots(soul);
+            double cursor = MotionClock - start;
+            for (int i = 0; i < 24; i++)
+            {
+                cursor += .05;
+                At(cursor, center, null);
+            }
+            At(cursor, center, "04-满编.png");
+            bool memoryBit = soul.AwakeningMemory;
+            soul.AwakeningMemory = true;
+            for (int i = 0; i < 48 && awakeProgress < .97f; i++)
+            {
+                cursor += .05;
+                At(cursor, center, null);
+                awakeProgress = (float)typeof(SoulUI).GetMethod("JSkyAwakeProgress", Hidden).Invoke(null, null);
+            }
+            At(cursor, center, "04-觉醒分支.png");
+            awakeProgress = (float)typeof(SoulUI).GetMethod("JSkyAwakeProgress", Hidden).Invoke(null, null);
+            soul.AwakeningMemory = memoryBit;
+            memory.Position = 0;
+            using var reader = new BinaryReader(memory);
+            soul.NetReceive(reader);
+            soul.RefreshStats();
+        }
         double seconds = Math.Max(.001, skySeconds);
         File.WriteAllText(Path.Combine(output, "sky.json"), JsonSerializer.Serialize(new
         {
             branch = "ui-rework-20261210",
-            route = "ZRJiansuNebula",
+            route = (string)typeof(SoulUI).GetMethod("JSkyRoute", Hidden).Invoke(null, null),
             width = requestedWidth,
             height = requestedHeight,
             uiScale = Main.UIScale,
@@ -503,7 +534,9 @@ public sealed partial class JiansuWorldRenderCheck : ModSystem
             parallaxLeft = new { parallaxLeft.X, parallaxLeft.Y },
             parallaxRight = new { parallaxRight.X, parallaxRight.Y },
             parallax = "左右两帧各用 0.6 秒时钟跟上指针，右帧比左帧晚 0.6 秒",
-            motionOff = "先在当前相位关闭，再把时钟拨到 16 秒，星云应停在关闭时的相位",
+            motionOff = frozen[0] < 1 ? "关闭动效后流星和尾迹已清掉，时钟拨到 16 秒星云仍停住" : "关闭动效后仍有流星",
+            lineup = "04-满编与觉醒分支是检查工具临时换上的阵容，截完已按网络包还原",
+            awake = Math.Round(awakeProgress, 3),
             unverified = "拖动帧率、P95、设备丢失后的重建、窄屏静态路径"
         }, new JsonSerializerOptions { WriteIndented = true }));
     }
