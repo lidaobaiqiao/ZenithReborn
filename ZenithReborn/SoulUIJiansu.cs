@@ -357,9 +357,18 @@ public partial class SoulUI
         if (active) JActiveTab(r);
     }
 
-    private static float JMeasure(SoulInkFont font, string text, float size) => font.Covers(text)
-        ? font.Measure(text, size)
-        : FontAssets.MouseText.Value.MeasureString(text).X * (size / 22f);
+    private static float JMeasure(SoulInkFont font, string text, float size)
+    {
+        if (font.Covers(text)) return font.Measure(text, size);
+        float width = 0f, vanilla = size / 22f;
+        var mouse = FontAssets.MouseText.Value;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            string glyph = rune.ToString();
+            width += font.Covers(glyph) ? font.Measure(glyph, size) : mouse.MeasureString(glyph).X * vanilla;
+        }
+        return width;
+    }
 
     private static void JText(SoulInkFont font, string text, float x, float y, float size, Color color, float anchor = 0)
     {
@@ -368,15 +377,45 @@ public partial class SoulUI
         var origin = new Vector2(MathF.Round(x), MathF.Round(y + size * .36f));
         if (font.Covers(text))
         {
-            // 星空和薄纱上都补一层很轻的暗影，细笔画缩小后仍能和背景分开。
-            float ink = color.A / 255f;
-            font.Draw(Main.spriteBatch, text, origin + new Vector2(Math.Max(1f, size * .04f), Math.Max(1f, size * .05f)),
-                new Color(5, 6, 10) * (ink * .5f), size);
-            font.Draw(Main.spriteBatch, text, origin, color, size);
+            DrawInk(font, text, origin, size, color);
+            return;
         }
-        else
-            Main.spriteBatch.DrawString(FontAssets.MouseText.Value, text, new(origin.X, y - size * .6f),
-                color, 0f, Vector2.Zero, size / 22f, SpriteEffects.None, 0f);
+        // 缺字只替换那一个字。整段退回游戏字体会让同一句说明出现两种字体。
+        float pen = origin.X;
+        var run = new StringBuilder();
+        bool? ink = null;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            bool covered = font.Covers(rune.ToString());
+            if (ink != null && ink.Value != covered) pen = FlushRun(font, run, pen, origin.Y, y, size, color, ink.Value);
+            ink = covered;
+            run.Append(rune);
+        }
+        if (ink != null) FlushRun(font, run, pen, origin.Y, y, size, color, ink.Value);
+    }
+
+    private static void DrawInk(SoulInkFont font, string text, Vector2 origin, float size, Color color)
+    {
+        float fade = color.A / 255f;
+        font.Draw(Main.spriteBatch, text, origin + new Vector2(Math.Max(1f, size * .04f), Math.Max(1f, size * .05f)),
+            new Color(5, 6, 10) * (fade * .5f), size);
+        font.Draw(Main.spriteBatch, text, origin, color, size);
+    }
+
+    private static float FlushRun(SoulInkFont font, StringBuilder run, float pen, float baseline, float y, float size, Color color, bool ink)
+    {
+        if (run.Length == 0) return pen;
+        string chunk = run.ToString();
+        run.Clear();
+        if (ink)
+        {
+            DrawInk(font, chunk, new(pen, baseline), size, color);
+            return pen + font.Measure(chunk, size);
+        }
+        float vanilla = size / 22f;
+        Main.spriteBatch.DrawString(FontAssets.MouseText.Value, chunk, new(pen, y - size * .6f),
+            color, 0f, Vector2.Zero, vanilla, SpriteEffects.None, 0f);
+        return pen + FontAssets.MouseText.Value.MeasureString(chunk).X * vanilla;
     }
 
     private static void JVertical(SoulInkFont font, string text, float x, float y, float size, float step, Color color)

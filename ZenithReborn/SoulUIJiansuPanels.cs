@@ -11,30 +11,40 @@ public partial class SoulUI
 
     private readonly record struct JDetailSpan(int Stats, int Ability, int Tracks, int Family, int Goal, int Linked);
 
-    // 宽屏把右栏余量分给能力、星轨、阶位和目标；窄屏沿用原来的紧凑落点。
+    // 宽屏把属性抬进剑名下方的空白，再保证章节之间的最小间距；窄屏沿用原来的紧凑落点。
     private static JDetailSpan JOpenSpan()
     {
         if (JCompact)
             return new(JTop + (JTallDetail ? 294 : 294), JTop + (JTallDetail ? 406 : 350), JTop + (JTallDetail ? 610 : 440),
                 JTop + (JTallDetail ? 828 : 573), JTop + (JTallDetail ? 1040 : 665), JTop + (JTallDetail ? 687 : 490));
-        int stats = JTop + 252, ability = JTop + 340, tracks = JTop + 500, family = JTop + 660, goal = JTop + 790;
-        int room = JReturnButton.Y - 18 - (goal + 116);
-        if (room > 12)
+        int stats = JTop + 224;
+        int ability = stats + 88, tracks = ability + 148, family = tracks + 176, goal = family + 108;
+        int overflow = goal + 128 - (JReturnButton.Y - 12);
+        if (overflow < 0)
         {
-            int step = room / 4;
+            int room = -overflow, step = room / 4;
             ability += step;
             tracks += step * 2;
             family += step * 3;
-            goal += room - 6;
-        }
-        else if (room < 0)
-        {
             goal += room;
-            family = Math.Min(family, goal - 120);
-            tracks = Math.Min(tracks, family - 155);
-            ability = Math.Min(ability, tracks - 160);
         }
-        return new(stats, ability, tracks, family, goal, tracks + 54);
+        else if (overflow > 0)
+        {
+            // 从下往上收回，属性标签和专属能力标题不能再叠到一起。
+            int[] floor = [72, 128, 172, 96];
+            int[] gap = [ability - stats, tracks - ability, family - tracks, goal - family];
+            for (int i = 3; i >= 0 && overflow > 0; i--)
+            {
+                int cut = Math.Min(overflow, Math.Max(0, gap[i] - floor[i]));
+                if (cut == 0) continue;
+                overflow -= cut;
+                if (i <= 0) ability -= cut;
+                if (i <= 1) tracks -= cut;
+                if (i <= 2) family -= cut;
+                goal -= cut;
+            }
+        }
+        return new(stats, ability, tracks, family, goal, tracks + 50);
     }
 
     private static int JLinkedY => JOpenSpan().Linked;
@@ -190,9 +200,7 @@ public partial class SoulUI
             icons.Add(new(linked[i].Item, center, 32, Color.White*jOpacity));
         }
         string trackEffect = !focus.Unlocked ? "暂停位不参与成轨" :
-            linked.Length == 0 ? "移近同族剑星可成轨" :
-            speedPercent >= SoulJiansuTracks.MaxSpeedPercent ? "星轨攻速已达上限" :
-            $"每颗成轨主攻星 +{SoulJiansuTracks.PercentPerMain}% · 上限 +{SoulJiansuTracks.MaxSpeedPercent}%";
+            $"非支援成轨位 +{SoulJiansuTracks.PercentPerMain}% 攻速 · 最多 +{SoulJiansuTracks.MaxSpeedPercent}%";
         if (JTallDetail) DrawJiansuObjective(trackEffect,x,JTop+738,w,26,35,2);
         else JText(jBody, trackEffect, x, JTop + 520, 13, JMuted);
 
@@ -296,9 +304,9 @@ public partial class SoulUI
         jOpacity = opacity * JSectionAlpha(.56f);
         var linked = LinkedSwords(focus, tracks);
         int current = comparing || JPreviewMove ? SoulJiansuTracks.Read(original).SpeedPercent : speedPercent;
-        string benefit = current != speedPercent ? $"剑魂攻速 +{current}% → +{speedPercent}%" : $"剑魂攻速 +{speedPercent}%";
+        string benefit = current != speedPercent ? $"全阵攻速 +{current}% → +{speedPercent}%" : $"全阵攻速 +{speedPercent}%";
         Color benefitColor = speedPercent < current ? new Color(242, 151, 120) : JJade;
-        JSection(JPreviewMove || comparing ? "成轨预览" : "星轨共鸣", x, span.Tracks, w, linked.Length.ToString(CultureInfo.InvariantCulture));
+        JSection(JPreviewMove || comparing ? "成轨预览" : "星轨共鸣", x, span.Tracks, w, "", $"本剑 {linked.Length} 条", JPaper);
         for (int i = 0; i < Math.Min(6, linked.Length); i++)
         {
             Vector2 center = LinkedSwordCenter(i);
@@ -308,10 +316,8 @@ public partial class SoulUI
         }
         JText(jBody, benefit, x, span.Tracks + 96, JMain, benefitColor);
         string trackEffect = !focus.Unlocked ? "暂停位不参与成轨。" :
-            linked.Length == 0 ? "把同族剑星移近，就会连成星轨。" :
-            speedPercent >= SoulJiansuTracks.MaxSpeedPercent ? "星轨攻速已经达到上限。" :
-            $"每条直接成轨的主攻 +{SoulJiansuTracks.PercentPerMain}%，上限 +{SoulJiansuTracks.MaxSpeedPercent}%。";
-        JText(jBody, JFit(jBody, trackEffect, JRead, w), x, span.Tracks + 124, JRead, JPaper);
+            $"每个成轨的非支援剑位提供{SoulJiansuTracks.PercentPerMain}%攻速，\n最多提升{SoulJiansuTracks.MaxSpeedPercent}%。";
+        DrawJiansuObjective(trackEffect, x, span.Tracks + 122, w, JRead, 24, 2);
 
         jOpacity = opacity * JSectionAlpha(.64f);
         var growth = ReadJGrowth(soul, focus.Family);
@@ -346,7 +352,7 @@ public partial class SoulUI
         if (comparing && drop.Exchange)
         {
             JSection("交换对比", x, span.Goal, w);
-            DrawJComparison(player, original, original.ItemAt(drop.Slot), weapon, x, icons, span.Goal + 32);
+            DrawJComparison(player, original, original.ItemAt(drop.Slot), weapon, x, icons, span.Goal + 32, w);
             DrawJReturnPlate(x, w, "松手确认 · 右键取消", JJade);
             return;
         }
@@ -363,10 +369,10 @@ public partial class SoulUI
         if (jCompare == null)
         {
             JSection(focus.Unlocked ? "下一目标" : "如何重新启用", x, span.Goal, w, JHover(JObjectiveButton) ? "查看成长记忆" : "");
-            JBox(x, span.Goal + 28, 3, 72, JCinnabar);
             string objective = focus.Unlocked ? SoulProgress.Next(soul) :
                 string.Join(" · ", SoulProgress.SlotHint(soul, focus.Id).Split('\n').Skip(1).Take(2));
-            DrawJiansuObjective(objective, x + 16, span.Goal + 30, w - 16, JRead, 28, 3);
+            int lines = DrawJiansuObjective(objective, x + 16, span.Goal + 30, w - 16, JRead, 28, 3);
+            JBox(x, span.Goal + 28, 3, Math.Max(18, (lines - 1) * 28 + 16), JCinnabar);
         }
         DrawJReturnPlate(x, w, "取回剑库", JInk);
     }
@@ -512,22 +518,31 @@ public partial class SoulUI
         if (start < end) JLine(start, y - 1, end, y - 1, JGold * (open ? .34f : .20f));
     }
 
-    private static void DrawJiansuObjective(string description, int x, int y, int width, float size = 14, int lineHeight = 22, int rows = 3)
+    private static int DrawJiansuObjective(string description, int x, int y, int width, float size = 14, int lineHeight = 22, int rows = 3)
     {
         string line = "";
         int row = 0;
         foreach (var rune in description.EnumerateRunes())
         {
+            if (rune.ToString() == "\n")
+            {
+                JText(jBody, line, x, y + row * lineHeight, size, JPaper);
+                line = "";
+                if (++row >= rows) return row;
+                continue;
+            }
             string next = line + rune;
             if (line.Length > 0 && JMeasure(jBody, next, size) > width)
             {
-                JText(jBody, row == rows-1 ? JFit(jBody, next, size, width) : line, x, y + row * lineHeight, size, row == 0 ? JInk : JMuted);
-                if (++row >= rows) return;
+                JText(jBody, row == rows - 1 ? JFit(jBody, next, size, width) : line, x, y + row * lineHeight, size, JPaper);
+                if (++row >= rows) return row;
                 line = rune.ToString();
             }
             else line = next;
         }
-        JText(jBody, line, x, y + row * lineHeight, size, row == 0 ? JInk : JMuted);
+        if (line.Length > 0)
+            JText(jBody, line, x, y + row * lineHeight, size, JPaper);
+        return Math.Max(1, row + (line.Length > 0 ? 1 : 0));
     }
 
     private static string JFit(SoulInkFont font, string text, float size, int width)

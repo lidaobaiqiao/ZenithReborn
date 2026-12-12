@@ -134,37 +134,65 @@ public partial class SoulUI
         }
     }
 
-    private static void DrawJComparison(Player player, SoulItem soul, Item left, Item right, int x, List<JiansuIcon> icons, int top = -1)
+    private static void DrawJComparison(Player player, SoulItem soul, Item left, Item right, int x, List<JiansuIcon> icons, int top = -1, int width = 336)
     {
-        float[] Values(Item item) => [soul.BladeDamage(player,item),player.GetWeaponCrit(item),player.GetWeaponKnockback(item)];
+        float[] Values(Item item) => [soul.BladeDamage(player, item), player.GetWeaponCrit(item), player.GetWeaponKnockback(item)];
         float[] a = Values(left), b = Values(right);
-        string[] names = ["伤害","暴击","击退"];
-        bool open = top >= 0 && !JCompact;
-        float nameSize = JTallDetail ? 26 : open ? JRead : 13;
-        float rowSize = JTallDetail ? 25 : open ? JRead : 13;
-        float valueSize = JTallDetail ? 25 : open ? JMain : 14;
-        int rowStep = JTallDetail ? 48 : open ? 26 : 23;
-        for (int i=0;i<2;i++)
+        string[] names = ["伤害", "暴击", "击退"];
+        if (top >= 0 && !JCompact)
         {
-            int origin = x + i*172;
-            Item item = i==0 ? left : right;
-            int rowTop = top >= 0 ? top : JTop + (JTallDetail ? 1056 : 675);
-            icons.Add(new(item,new(origin+16,rowTop),JTallDetail ? 36 : open ? 32 : 25,Color.White*jOpacity));
-            JText(jBody,JFit(jBody,item.Name,nameSize,148),origin+36,rowTop,nameSize,JInk);
-            for (int k=0;k<3;k++)
+            icons.Add(new(left, new(x + 14, top), 28, Color.White * jOpacity));
+            JText(jBody, JFit(jBody, left.Name, JRead, 120), x + 32, top, JRead, JInk);
+            string rightName = JFit(jBody, right.Name, JRead, 120);
+            icons.Add(new(right, new(x + width - JMeasure(jBody, rightName, JRead) - 20, top), 28, Color.White * jOpacity));
+            JText(jBody, rightName, x + width, top, JRead, JInk, 1);
+            string[] formats = ["0", "0.#", "0.##"];
+            for (int k = 0; k < 3; k++)
             {
-                int y=rowTop+(JTallDetail ? 52+k*48 : (open ? 30 : 29)+k*rowStep);
-                Color valueColor = JInk;
-                if (i==1 && MathF.Abs(a[k]-b[k])>.001f)
+                int y = top + 32 + k * 26;
+                bool changed = MathF.Abs(a[k] - b[k]) > .001f;
+                int sign = b[k] > a[k] ? 1 : -1;
+                Color delta = !changed ? JInk : sign > 0 ? JJade : new Color(242, 151, 120);
+                string suffix = k == 1 ? "%" : "";
+                string leftText = a[k].ToString(formats[k], System.Globalization.CultureInfo.InvariantCulture) + suffix;
+                string rightText = b[k].ToString(formats[k], System.Globalization.CultureInfo.InvariantCulture) + suffix;
+                JText(jBody, names[k], x, y, JRead, JPaper);
+                JText(jBody, leftText, x + width * .48f, y, JMain, JInk, 1);
+                if (changed)
                 {
-                    int sign = b[k]>a[k] ? 1 : -1;
-                    valueColor = sign>0 ? JJade : new Color(242,151,120);
-                    JLine(origin-5,y+3*sign,origin,y-3*sign,valueColor,2);
-                    JLine(origin,y-3*sign,origin+5,y+3*sign,valueColor,2);
+                    float arrow = x + width - JMeasure(jBody, rightText, JMain) - 16;
+                    JLine(arrow - 5, y + 3 * sign, arrow, y - 3 * sign, delta, 2);
+                    JLine(arrow, y - 3 * sign, arrow + 5, y + 3 * sign, delta, 2);
                 }
-                JText(jBody,names[k],origin+10,y,rowSize,JPaper);
-                JText(jBody,(i==0 ? a[k] : b[k]).ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)
-                    +(k==1 ? "%" : ""),origin+156,y,valueSize,valueColor,1);
+                JText(jBody, rightText, x + width, y, JMain, delta, 1);
+            }
+            return;
+        }
+        float nameSize = JTallDetail ? 26 : 13;
+        float rowSize = JTallDetail ? 25 : 13;
+        float valueSize = JTallDetail ? 25 : 14;
+        int rowStep = JTallDetail ? 48 : 23;
+        for (int i = 0; i < 2; i++)
+        {
+            int origin = x + i * 172;
+            Item item = i == 0 ? left : right;
+            int rowTop = top >= 0 ? top : JTop + (JTallDetail ? 1056 : 675);
+            icons.Add(new(item, new(origin + 16, rowTop), JTallDetail ? 36 : 25, Color.White * jOpacity));
+            JText(jBody, JFit(jBody, item.Name, nameSize, 148), origin + 36, rowTop, nameSize, JInk);
+            for (int k = 0; k < 3; k++)
+            {
+                int y = rowTop + (JTallDetail ? 52 + k * 48 : 29 + k * rowStep);
+                Color valueColor = JInk;
+                if (i == 1 && MathF.Abs(a[k] - b[k]) > .001f)
+                {
+                    int sign = b[k] > a[k] ? 1 : -1;
+                    valueColor = sign > 0 ? JJade : new Color(242, 151, 120);
+                    JLine(origin - 5, y + 3 * sign, origin, y - 3 * sign, valueColor, 2);
+                    JLine(origin, y - 3 * sign, origin + 5, y + 3 * sign, valueColor, 2);
+                }
+                JText(jBody, names[k], origin + 10, y, rowSize, JPaper);
+                JText(jBody, (i == 0 ? a[k] : b[k]).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
+                    + (k == 1 ? "%" : ""), origin + 156, y, valueSize, valueColor, 1);
             }
         }
     }

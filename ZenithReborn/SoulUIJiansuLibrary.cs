@@ -247,9 +247,10 @@ public partial class SoulUI
         if (jiansuLibraryFilter == 3) JActiveTab(83, 104);
         bool finding = JTyping || JQuery(SoulUIPages.Weapons).Length > 0;
         string findLabel = JFindLabel("查找 · Ctrl+F");
-        JText(jBody, JFit(jBody, findLabel, JAux, 150), 278, 90, JAux, finding || JHover(JLibraryFind) ? JJade : JPaper, 1);
-        JRing(new(278, 88), 5, finding ? JJade : JMuted, 16);
-        JLine(282, 92, 287, 97, finding ? JJade : JMuted, 1.5f);
+        const float findIcon = 282;
+        JText(jBody, JFit(jBody, findLabel, JAux, 140), findIcon - 16, 90, JAux, finding || JHover(JLibraryFind) ? JJade : JPaper, 1);
+        JRing(new(findIcon, 88), 5, finding ? JJade : JMuted, 16);
+        JLine(findIcon + 4, 92, findIcon + 9, 97, finding ? JJade : JMuted, 1.5f);
         if (shelf.Rows.Length == 0)
             JText(jBody, finding ? "没有匹配项 · 右键清空查找" : "暂无可寄宿的剑", 60, 186, JRead, JPaper);
         int filter = jiansuLibraryFilter;
