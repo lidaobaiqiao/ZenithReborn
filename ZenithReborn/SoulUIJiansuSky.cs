@@ -30,11 +30,12 @@ public partial class SoulUI
             ? Vector2.Clamp(jPointer.ToVector2()/new Vector2(JWidth,JHeight)*2-Vector2.One,-Vector2.One,Vector2.One)
             : Vector2.Zero;
         float density = JUnit(slots.Length/28f);
-        int top = JObserving ? 0 : JTop, bottom = JObserving ? JHeight : JBottom;
+        bool edgeToEdge = JObserving || SoulJiansuPlacement.WideSky;
+        int top = edgeToEdge ? 0 : JTop, bottom = edgeToEdge ? JHeight : JBottom;
         var area = new Rectangle((int)(5*drift-parallax.X*2)-10,top-6-(int)(parallax.Y*2),JWidth+20,bottom-top+12);
         Main.spriteBatch.Draw(jSkyTexture,area,Color.White*(1-.19f*density));
         if (jCloud.A > 0 && !JObserving)
-            JBox(0,JTop,JWidth,JBottom-JTop,jCloud*.022f);
+            JBox(0, top, JWidth, bottom - top, jCloud * .022f);
         for (int i=0; i<JStars.Length; i++)
         {
             var star = JStars[i];
@@ -84,7 +85,7 @@ public partial class SoulUI
         if (SoulJiansuPlacement.WideSky)
         {
             for (int i = 0; i < 16; i++)
-                JBox(i * 5, JTop, 5, JBottom - JTop, JNight * (.42f * (1 - i / 16f)));
+                JBox(i * 5, 0, 5, JHeight, JNight * (.42f * (1 - i / 16f)));
             return;
         }
         for (int i=0; i<32; i++)

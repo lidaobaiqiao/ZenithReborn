@@ -179,7 +179,7 @@ public partial class SoulUI
             }
             DrawJFlight(icons);
             if (jiansuHosting) DrawJiansuHostDrag(soul, icons);
-            JLine(0, JBottom, JWidth, JBottom, JGold * .12f);
+            if (!SoulJiansuPlacement.WideSky) JLine(0, JBottom, JWidth, JBottom, JGold * .12f);
             string hint = JiansuHint(soul, hovered, row, formation);
             DrawJHint(hint);
             batch.End();
@@ -378,8 +378,11 @@ public partial class SoulUI
 
     private static void DrawJiansuHeader(SoulItem soul)
     {
-        JBox(0, 0, JWidth, JTop, JNight * .4f);
-        JLine(0, JTop, JWidth, JTop, JGold * .14f);
+        if (!SoulJiansuPlacement.WideSky)
+        {
+            JBox(0, 0, JWidth, JTop, JNight * .4f);
+            JLine(0, JTop, JWidth, JTop, JGold * .14f);
+        }
         if (JCompact) { DrawJCompactHeader(); return; }
         JSeal(24, 15, "剑宿", 34);
         JText(jTitle, "天顶剑魂", 76, 26, 26, JInk);
@@ -390,11 +393,13 @@ public partial class SoulUI
         for (int i = 0; i < JTabNames.Length; i++)
         {
             int x = JTabBounds(i).Center.X;
-            JText(jBody, JTabNames[i], x, 33, JMain, JHover(JTabBounds(i)) ? JJade : NavigationPages[i] == page ? JInk : JPaper, .5f);
-            if (NavigationPages[i] == page || NavigationPages[i] == SoulUIPages.Memories && TrialPages.Contains(page))
-                JActiveTab(x);
+            bool here = NavigationPages[i] == page || NavigationPages[i] == SoulUIPages.Memories && TrialPages.Contains(page);
+            bool wide = SoulJiansuPlacement.WideSky;
+            JText(jBody, JTabNames[i], x, wide ? 28 : 33, JMain,
+                JHover(JTabBounds(i)) || (wide && here) ? JJade : here ? JInk : wide ? JAsh : JPaper, .5f);
+            if (here) JActiveTab(x, wide ? 42 : 52);
         }
-        JLine(656, 23, 656, 43, JGold * .35f);
+        if (!SoulJiansuPlacement.WideSky) JLine(656, 23, 656, 43, JGold * .35f);
         for (int i = 0; i < JToolCount && !SoulJiansuPlacement.WideSky; i++)
         {
             Rectangle bounds = JToolBounds(i);
@@ -443,9 +448,10 @@ public partial class SoulUI
 
     private static void DrawJMode(Rectangle r,string label,bool active)
     {
-        JBox(r.X,r.Y,r.Width,r.Height,JJade*(active ? .17f : JHover(r) ? .11f : .035f));
+        if (!SoulJiansuPlacement.WideSky)
+            JBox(r.X,r.Y,r.Width,r.Height,JJade*(active ? .17f : JHover(r) ? .11f : .035f));
         JText(jKai,label,r.Center.X,r.Center.Y,JCompact ? JCompactSize : JMain,
-            active || JHover(r) ? JJade : JPaper,.5f);
+            active || JHover(r) ? JJade : SoulJiansuPlacement.WideSky ? JAsh : JPaper,.5f);
         if (active) JActiveTab(r);
     }
 
