@@ -11,6 +11,16 @@
       "projectSourceIncludes": []
     },
     {
+      "source": "ZRJiansuNebula.fx",
+      "sourceSha256": "b348ecfb7a05db86a430e997bd2c6222983bd4584cdbbeba1fca3df1a2edd6fc",
+      "compiled": "ZRJiansuNebula.fxc",
+      "compiledSha256": "0af4681f4095405d7459d67d48ae2494b2bd4fbe80bed6e3b636317b2a314390",
+      "origin": "project-authored",
+      "compiler": "Microsoft D3DCompile / d3dcompiler_43 / fx_2_0",
+      "thirdPartySourceIncludes": [],
+      "projectSourceIncludes": []
+    },
+    {
       "source": "ZRMaterialSurface.fx",
       "sourceSha256": "c072f8bfb37bc21614063fc5e36e19de1943fc16b553a235eb9ae883ad47b9a8",
       "compiled": "ZRMaterialSurface.fxc",

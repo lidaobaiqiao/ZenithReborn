@@ -7,7 +7,8 @@ param(
     [switch]$Hosting,
     [switch]$Tracks,
     [switch]$FirstVisit,
-    [switch]$V21
+    [switch]$V21,
+    [switch]$Sky
 )
 $ErrorActionPreference = 'Stop'
 if (@($Arrangement, $Hosting, $Tracks, $Motion).Where({ $_ }).Count -gt 1) { throw '分别运行排布、寄宿和星轨场景' }
@@ -64,6 +65,7 @@ foreach ($screen in $screens) {
         ZENITH_JIANSU_HOSTING=if($Hosting){'1'}else{'0'}
         ZENITH_JIANSU_TRACKS=if($Tracks){'1'}else{'0'}
         ZENITH_JIANSU_V21=if($V21){'1'}else{'0'}
+        ZENITH_JIANSU_SKY=if($Sky){'1'}else{'0'}
         ZENITH_INK_FONT_GPU=$null; ZENITH_INFORMATION_GPU=$null; ZENITH_WOOD=$null; SDL_WINDOW_ACTIVATE_WHEN_SHOWN=if($Motion){'1'}else{'0'}
     }
     $loader = Join-Path $LoaderRoot 'dotnet/dotnet.exe'

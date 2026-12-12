@@ -35,6 +35,11 @@ public sealed partial class JiansuWorldRenderCheck : ModSystem
     private bool TestTracks => Environment.GetEnvironmentVariable("ZENITH_JIANSU_TRACKS") == "1";
     private bool TestHosting => Environment.GetEnvironmentVariable("ZENITH_JIANSU_HOSTING") == "1";
     private bool TestV21 => Environment.GetEnvironmentVariable("ZENITH_JIANSU_V21") == "1";
+    private bool TestSky => Environment.GetEnvironmentVariable("ZENITH_JIANSU_SKY") == "1";
+    private long skyStart;
+    private int skyFrames;
+    private double skySeconds;
+    private bool skyTimed;
 
     public override void Load()
     {
@@ -157,6 +162,14 @@ public sealed partial class JiansuWorldRenderCheck : ModSystem
     private void AfterDraw(GameTime time)
     {
         if (finished || Main.gameMenu || soul == null || --delay > 0) return;
+        if (TestSky && stage == 1 && !skyTimed)
+        {
+            if (skyStart == 0) skyStart = Environment.TickCount64;
+            skyFrames++;
+            if (Environment.TickCount64 - skyStart < 3000) return;
+            skySeconds = (Environment.TickCount64 - skyStart) / 1000d;
+            skyTimed = true;
+        }
         try
         {
             if (!SoulUI.IsEditing(soul)) throw new InvalidOperationException("魂域在截图前已关闭。");
@@ -209,6 +222,7 @@ public sealed partial class JiansuWorldRenderCheck : ModSystem
                             pageInput: (state, pointer, press) => CaptureAtRequestedSize(Main.graphics.GraphicsDevice,
                                 state == null ? null : Path.Combine(output, $"UI-{state}-{requestedWidth}x{requestedHeight}.png"), pointer, press));
                     if (TestV21) CaptureV21();
+                    if (TestSky) CaptureSkyV3();
                     if (TestTracks)
                         tracks = JiansuTrackCheck.RunUi(soul, requestedWidth, requestedHeight, state =>
                         {
@@ -388,6 +402,110 @@ public sealed partial class JiansuWorldRenderCheck : ModSystem
         finished = true;
         Environment.ExitCode = passed ? 0 : 1;
         Main.instance.Exit();
+    }
+
+    private void CaptureSkyV3()
+    {
+        double start = MotionClock;
+        void At(double t, Vector2 point, string name, bool settle = false)
+        {
+            int steps = settle ? 12 : 1;
+            for (int i = 0; i < steps; i++)
+            {
+                MotionClock = start + t + (settle ? (i + 1) * .05 : 0);
+                JiansuArrangementProbe.Input(point, requestedWidth, requestedHeight, false, false, sky: false);
+                bool last = i == steps - 1;
+                CaptureAtRequestedSize(Main.graphics.GraphicsDevice, last && name != null ? Path.Combine(output, name) : null);
+            }
+        }
+        double[] MeteorSample() =>
+            (double[])typeof(SoulUI).GetMethod("JSkyMeteorSample", Hidden).Invoke(null, null);
+        var center = new Vector2(900, 500);
+        At(0, center, "01-静置-0.png");
+        At(2, center, "01-静置-2.png");
+        At(6, center, "01-静置-6.png");
+        At(6, new Vector2(180, 500), "01-视差-左.png", settle: true);
+        Vector2 parallaxLeft = (Vector2)typeof(SoulUI).GetMethod("JSkyParallax", Hidden).Invoke(null, null);
+        At(6.6, new Vector2(1400, 500), "01-视差-右.png", settle: true);
+        Vector2 parallaxRight = (Vector2)typeof(SoulUI).GetMethod("JSkyParallax", Hidden).Invoke(null, null);
+        var player = Main.LocalPlayer;
+        int frostBag = -1;
+        for (int i = 0; i < 50; i++)
+            if (player.inventory[i]?.Name?.Contains("霜印") == true) { frostBag = i; break; }
+        if (frostBag >= 0)
+        {
+            JiansuArrangementProbe.Input(new Vector2(670, 2), requestedWidth, requestedHeight, false, false, sky: false);
+            Vector2 frost = RevealBead(player, bead => bead.Bag == frostBag);
+            MotionClock = start + 6;
+            JiansuArrangementProbe.Input(frost, requestedWidth, requestedHeight, false, false, sky: false);
+            CaptureAtRequestedSize(Main.graphics.GraphicsDevice, Path.Combine(output, "02-悬停剑珠.png"));
+            JiansuArrangementProbe.Input(frost, requestedWidth, requestedHeight, true, true, sky: false);
+            JiansuArrangementProbe.Input(frost, requestedWidth, requestedHeight, false, false, sky: false);
+            MotionClock = start + 7;
+            CaptureAtRequestedSize(Main.graphics.GraphicsDevice, Path.Combine(output, "02-打开剑籍.png"));
+            JiansuArrangementProbe.Input(frost, requestedWidth, requestedHeight, true, true, sky: false);
+            JiansuArrangementProbe.Input(new Vector2(1150, 780), requestedWidth, requestedHeight, true, false);
+            CaptureAtRequestedSize(Main.graphics.GraphicsDevice, Path.Combine(output, "02-拖动退让.png"));
+            bool right = Main.mouseRight, edge = Main.mouseRightRelease;
+            Main.mouseRight = Main.mouseRightRelease = true;
+            try { JiansuArrangementProbe.Input(new Vector2(1150, 780), requestedWidth, requestedHeight, true, false); }
+            finally { Main.mouseRight = right; Main.mouseRightRelease = edge; }
+            MotionClock = start + 7.4;
+            JiansuArrangementProbe.Input(center, requestedWidth, requestedHeight, false, false, sky: false);
+            CaptureAtRequestedSize(Main.graphics.GraphicsDevice, Path.Combine(output, "02-取消恢复.png"));
+            var close = (Rectangle)typeof(SoulUI).GetProperty("JCodexClose", Hidden).GetValue(null);
+            var at = close.Center.ToVector2();
+            JiansuArrangementProbe.Input(at, requestedWidth, requestedHeight, true, true, sky: false);
+            JiansuArrangementProbe.Input(at, requestedWidth, requestedHeight, false, false, sky: false);
+        }
+        var keys = Main.keyState;
+        Main.keyState = new KeyboardState(Keys.O);
+        At(8, center, "03-观星.png");
+        Main.keyState = keys;
+        double[] sample = { 0, -1, 0, 0 };
+        foreach (string stale in new[] { "03-流星-头.png", "03-流星-中.png", "03-流星-尾.png" })
+        {
+            string stalePath = Path.Combine(output, stale);
+            if (File.Exists(stalePath)) File.Delete(stalePath);
+        }
+        for (int n = 0; n < 4 && sample[0] < 1; n++)
+        {
+            typeof(SoulUI).GetMethod("JSkyCueMeteor", Hidden)?.Invoke(null, [0]);
+            At(9 + n * .05, center, null);
+            sample = MeteorSample();
+        }
+        if (sample[0] >= 1)
+        {
+            double born = sample[1] - start;
+            At(born + .08, center, "03-流星-头.png");
+            At(born + sample[2] * .5, center, "03-流星-中.png");
+            At(born + sample[2] + sample[3] * .4, center, "03-流星-尾.png");
+        }
+        var animate = typeof(SoulUI).GetField("jAnimate", Hidden);
+        bool was = (bool)animate.GetValue(null);
+        typeof(SoulUI).GetField("jFrozenRing", Hidden).SetValue(null, (float)MotionClock);
+        animate.SetValue(null, false);
+        At(sample[0] >= 1 ? sample[1] - start + sample[2] + sample[3] * .4 : 10.1, center, "05-动效关闭.png");
+        At(16, center, "05-时间停住.png");
+        animate.SetValue(null, was);
+        double seconds = Math.Max(.001, skySeconds);
+        File.WriteAllText(Path.Combine(output, "sky.json"), JsonSerializer.Serialize(new
+        {
+            branch = "ui-rework-20261210",
+            route = "ZRJiansuNebula",
+            width = requestedWidth,
+            height = requestedHeight,
+            uiScale = Main.UIScale,
+            idleSeconds = seconds,
+            idleFrames = skyFrames,
+            idleFps = Math.Round(skyFrames / seconds, 1),
+            meteor = sample[0] >= 1 ? "示例，检查工具注入，不代表自然频率" : "示例注入后没有生成，画面里没有流星",
+            parallaxLeft = new { parallaxLeft.X, parallaxLeft.Y },
+            parallaxRight = new { parallaxRight.X, parallaxRight.Y },
+            parallax = "左右两帧各用 0.6 秒时钟跟上指针，右帧比左帧晚 0.6 秒",
+            motionOff = "先在当前相位关闭，再把时钟拨到 16 秒，星云应停在关闭时的相位",
+            unverified = "拖动帧率、P95、设备丢失后的重建、窄屏静态路径"
+        }, new JsonSerializerOptions { WriteIndented = true }));
     }
 
     // 只走剑珠、剑籍和一次取消拖动，不改坐标、不寄宿。

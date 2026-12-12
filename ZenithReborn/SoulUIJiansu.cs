@@ -295,6 +295,7 @@ public partial class SoulUI
         jDisk?.Dispose();
         jSpike?.Dispose();
         jSkyTexture = jGlowTexture = jDisk = jSpike = null;
+        DisposeJiansuNebula();
     }
 
     private static Rectangle JMoreButton => new(JWidth - 360, 12, 64, 42);

@@ -4,9 +4,9 @@
 
 ```text
 生成命令 : python checks/build_file_index.py      （配套审计：python checks/map_audit.py）
-生成时间 : 2026-12-12 16:38:52
+生成时间 : 2026-12-12 21:56:20
 数据来源 : docs/archive/codebase-map-survey-2026-11-03/ 下 9 份分组调查报告（A~I）的六列索引表
-索引条目 : 1094 条（去重合并 4 次重复出现；报告未覆盖的人工补写 382 条）
+索引条目 : 1099 条（去重合并 4 次重复出现；报告未覆盖的人工补写 386 条）
 覆盖口径 : 仓库内全部自有文件，与 checks/map_audit.py 的分母一致
 排除目录 : artifacts/  bin/  obj/  */__pycache__/  *.pyc  *-profile/  *-playtest/  .git/
            编辑器与代理本机配置 .idea/  .claude/  .codebuddy/  .workbuddy/  .agent-teams/  workbuddy-proxy/
@@ -248,17 +248,20 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/SoulUIInformation.cs` | partial 分部 | 信息页组件 | `InfoClip/InfoScroll/InfoSurface/InfoLines/InfoAction/InfoBlock/InfoTitle/InfoBadge`、`DrawInformationNavigation`、动效缓存 `infoMotion` | 所有信息页、`ContentBounds`、`clipState` | 已验证 |
 | `ZenithReborn/SoulUIJiansu.cs` | 剑宿 B1 绘制入口 | 界面 / 剑宿 | 通过魂域首页切换进入 B1，统一画布坐标、字体批次、像素武器与旧界面回退 | SoulUI、SoulUIJiansuSky、SoulUIJiansuPanels | 阶段 B |
 | `ZenithReborn/SoulUIJiansuArrangement.cs` | 剑宿排布输入 | 界面 / 剑宿 | 屏蔽游戏输入前处理选星、拖动、预设和归位，松手提交单星坐标 | SoulJiansuPlacement、SoulItemJiansuPositions、SoulInput | 阶段 D |
+| `ZenithReborn/SoulUIJiansuAtmosphere.cs` | 剑宿星空氛围 | 界面 / 剑宿 | 读取界面状态，平滑鼠标视差，绘制分层星点与近尘 | SoulUIJiansuNebula、SoulUIJiansuMeteors | 星空 V3 |
 | `ZenithReborn/SoulUIJiansuCompact.cs` | 剑宿窄屏排版 | 界面 / 剑宿 | 按实际像素缩放调整页签、剑库、底部提示和详情，保留天幕与剑位投影 | SoulUIJiansu、SoulUIJiansuLibrary、SoulUIJiansuPanels | 交互语言 |
 | `ZenithReborn/SoulUIJiansuDetailMotion.cs` | 剑宿详情过渡 | 界面 / 剑宿 | 金丝引线、旧详情淡出、竖排标题、分段出现和换剑对比 | SoulUIJiansuMotion、SoulUIJiansuPanels | 交互语言 |
 | `ZenithReborn/SoulUIJiansuEvents.cs` | 剑宿事件动效 | 界面 / 剑宿 | 寄宿与取回的物品轨迹、星芒涟漪、成轨和光点传播 | SoulUIJiansuMotion、SoulUIJiansuHosting | 交互语言 |
 | `ZenithReborn/SoulUIJiansuFormation.cs` | 剑宿星座与落点提示 | 界面 / 剑宿 | 按族提取最短生成树，展示拖动前后剑魂攻速 | SoulUIJiansuEvents、SoulUIJiansuHosting | 交互语言 |
 | `ZenithReborn/SoulUIJiansuHosting.cs` | 剑宿寄宿输入 | 界面 / 剑宿 | 预览天幕落点与剑星交换，锁定原背包物品，复用真实寄宿和取回流程 | SoulUIJiansuLibrary、SoulDomainUI、SoulJiansuPlacement | 阶段 E |
 | `ZenithReborn/SoulUIJiansuLibrary.cs` | 剑宿剑库布局 | 界面 / 剑宿 | 共用分组、行高与可见范围处理背包列表绘制、筛选和滚动 | SoulUIJiansu、SoulUIJiansuHosting、SoulArmoryPreview | 阶段 E |
+| `ZenithReborn/SoulUIJiansuMeteors.cs` | 剑宿流星 | 界面 / 剑宿 | 稀疏调度微流星和银白流星，避开剑星、书签和剑籍，不进入寄宿飞行 | SoulUIJiansuAtmosphere | 星空 V3 |
 | `ZenithReborn/SoulUIJiansuMotion.cs` | 剑宿时序和联动 | 界面 / 剑宿 | 客户端动效偏好、游戏时间、焦点切换、滚动定位与可打断的位置过渡 | SoulUIJiansu、SoulUIJiansuLibrary | 交互语言 |
 | `ZenithReborn/SoulUIJiansuNavigation.cs` | 剑宿跨页导航 | 界面 / 剑宿 | 共享顶栏、页签切换、工具入口和浏览历史，正文保留各页阅读位置 | SoulUI、SoulUIJiansu、SoulUIPages、SoulDomainUI | 交互 |
+| `ZenithReborn/SoulUIJiansuNebula.cs` | 剑宿星云 | 界面 / 剑宿 | 生成云层、噪声和远星纹理，用 ZRJiansuNebula 合成内部流动，失败时退回静态底图 | ZRJiansuNebula.fx | 星空 V3 |
 | `ZenithReborn/SoulUIJiansuPanels.cs` | 剑宿详情栏 | 界面 / 剑宿 | 展示有效寄宿、逐剑数值、族阶位、下一目标和取回按钮 | SoulUIJiansuHosting、BondSnapshot、SoulProgress | 阶段 E |
 | `ZenithReborn/SoulUIJiansuSearch.cs` | 剑宿页内查找 | 界面 / 剑宿 | 接收游戏文字输入，按页保留剑库、武器图鉴、特性和环境查询，切页或关闭释放键盘焦点 | SoulUIJiansuLibrary、SoulUIWeaponCatalogue、SoulUIArchive、EnvironmentUI | 交互 |
-| `ZenithReborn/SoulUIJiansuSky.cs` | 剑宿天幕绘制 | 界面 / 剑宿 | 缓存银河星尘，绘制二十八宿、观星与辨剑状态、暂停和暗位，调用成轨与焦点动画 | SoulUIJiansuView、SoulInkFont | 阶段 B |
+| `ZenithReborn/SoulUIJiansuSky.cs` | 剑宿天幕绘制 | 界面 / 剑宿 | 静态底图退路、二十八宿、观星与辨剑状态、暂停和暗位，调用成轨与焦点动画 | SoulUIJiansuAtmosphere、SoulInkFont | 阶段 B |
 | `ZenithReborn/SoulUIJiansuView.cs` | 剑宿只读剑位视图 | 界面 / 剑宿 | 映射正式布局和成轨结果，预览拖动让位、双星换位及出剑次序 | SoulJiansuLayout、SoulJiansuTracks、WeaponFamilyTags | 阶段 B |
 | `ZenithReborn/SoulUIJourney.cs` | UI partial | 成长 / 操作 | 旅程卡导航/原魂芯入口、共享章节排版；封印焦点延迟到新分组完成测量后定位，不用旧路线高度裁剪 | SoulJourney、SoulMemoryStories、SoulUIMemories | 候选验证中 |
 | `ZenithReborn/SoulUILibrary.cs` | partial 分部 | 军械库列表 | `LibraryBounds`、`ArmoryLibraryItems`（筛选/排序）、`DrawArmoryLibrary`、旧物 `DrawLibrary` | `SoulItem.CanHost`、`SelectArmoryCandidate`、`SoulVisuals.Tint` | 已验证 |
@@ -305,7 +308,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/WoodPlayer.cs` | ModPlayer + ModBuff ×2 | 木质族 | 成长字段与同步（action 4）、生命/防御/减伤/回复、治疗预算、`Ready` 冷却 | `ForestPower`、`WoodCombat`、`EnvironmentPlayer` | 已验证 |
 | `ZenithReborn/WoodTypes.cs` | 静态表 + GlobalItem | 木质族 | 8 把名册、`WoodLoadout`（S/生命）、掩码、`Evaluate`、八条特性文案、tooltip | `SoulSupport.FamilyItems`、`WoodCrown`、`HardOreTypes`/`WeaponFamilies` 兜底文案 | 已验证 |
 | `ZenithReborn/ZenithReborn.cs` | Mod 入口类 | 装配/网络 | 注册 P/O 键位；`HandlePacket` 分发 action 1-12 到 9 个业务模块 | `AttachmentStory`、`SoulProgress`、`SoulBossCredit`、`BlessingPlayer`、`LunarSummonRecovery`、`WoodCombat`、`EnvironmentPlayer` | 已验证 |
-| (合计) | 258 条 |  |  |  |  |
+| (合计) | 261 条 |  |  |  |  |
 
 ---
 
@@ -323,6 +326,8 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/Assets/Effects/ZRClearGlass.fxh` | HLSL 头 | 着色器 | 玻璃光学 / 液态玻璃 / 高光 / 空间扭曲片段；**无任何 `.fx` include**，且被 `buildIgnore` 排除 | — | 已验证 |
 | `ZenithReborn/Assets/Effects/ZRGlassScreen.fx` | HLSL | 着色器 | 屏幕折射滤镜（6 参数 + 2~4 张 RT） | `SoulSceneRefraction` | 已验证 |
 | `ZenithReborn/Assets/Effects/ZRGlassScreen.fxc` | 编译产物 | 着色器 | 与 `.fx` 同名对照；运行时加载的是 `.fx` 经构建编译的 xnb | `build-manifest.json` | 部分待核实（构建是否真的重编 `.fx` 未在构建日志中确认） |
+| `ZenithReborn/Assets/Effects/ZRJiansuNebula.fx` | 剑宿星云着色器 | 界面 / 剑宿 | 按视差和绝对时间采样云层、暗尘与远星，不移动剑位 | ZRJiansuNebula.fxc | 星空 V3 |
+| `ZenithReborn/Assets/Effects/ZRJiansuNebula.fxc` | 编译产物 | 着色器 | 与 `.fx` 同名对照；运行时加载的是 `.fx` 经构建编译的 xnb | `build-manifest.json` | 部分待核实（构建是否真的重编 `.fx` 未在构建日志中确认） |
 | `ZenithReborn/Assets/Effects/ZRLiquidGlass.fxh` | HLSL 头 | 着色器 | 玻璃光学 / 液态玻璃 / 高光 / 空间扭曲片段；**无任何 `.fx` include**，且被 `buildIgnore` 排除 | — | 已验证 |
 | `ZenithReborn/Assets/Effects/ZRMaterialSurface.fx` | HLSL | 着色器 | 通用微表面材质（含 `uDetailA[4]` 等） | `SurfaceMaterialRenderer` | 已验证 |
 | `ZenithReborn/Assets/Effects/ZRMaterialSurface.fxc` | 编译产物 | 着色器 | 与 `.fx` 同名对照；运行时加载的是 `.fx` 经构建编译的 xnb | `build-manifest.json` | 部分待核实（构建是否真的重编 `.fx` 未在构建日志中确认） |
@@ -431,7 +436,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/ZenithReborn.csproj` | 构建配置 | 配置 | net8.0 / LangVersion12 / `BuildMod=false` / 引 Luminance | 构建 | 已验证 |
 | `ZenithReborn/build.txt` | 构建配置 | 配置 | `buildIgnore = bin/*, obj/*, *.csproj, Assets/Effects/*.fxh` | 打包 | 已验证 |
 | `ZenithReborn/description.txt` | tModLoader 模组描述 | 工程元数据 | 模组列表的当前产品说明与中英文基础操作，0.3.137替换过时的玻璃研究说明 | ZenithReborn/build.txt（版本号在此）、README.md | 人工补写 |
-| (合计) | 116 条 |  |  |  |  |
+| (合计) | 118 条 |  |  |  |  |
 
 ---
 

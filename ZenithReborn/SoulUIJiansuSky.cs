@@ -24,6 +24,14 @@ public partial class SoulUI
 
     private static void DrawJiansuBackdrop(JiansuSlot[] slots)
     {
+        if (!TryDrawDynamicSky(slots))
+            DrawStaticSky(slots);
+        DrawJiansuMansions(slots);
+        DrawSkyVignette();
+    }
+
+    private static void DrawStaticSky(JiansuSlot[] slots)
+    {
         jSkyTexture ??= MakeJiansuBackdrop(Main.graphics.GraphicsDevice);
         float drift = MathF.Sin(JNow * MathHelper.TwoPi / 26) * JAmbient;
         Vector2 parallax = jAnimate && jPointer.X>=0
@@ -53,6 +61,10 @@ public partial class SoulUI
             }
             else JSolid(p,.72f+i%3*.21f,tint);
         }
+    }
+
+    private static void DrawJiansuMansions(JiansuSlot[] slots)
+    {
         float radiusScale = Math.Min((JRight - JLeft - 80) / 872f, (JBottom - JTop) / 976f);
         for (int i = 0; i < JMansions.Length; i++)
         {
@@ -81,6 +93,10 @@ public partial class SoulUI
                 break;
             }
         }
+    }
+
+    private static void DrawSkyVignette()
+    {
         if (JObserving) return;
         if (SoulJiansuPlacement.WideSky)
         {
