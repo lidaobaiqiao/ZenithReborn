@@ -50,7 +50,7 @@ public partial class SoulUI
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            Terraria.ModLoader.ModContent.GetInstance<SoulUI>().Mod.Logger.Warn("未能读取剑宿界面偏好", error);
+            Terraria.ModLoader.ModContent.GetInstance<SoulUI>().Mod.Logger.Warn("未能读取剑宿界面偏好", error); // 诊断文字不上屏
         }
     }
 

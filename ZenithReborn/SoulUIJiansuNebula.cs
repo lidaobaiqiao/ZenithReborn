@@ -49,7 +49,7 @@ public partial class SoulUI
             if (!jNebulaFailed)
             {
                 jNebulaFailed = true;
-                ModContent.GetInstance<ZenithReborn>().Logger.Warn("剑宿星云退回静态底图：" + error.Message);
+                ModContent.GetInstance<ZenithReborn>().Logger.Warn("剑宿星云退回静态底图：" + error.Message); // 诊断文字不上屏
             }
             RestoreJiansuSkyBatch();
             return false;

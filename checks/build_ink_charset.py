@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
-"""生成剑宿的分字集，或校验已烘焙的图集（不需要本机字体）。"""
+"""生成剑宿的分字集，或校验已烘焙的图集（不需要本机字体）。
+
+字集取自界面上真正会显示的文字。只写日志或供检查工具读取的文字不算，
+在字面量所在行的行尾注释「诊断文字不上屏」即可，被跳过的文字每次都会打印出来。
+"""
 
 import argparse
 import re
@@ -17,6 +21,9 @@ NAME = re.compile(r'\bW\(\s*\d+\s*,\s*ItemID\.\w+\s*,\s*"([^"]+)"')
 SAMPLE_TITLE = re.compile(r'\bconst string (?:Title|Seal)\s*=\s*"([^"]+)"')
 PREVIEW_TITLE = re.compile(r'\b(?:JText\(jTitle,\s*|JSeal\([^\n"]*)"([^"]+)"')
 UNICODE_ESCAPE = re.compile(r'(?<!\\)\\(?:u([a-fA-F0-9]{4})|U([a-fA-F0-9]{8}))')
+# 只写日志或供检查工具读取、不会画到界面上的文字，在字面量所在行的行尾写这条注释，采集时跳过。
+DIAGNOSTIC = "诊断文字不上屏"
+skipped = []
 
 # B 稿已确认的静态字样先进入字集。接入绘制后，同名源码文件会直接参与检查。
 TITLES = "天顶剑魂 剑宿 星 剑阵 特性 成长 环境 图鉴"
@@ -32,8 +39,13 @@ def literals(path):
     text = path.read_text(encoding="utf-8-sig")
     for match in CSharpToken.finditer(text):
         literal = match.group(1)
-        if literal is not None:
-            yield UNICODE_ESCAPE.sub(lambda escape: chr(int(escape[1] or escape[2], 16)), literal)
+        if literal is None:
+            continue
+        end = text.find("\n", match.end())
+        if DIAGNOSTIC in text[match.end():end if end >= 0 else len(text)]:
+            skipped.append((path.name, literal))
+            continue
+        yield UNICODE_ESCAPE.sub(lambda escape: chr(int(escape[1] or escape[2], 16)), literal)
 
 
 def characters(strings):
@@ -87,6 +99,7 @@ def inspect(name, required):
     print(f"{name}：{len(required)} 字，{width}×{height}，{size / 2**20:.2f} MiB")
     if missing:
         print(f"{name} 缺字：{' '.join(f'{char}(U+{ord(char):04X})' for char in missing)}")
+        print(f"    缺字若来自只写日志或供检查读取的文字，在其字面量所在行的行尾注释「{DIAGNOSTIC}」；界面上要显示的文字必须补进图集。")
     return size, not missing
 
 
@@ -95,6 +108,9 @@ def main():
     parser.add_argument("--check", action="store_true", help="检查已生成的字形度量和图集预算")
     args = parser.parse_args()
     subsets = collect()
+    # 跳过了哪些文字始终打印出来，避免把真正的界面文案误标成诊断文字。
+    for name, literal in skipped:
+        print(f"{DIAGNOSTIC}：{name}「{literal}」")
     if args.check:
         reports = [inspect(name, required) for name, required in subsets.items()]
         total = sum(size for size, _ in reports)

@@ -26,7 +26,7 @@ public partial class SoulUI
     // 暂停只停住已经走过的相位。重新打开后从停住的地方继续，星云不会跳到绝对时钟。
     private static double SkyNow() => (jAnimate ? jClock : jSkyFrozenAt) - jSkySlip;
     private static int jSkyCue = -1;
-    private static string jSkyRoute = "未绘制";
+    private static string jSkyRoute = "未绘制"; // 诊断文字不上屏
 
     private readonly record struct JSkyFrame(float Activity, int Mode, float Density, float Awake, Vector2 Aim, Color Family, float FamilyMix, Color Line, float LineMix);
 
