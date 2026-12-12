@@ -34,6 +34,7 @@ public sealed partial class JiansuWorldRenderCheck : ModSystem
     private readonly Dictionary<string, string> trackScreenshots = [];
     private bool TestTracks => Environment.GetEnvironmentVariable("ZENITH_JIANSU_TRACKS") == "1";
     private bool TestHosting => Environment.GetEnvironmentVariable("ZENITH_JIANSU_HOSTING") == "1";
+    private bool TestV21 => Environment.GetEnvironmentVariable("ZENITH_JIANSU_V21") == "1";
 
     public override void Load()
     {
@@ -207,6 +208,7 @@ public sealed partial class JiansuWorldRenderCheck : ModSystem
                             CaptureAtRequestedSize(Main.graphics.GraphicsDevice, Path.Combine(output, $"E-{state}-{requestedWidth}x{requestedHeight}.png")),
                             pageInput: (state, pointer, press) => CaptureAtRequestedSize(Main.graphics.GraphicsDevice,
                                 state == null ? null : Path.Combine(output, $"UI-{state}-{requestedWidth}x{requestedHeight}.png"), pointer, press));
+                    if (TestV21) CaptureV21();
                     if (TestTracks)
                         tracks = JiansuTrackCheck.RunUi(soul, requestedWidth, requestedHeight, state =>
                         {
@@ -386,6 +388,161 @@ public sealed partial class JiansuWorldRenderCheck : ModSystem
         finished = true;
         Environment.ExitCode = passed ? 0 : 1;
         Main.instance.Exit();
+    }
+
+    // 只走剑珠、剑籍和一次取消拖动，不改坐标、不寄宿。
+    private void CaptureV21()
+    {
+        var player = Main.LocalPlayer;
+        int frostBag = -1;
+        for (int i = 0; i < 50; i++)
+            if (player.inventory[i]?.Name?.Contains("霜印") == true) { frostBag = i; break; }
+        if (frostBag < 0) throw new InvalidOperationException("背包里没有霜印剑。");
+        JiansuArrangementProbe.Input(new Vector2(670, 2), requestedWidth, requestedHeight, false, false, sky: false);
+        Vector2 frost = RevealBead(player, bead => bead.Bag == frostBag);
+        string hostedName = null;
+        Vector2 hosted = RevealBead(player, bead =>
+        {
+            if (bead.Slot < 0 || bead.Item?.Name?.Contains("霜印") == true) return false;
+            hostedName = bead.Item.Name;
+            return true;
+        });
+        frost = RevealBead(player, bead => bead.Bag == frostBag);
+        foreach (string field in new[] { "jMarkPhase", "jCodexGlow" })
+            typeof(SoulUI).GetField(field, Hidden).SetValue(null, 0);
+        typeof(SoulUI).GetField("jBookmarkT", Hidden).SetValue(null, 0f);
+        typeof(SoulUI).GetField("jMarkFrom", Hidden).SetValue(null, 0f);
+        typeof(SoulUI).GetField("jBookmarkItem", Hidden).SetValue(null, null);
+        typeof(SoulUI).GetField("jBookmarkBlock", Hidden).SetValue(null, null);
+        typeof(SoulUI).GetField("jCodex", Hidden).SetValue(null, null);
+        var away = new Vector2(420, 24);
+        double start = MotionClock;
+        void Frame(double t, Vector2 point, string name)
+        {
+            MotionClock = start + t;
+            JiansuArrangementProbe.Input(point, requestedWidth, requestedHeight, false, false, sky: false);
+            CaptureAtRequestedSize(Main.graphics.GraphicsDevice, name == null ? null : Path.Combine(output, name));
+        }
+        Frame(0, frost, "01-书签到达.png");
+        Frame(.08, frost, null);
+        Frame(.16, frost, "02-书签展开中.png");
+        Frame(.32, frost, "03-书签名称与身份.png");
+        Frame(.48, frost, "04-书签展开.png");
+        Frame(.48, away, null);
+        Frame(.54, away, "05-书签离开.png");
+        Frame(.58, away, null);
+        Frame(.66, away, "06-书签收起中.png");
+        Frame(.76, away, "07-书签收起.png");
+        void Click(Vector2 point)
+        {
+            JiansuArrangementProbe.Input(point, requestedWidth, requestedHeight, true, true, sky: false);
+            JiansuArrangementProbe.Input(point, requestedWidth, requestedHeight, false, false, sky: false);
+        }
+        void Settle(string name)
+        {
+            CaptureAtRequestedSize(Main.graphics.GraphicsDevice, null);
+            MotionClock += .8;
+            CaptureAtRequestedSize(Main.graphics.GraphicsDevice, Path.Combine(output, name));
+        }
+        void Shot(string name, double advance = 0)
+        {
+            if (advance > 0) MotionClock += advance;
+            CaptureAtRequestedSize(Main.graphics.GraphicsDevice, Path.Combine(output, name));
+        }
+        Click(frost);
+        Shot("12-打开-0.png");
+        Shot("13-打开-100.png", .10);
+        Shot("13b-打开-180.png", .08);
+        Shot("14-打开-280.png", .10);
+        Settle("08-霜印剑详情.png");
+        string opened = CodexName();
+        if (opened == null || !opened.Contains("霜印"))
+            throw new InvalidOperationException("剑籍没有打开霜印剑，实际是：" + opened);
+        hosted = RevealBead(player, bead => bead.Slot >= 0 && bead.Item?.Name == hostedName);
+        Click(hosted);
+        Shot("15-切换-0.png");
+        Shot("15b-切换-65.png", .065);
+        Shot("16-切换-130.png", .065);
+        Settle("09-已寄宿详情.png");
+        string second = CodexName();
+        if (second != hostedName)
+            throw new InvalidOperationException($"剑籍显示 {second}，左侧选的是 {hostedName}。");
+        frost = RevealBead(player, bead => bead.Bag == frostBag);
+        JiansuArrangementProbe.Input(frost, requestedWidth, requestedHeight, true, true, sky: false);
+        JiansuArrangementProbe.Input(new Vector2(1150, 780), requestedWidth, requestedHeight, true, false);
+        if (typeof(SoulUI).GetField("jiansuHostDrag", Hidden).GetValue(null) == null)
+            throw new InvalidOperationException("拖出剑珠后没有进入拖动。");
+        CaptureAtRequestedSize(Main.graphics.GraphicsDevice, Path.Combine(output, "10-拖动中.png"));
+        bool right = Main.mouseRight, rightEdge = Main.mouseRightRelease;
+        Main.mouseRight = Main.mouseRightRelease = true;
+        try { JiansuArrangementProbe.Input(new Vector2(1150, 780), requestedWidth, requestedHeight, true, false); }
+        finally { Main.mouseRight = right; Main.mouseRightRelease = rightEdge; }
+        JiansuArrangementProbe.Input(away, requestedWidth, requestedHeight, false, false, sky: false);
+        if (typeof(SoulUI).GetField("jiansuHostDrag", Hidden).GetValue(null) != null)
+            throw new InvalidOperationException("右键没有取消拖动。");
+        CaptureAtRequestedSize(Main.graphics.GraphicsDevice, null);
+        MotionClock += .3;
+        CaptureAtRequestedSize(Main.graphics.GraphicsDevice, Path.Combine(output, "11-取消恢复.png"));
+        string restored = CodexName();
+        if (restored != hostedName)
+            throw new InvalidOperationException("取消拖动后剑籍变成了 " + restored + "，应仍是 " + hostedName);
+        hosted = RevealBead(player, bead => bead.Slot >= 0 && bead.Item?.Name == hostedName);
+        Click(hosted);
+        Shot("17-关闭-0.png");
+        Shot("18-关闭-160.png", .16);
+        if (CodexName() != null)
+            throw new InvalidOperationException("再次单击后剑籍没有收起，仍是 " + CodexName());
+        File.WriteAllText(Path.Combine(output, "v21.json"), JsonSerializer.Serialize(new
+        {
+            frost = opened, hosted = hostedName, restored, closed = CodexName() == null, dragCancelled = true
+        }, new JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    private Vector2 RevealBead(Player player, Func<(Item Item, int Bag, int Slot, Rectangle Bounds), bool> match)
+    {
+        var visible = typeof(SoulUI).GetMethod("VisibleJiansuRow", Hidden);
+        var list = (Rectangle)typeof(SoulUI).GetProperty("JiansuLibraryList", Hidden).GetValue(null);
+        for (int i = 0; i < 58; i++)
+        {
+            foreach (var bead in Beads(player))
+            {
+                if (!match(bead)) continue;
+                if (visible.Invoke(null, [bead.Bounds]) is true) return bead.Bounds.Center.ToVector2();
+                int wheel = PlayerInput.ScrollWheelDelta;
+                try
+                {
+                    PlayerInput.ScrollWheelDelta = bead.Bounds.Center.Y < list.Center.Y ? 120 : -120;
+                    JiansuArrangementProbe.Input(new Vector2(40, 550), requestedWidth, requestedHeight, false, false, sky: false);
+                }
+                finally { PlayerInput.ScrollWheelDelta = wheel; }
+                break;
+            }
+        }
+        throw new InvalidOperationException("剑珠没有滚进可视范围。");
+    }
+
+    private IEnumerable<(Item Item, int Bag, int Slot, Rectangle Bounds)> Beads(Player player)
+    {
+        object stars = typeof(SoulUI).GetMethod("JiansuSlots", Hidden).Invoke(null, [soul, false]);
+        object library = typeof(SoulUI).GetMethod("ReadJiansuLibrary", Hidden).Invoke(null, [stars, player]);
+        foreach (object row in (System.Collections.IEnumerable)library.GetType().GetProperty("Rows").GetValue(library))
+        {
+            object entry = row.GetType().GetProperty("Entry").GetValue(row);
+            var item = (Item)entry.GetType().GetProperty("Item").GetValue(entry);
+            int bag = (int)entry.GetType().GetProperty("BackpackSlot").GetValue(entry);
+            object slot = entry.GetType().GetProperty("Slot").GetValue(entry);
+            int id = slot == null ? -1 : (int)slot.GetType().GetProperty("Id").GetValue(slot);
+            var bounds = (Rectangle)row.GetType().GetProperty("Bounds").GetValue(row);
+            yield return (item, bag, id, bounds);
+        }
+    }
+
+    private static string CodexName()
+    {
+        object pick = typeof(SoulUI).GetField("jCodex", Hidden).GetValue(null);
+        if (pick == null) return null;
+        var item = (Item)pick.GetType().GetProperty("Item").GetValue(pick);
+        return item?.Name;
     }
 
     private void Fail(Exception error)

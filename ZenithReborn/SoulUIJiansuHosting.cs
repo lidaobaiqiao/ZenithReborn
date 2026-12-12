@@ -68,8 +68,11 @@ public partial class SoulUI
         jSortDamage = false;
         jiansuLibraryFilter = jiansuLibraryScroll = 0;
         jCodex = jBeadArm = null;
+        jDetail = jOutgoing = null;
+        jCodexFresh = false;
         jBookmarkItem = jBookmarkBlock = null;
-        jBookmarkT = 0;
+        jBookmarkT = jMarkFrom = 0;
+        jMarkPhase = jCodexGlow = 0;
         jMoreOpen = jGearOpen = jFilterOpen = false;
     }
 
@@ -205,7 +208,7 @@ public partial class SoulUI
         int slot = JiansuTargetSlot(soul);
         var point = SoulJiansuPlacement.Place(mouse, stars.Select(star => star.Position).ToArray());
         if (slot < 0)
-            return new(-1, point, false, false, "没有空的已解锁剑位，可拖向剑星交换。");
+            return new(-1, point, false, false, "暂无空位，可与在阵剑交换。");
         if (!JEmptySlot(soul, slot)) return new(slot, point, false, false, "指定剑位已不可用，请重新选择。");
         bool valid = SoulArmoryPreview.TrySwapCopy(soul, slot, item, out var hosted, out string rejection);
         if (valid) hosted.TrySetJiansuPosition(slot, SoulJiansuPlacement.ToNormalized(point));

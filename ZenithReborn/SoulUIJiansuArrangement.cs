@@ -100,6 +100,9 @@ public partial class SoulUI
         ApplyJSkyFrame();
         var mouse = new Vector2(Main.mouseX, Main.mouseY) / (uiScale * jView.Scale);
         jPointer = mouse.ToPoint();
+        if (page == SoulUIPages.Weapons && SoulJiansuPlacement.WideSky && jCodex != null && jiansuHostDrag == null
+            && jiansuDrag is not { Moving: true } && JCodexVeil.Contains(jPointer))
+            PlayerInput.ScrollWheelDelta = 0;
         if (JObserving)
         {
             if (Main.mouseLeft) Main.mouseLeftRelease = false;

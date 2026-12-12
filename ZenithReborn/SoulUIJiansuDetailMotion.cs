@@ -8,8 +8,29 @@ public partial class SoulUI
 {
     private sealed record JDetailState(JiansuSlot Star, JiansuLink[] Tracks, int Speed, bool Pinned);
     private static JDetailState jDetail, jOutgoing;
-    private static float jDetailAt, jExitAt, jExitLine, jExitAge, jDetailAge, jOpacity = 1;
+    private static float jDetailAt, jExitAt, jExitLine, jExitAge, jExitReveal = 10, jDetailAge, jOpacity = 1;
+    private static bool jCodexFresh;
+    private const float JCodexSwap = .13f, JCodexCloseTime = .16f;
     private static float JSectionAlpha(float start) => JOut((jDetailAge-start)/.17f);
+    // 宽屏首次打开按段落显现。切换时背景不动，内容只做交叉淡化，不再重播整套入场。
+    private static float JWideAlpha(float start, float end) =>
+        !jAnimate || !jCodexFresh ? 1 : JOut(JUnit((jDetailAge - start) / Math.Max(.02f, end - start)));
+
+    private static bool JCodexFading =>
+        SoulJiansuPlacement.WideSky && jOutgoing != null && jAnimate &&
+        JNow - jExitAt < (jDetail == null ? JCodexCloseTime : JCodexSwap);
+
+    // 退场和入场未完成时，点击只能挡住天幕，不能取回或打开图鉴。
+    private static bool JCodexActionsLive
+    {
+        get
+        {
+            if (!SoulJiansuPlacement.WideSky) return true;
+            if (jCodex == null || jDetail == null || JCodexFading) return false;
+            if (!ReferenceEquals(jDetail.Star.Item, jCodex.Item) || jDetail.Star.Id != jCodex.Slot) return false;
+            return !jCodexFresh || !jAnimate || JNow - jDetailAt >= .20f;
+        }
+    }
 
     private static void DrawJDetailSequence(SoulItem soul, Player player, JiansuSlot fallback, JiansuSlot pinned,
         JiansuLink[] links, int speed, List<JiansuIcon> icons)
@@ -27,6 +48,11 @@ public partial class SoulUI
         JiansuSlot shown = SoulJiansuPlacement.WideSky ? JCodexStar(soul, player) : fallback;
         bool tucked = SoulJiansuPlacement.WideSky && (jiansuHostDrag != null || jiansuDrag is { Moving: true });
         if (tucked) return;
+        if (SoulJiansuPlacement.WideSky)
+        {
+            DrawWideCodex(soul, player, shown, links, speed, icons);
+            return;
+        }
         var desired = shown == null || arriving ? null : new JDetailState(shown, links, speed, SoulJiansuPlacement.WideSky || pinned != null);
         if (jDetail?.Star.Id != desired?.Star.Id || !ReferenceEquals(jDetail?.Star.Item,desired?.Star.Item) ||
             jDetail?.Pinned != desired?.Pinned)
@@ -57,10 +83,10 @@ public partial class SoulUI
             jOutgoing = null;
             if (desired == null && !preview) return;
             if (live) jDetailAt = JNow - 10;
-            jDetailAge = jAnimate && pinned != null && !live ? JNow-jDetailAt : 10;
-            if (!SoulJiansuPlacement.WideSky && pinned != null && !preview) DrawJLeader(pinned,JOut(jDetailAge/.28f));
+            jDetailAge = jAnimate && shown != null && !live ? JNow - jDetailAt : 10;
+            if (!SoulJiansuPlacement.WideSky && pinned != null && !preview) DrawJLeader(pinned, JOut(jDetailAge / .28f));
             if (jDetailAge >= .28f)
-                DrawJiansuDetail(soul,player,fallback,links,speed,icons,1);
+                DrawJiansuDetail(soul, player, shown, links, speed, icons, 1);
         }
         finally
         {
@@ -68,6 +94,82 @@ public partial class SoulUI
             if (!preview && jCompare != null)
                 DrawJComparison(player,soul,jCompare.Before,jCompare.After,JRight+22,icons);
         }
+    }
+
+    private static void DrawWideCodex(SoulItem soul, Player player, JiansuSlot shown, JiansuLink[] links, int speed, List<JiansuIcon> icons)
+    {
+        bool same = jDetail != null && shown != null && jDetail.Star.Id == shown.Id && ReferenceEquals(jDetail.Star.Item, shown.Item);
+        if (!same)
+        {
+            if (jDetail != null)
+                jExitReveal = jCodexFresh ? Math.Max(0, JNow - jDetailAt) : 10f;
+            if (jDetail != null && shown != null)
+            {
+                jOutgoing = jDetail;
+                jExitAt = JNow;
+                jCodexFresh = false;
+                jDetailAt = JNow - 10f;
+            }
+            else if (shown != null)
+            {
+                if (jDetail != null) { jOutgoing = jDetail; jExitAt = JNow; }
+                jCodexFresh = jDetail == null;
+                jDetailAt = jCodexFresh ? JNow : JNow - 10f;
+            }
+            else if (jDetail != null)
+            {
+                jOutgoing = jDetail;
+                jExitAt = JNow;
+                jCodexFresh = false;
+            }
+            jDetail = shown == null ? null : new JDetailState(shown, links, speed, true);
+        }
+        else if (jDetail != null)
+            jDetail = new(shown, links, speed, true);
+
+        bool swap = jOutgoing != null && jDetail != null && jAnimate && JNow - jExitAt < JCodexSwap;
+        bool closing = jOutgoing != null && jDetail == null && jAnimate && JNow - jExitAt < JCodexCloseTime;
+        if (!swap && !closing) jOutgoing = null;
+        jDetailAge = !jCodexFresh || !jAnimate ? 10f : Math.Max(0, JNow - jDetailAt);
+        // 段落淡入只作用于剑籍自己。离开时必须把共享透明度还回去，否则标题、剑环和星轨会跟着变淡。
+        float saved = jOpacity;
+        try
+        {
+            jOpacity = 1f;
+            float heldVeil = jExitReveal >= 9f ? 1f : JOut(JUnit(jExitReveal / .10f));
+            float veil = closing ? heldVeil * (1f - JElapsed(jExitAt, JCodexCloseTime)) : JWideAlpha(0f, .10f);
+            if (jDetail != null || closing) DrawCodexVeil(veil);
+            if (swap)
+            {
+                float p = JElapsed(jExitAt, JCodexSwap);
+                DrawHeldCodex(soul, player, jOutgoing, icons, 1f - p);
+                DrawJiansuDetail(soul, player, jDetail.Star, links, speed, icons, p, false);
+                return;
+            }
+            if (closing)
+            {
+                DrawHeldCodex(soul, player, jOutgoing, icons, 1f - JElapsed(jExitAt, JCodexCloseTime));
+                return;
+            }
+            if (jDetail == null) return;
+            DrawJiansuDetail(soul, player, jDetail.Star, links, speed, icons, 1f, false);
+        }
+        finally
+        {
+            jOpacity = saved;
+        }
+    }
+
+    // 退场沿用打断当时的展开进度，避免还没出现的文字被补成完整内容再淡出。
+    private static void DrawHeldCodex(SoulItem soul, Player player, JDetailState outgoing, List<JiansuIcon> icons, float fade)
+    {
+        float age = jDetailAge;
+        bool fresh = jCodexFresh;
+        jDetailAge = jExitReveal;
+        jCodexFresh = jExitReveal < 9f;
+        DrawJiansuDetail(soul, player, outgoing.Star, outgoing.Tracks, outgoing.Speed, icons, fade, false);
+        jDetailAge = age;
+        jCodexFresh = fresh;
     }
 
     private static void DrawJLeader(JiansuSlot star, float progress)
@@ -126,15 +228,38 @@ public partial class SoulUI
 
     private static void DrawJName(string name, float x, float y, float size, float step)
     {
+        int count = Math.Min(name.EnumerateRunes().Count(), JNameLimit);
         int index = 0;
         foreach (var rune in name.EnumerateRunes())
         {
-            float a = JSectionAlpha(.28f + index*.05f);
             if (index >= JNameLimit) break;
+            float a = JNameAlpha(index, count);
             string glyph = index==JNameLimit-1 && name.EnumerateRunes().Count()>JNameLimit ? "…" : rune.ToString();
             JVertical(jTitle,glyph,x+index/JNameRows*step,y+index%JNameRows*step,size,step,JInk*a);
             index++;
         }
+    }
+
+    // 宽屏首次打开时，剑名挤在 30–180 毫秒内逐字出现。字多就缩短间隔，超过八字改按列一起淡入。
+    private static float JNameAlpha(int order, int count)
+    {
+        if (!jAnimate || !SoulJiansuPlacement.WideSky || !jCodexFresh)
+            return JSectionAlpha(.28f + order * .05f);
+        const float begin = .03f, end = .18f, fade = .05f;
+        float start;
+        if (count <= 8)
+        {
+            float gap = count <= 1 ? 0 : (end - begin - fade) / (count - 1);
+            start = begin + order * gap;
+        }
+        else
+        {
+            int columns = Math.Min(4, (count + JNameRows - 1) / JNameRows);
+            int column = order / JNameRows;
+            float gap = columns <= 1 ? 0 : (end - begin - fade) / (columns - 1);
+            start = begin + column * gap;
+        }
+        return JOut(JUnit((jDetailAge - start) / fade));
     }
 
     private static void DrawJComparison(Player player, SoulItem soul, Item left, Item right, int x, List<JiansuIcon> icons, int top = -1, int width = 336)

@@ -142,13 +142,17 @@ public partial class SoulUI
         TickJScroll();
         var shelf = ReadJiansuLibrary(stars, player);
         var row = JIdle ? shelf.Rows.FirstOrDefault(r => SoulJiansuPlacement.WideSky ? JBeadHit(r, jPointer) : VisibleJiansuRow(r.Bounds) && r.Bounds.Contains(jPointer)) : null;
-        var hovered = JHover(JDropSky) ? PickJiansuStar(stars, jView.Unproject(jPointer.ToVector2()).ToPoint()) : row?.Entry.Slot;
+        bool reading = SoulJiansuPlacement.WideSky && jCodex != null && jiansuHostDrag == null && jiansuDrag is not { Moving: true }
+            && JCodexVeil.Contains(jPointer);
+        var hovered = !reading && JHover(JDropSky) ? PickJiansuStar(stars, jView.Unproject(jPointer.ToVector2()).ToPoint()) : row?.Entry.Slot;
         if (JObserving) { hovered=null; pinned=null; }
         if (jCodex == null && JHover(JDropSky) && hovered != null && pinned == null && hovered.Id != jLastHover)
             RevealJRow(shelf, hovered.Id);
         if (SoulJiansuPlacement.WideSky && jCodex != null && JCodexStar(soul, player) == null)
             jCodex = null;
+        TickJCodexGlow(soul, player, tracks);
         FocusJMotion(stars,pinned,hovered,tracks);
+        jOpacity = 1f;
         Matrix old = Main.UIScaleMatrix;
         Matrix fit = Matrix.CreateScale(jView.Scale) * old;
         var icons = new List<JiansuIcon>();
@@ -225,8 +229,14 @@ public partial class SoulUI
         }
         if (jiansuHostDrag is { } host)
         {
+            if (SoulJiansuPlacement.WideSky)
+            {
+                if (host.Drop is not { } wideDrop) return "拖入天幕 · 右键取消";
+                if (!wideDrop.Allowed) return "右键取消";
+                return wideDrop.Exchange ? "松手交换 · 右键取消" : "松手寄宿 · 右键取消";
+            }
             if (host.Drop is not { } drop) return $"{host.Item.Name} · 拖入天幕寄宿 · 在天幕外松手取消";
-            if (!drop.Allowed) return drop.Reason + " · 右键取消";
+            if (!drop.Allowed) return $"{host.Item.Name} · {drop.Reason} · 右键取消";
             return drop.Exchange ? $"{host.Item.Name} · 松手换下{soul.ItemAt(drop.Slot).Name}，原剑回到背包 · 右键取消"
                 : $"{host.Item.Name} · {SlotName(drop.Slot)} · 松手寄宿 · 右键取消";
         }
@@ -237,20 +247,28 @@ public partial class SoulUI
         if (Main.GameUpdateCount < feedbackUntil && feedback.Length > 0) return feedback;
         if (JHover(JPausedFilter)) return jiansuLibraryFilter == 3 ? "点击显示全部武器" : "只看暂停剑位 · 选中后可将原物取回背包";
         if (JHover(JLibrarySort)) return jSortDamage ? "点击恢复按族分组" : "点击按武器面板伤害从高到低排序";
-        if (JHover(JFamilyButton) && FocusJiansuSlot(JiansuSlots(soul)) is { Family.Length: > 0 } star)
-            return $"查看{star.Family}图鉴 · 可继续查看特性与激活条件";
-        if (JHover(JObjectiveButton)) return "点击查看成长记忆与当前旅程";
+        JiansuSlot codexStar = SoulJiansuPlacement.WideSky ? JCodexStar(soul, Main.LocalPlayer) : FocusJiansuSlot(JiansuSlots(soul));
+        if (SoulJiansuPlacement.WideSky && jCodex != null && JCodexActionsLive &&
+            Vector2.DistanceSquared(jPointer.ToVector2(), new Vector2(JCodexX + 44, JTop + 70)) <= 54f * 54f &&
+            WeaponCatalogue.TryGet(jCodex.Item.type, out _))
+            return "查看图鉴";
+        if (JHover(JFamilyButton) && JCodexActionsLive && JFamilyListed(soul, codexStar))
+            return $"查看{codexStar.Family}图鉴 · 可继续查看特性与激活条件";
+        if (JHover(JObjectiveButton) && JCodexShowsGoal(soul)) return "点击查看成长记忆与当前旅程";
         if (JHover(JLegacyButton)) return "切回旧界面 · 可从顶部重新进入剑宿";
         if (jLibraryGrab >= 0) return "拖动滚动条浏览剑库 · 松手停止";
         string undo = !jiansuHosting && CanUndoJiansu(soul) ? " · Ctrl+Z 撤销排布" : "";
         if (jiansuHosting && JHover(JTargetButton)) return "左键切换开放空位 · 右键恢复自动选择 · 拖到已有剑星上仍可交换";
         if (row != null)
         {
+            if (SoulJiansuPlacement.WideSky)
+            {
+                if (jCodex != null && ReferenceEquals(jCodex.Item, row.Entry.Item)) return "再次单击收起";
+                return row.Entry.Slot != null ? "单击查看 · Shift+左键取回" : "单击查看 · 拖动寄宿 · 右键图鉴";
+            }
             int slot = row.Entry.Slot == null ? JiansuTargetSlot(soul) : -1;
-            string action = SoulJiansuPlacement.WideSky
-                ? row.Entry.Slot != null ? " · 单击打开剑籍 · Shift+左键取回" : " · 单击打开剑籍 · 拖到天幕寄宿" + (slot >= 0 ? $" · Shift+左键寄宿至{SlotName(slot)}" : "")
-                : row.Entry.Slot != null ? " · 点击定位剑星 · Shift+左键取回背包" :
-                    " · 拖入空处寄宿，拖到剑星上交换" + (slot >= 0 ? $" · Shift+左键寄宿至{SlotName(slot)}" : "");
+            string action = row.Entry.Slot != null ? " · 点击定位剑星 · Shift+左键取回背包" :
+                " · 拖入空处寄宿，拖到剑星上交换" + (slot >= 0 ? $" · Shift+左键寄宿至{SlotName(slot)}" : "");
             return row.Entry.Item.Name + action + (WeaponCatalogue.TryGet(row.Entry.Item.type, out _) ? " · 右键查看图鉴" : "") + undo;
         }
         if (hovered != null) return $"{hovered.Item.Name} · {SlotName(hovered.Id)} · " +

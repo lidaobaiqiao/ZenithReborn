@@ -54,7 +54,9 @@ public partial class SoulUI
     private static Rectangle JObjectiveButton => JTallDetail ? new(JRight+22,JTop+989,336,249)
         : JCompact ? new(JRight + 22, JTop + 655, 336, 92)
         : new(JCodexX, JOpenSpan().Goal, 336, Math.Max(80, JReturnButton.Y - JOpenSpan().Goal - 8));
-    private static Rectangle JInspectWeapon => new(JCodexX, JTop + 137, 92, 34);
+    private static Rectangle JInspectWeapon => SoulJiansuPlacement.WideSky
+        ? new(JCodexX - 10, JTop + 16, 108, 108)
+        : new(JCodexX, JTop + 137, 92, 34);
     private static Vector2 LinkedSwordCenter(int index) => new(JCodexX + 21 + index * 52, JLinkedY);
     private static Rectangle JCodexClose => new(JCodexX + 300, JTop + 16, 32, 32);
 
@@ -64,14 +66,18 @@ public partial class SoulUI
 
     private static bool HandleJiansuDetail(SoulItem soul, Player player, Point pointer)
     {
-        if (SoulJiansuPlacement.WideSky && jCodex == null) return false;
-        if (SoulJiansuPlacement.WideSky && JCodexClose.Contains(pointer))
+        bool wide = SoulJiansuPlacement.WideSky;
+        if (wide && jCodex == null && !JCodexFading) return false;
+        bool veil = wide && (jCodex != null || JCodexFading) && JCodexVeil.Contains(pointer);
+        if (wide && jCodex != null && JCodexClose.Contains(pointer))
         {
             jCodex = null;
             return true;
         }
-        if (JObjectiveButton.Contains(pointer) && jCompare != null) return true;
-        if (JObjectiveButton.Contains(pointer) && JiansuSlots(soul).Length > 0)
+        if (wide && !JCodexActionsLive) return veil;
+        bool goal = JObjectiveButton.Contains(pointer) && JCodexShowsGoal(soul);
+        if (goal && jCompare != null) return true;
+        if (goal && JiansuSlots(soul).Length > 0)
         {
             SelectPage(SoulUIPages.Memories);
             SelectMemoryGroup(0);
@@ -79,19 +85,32 @@ public partial class SoulUI
             return true;
         }
         bool returning = JReturnButton.Contains(pointer);
-        if (!returning && !JFamilyButton.Contains(pointer) && !JInspectWeapon.Contains(pointer) && (pointer.X < JCodexX || Math.Abs(pointer.Y-JLinkedY) > 21)) return false;
+        if (!veil && !returning && !JFamilyButton.Contains(pointer) && !JInspectWeapon.Contains(pointer) && (pointer.X < JCodexX || Math.Abs(pointer.Y - JLinkedY) > 21)) return false;
         var seats = SoulJiansuLayout.Read(soul);
         var stars = ProjectJiansuSlots(soul, seats, false);
-        var focus = SoulJiansuPlacement.WideSky ? JCodexStar(soul, player) : FocusJiansuSlot(stars);
-        if (focus == null) return false;
-        if (returning && focus.Id < 0) return true;
-        if (JFamilyButton.Contains(pointer) && focus.Family.Length > 0)
+        var focus = wide ? jDetail?.Star : FocusJiansuSlot(stars);
+        if (focus == null) return veil;
+        if (wide && (jCodex == null || !ReferenceEquals(focus.Item, jCodex.Item) || focus.Id != jCodex.Slot)) return veil;
+        bool overIcon = wide && Vector2.DistanceSquared(pointer.ToVector2(), new Vector2(JCodexX + 44, JTop + 70)) <= 54f * 54f;
+        if (overIcon && WeaponCatalogue.TryGet(focus.Item.type, out _))
+        {
+            OpenWeaponCatalogue(focus.Item.type);
+            return true;
+        }
+        if (JFamilyListed(soul, focus) && JFamilyButton.Contains(pointer))
         {
             OpenWeaponCatalogue(focus.Item.type);
             catalogueFamily = JPrimaryFamily(focus.Item.type);
             return true;
         }
-        if (JInspectWeapon.Contains(pointer) && WeaponCatalogue.TryGet(focus.Item.type, out _))
+        if (focus.Id < 0)
+        {
+            int empty = JiansuTargetSlot(soul);
+            if (JReturnButton.Contains(pointer) && empty >= 0 && JEmptySlot(soul, empty) && jCodex.Bag >= 0)
+                QuickMoveJiansuSword(soul, player, new JiansuLibraryEntry(focus.Item, focus.Family, null, jCodex.Bag));
+            return true;
+        }
+        if (!wide && JInspectWeapon.Contains(pointer) && WeaponCatalogue.TryGet(focus.Item.type, out _))
         {
             OpenWeaponCatalogue(focus.Item.type);
             return true;
@@ -109,10 +128,40 @@ public partial class SoulUI
             FocusJiansuStar(soul, linked[i].Id);
             return true;
         }
-        return false;
+        return veil;
     }
 
-    private static void DrawJiansuDetail(SoulItem soul, Player player, JiansuSlot focus, JiansuLink[] tracks, int speedPercent, List<JiansuIcon> icons, float opacity)
+    private static Rectangle JCodexVeil => new(JCodexX - 28, JTop, Math.Max(1, JWidth - (JCodexX - 28)), Math.Max(1, JBottom - JTop));
+
+    private static bool JFamilyListed(SoulItem soul, JiansuSlot focus) =>
+        focus != null && focus.Family.Length > 0 && ReadJGrowth(soul, focus.Family).Family.Length > 0;
+
+    private static bool JCodexShowsGoal(SoulItem soul) =>
+        !SoulJiansuPlacement.WideSky || (jCodex is { Slot: >= 0 } && !Available(soul, jCodex.Slot));
+
+    // 悬停关联剑点亮相连星，悬停族阶位点亮同族。拖动时不挡天幕。
+    private static void TickJCodexGlow(SoulItem soul, Player player, JiansuLink[] tracks)
+    {
+        jCodexGlow = 0;
+        if (!SoulJiansuPlacement.WideSky || jCodex == null || !JIdle || jiansuHostDrag != null || jiansuDrag is { Moving: true }) return;
+        var focus = JCodexStar(soul, player);
+        if (focus == null) return;
+        if (JFamilyListed(soul, focus) && JFamilyButton.Contains(jPointer)) { jCodexGlow = 2; return; }
+        if (focus.Id < 0) return;
+        var linked = LinkedSwords(focus, tracks);
+        for (int i = 0; i < Math.Min(6, linked.Length); i++)
+            if (Vector2.DistanceSquared(jPointer.ToVector2(), LinkedSwordCenter(i)) <= 21f * 21f) { jCodexGlow = 1; return; }
+    }
+
+    private static void DrawCodexVeil(float alpha)
+    {
+        int x = JCodexX, fade = 96, top = JTop, height = Math.Max(1, JBottom - JTop);
+        for (int band = 0; band < 24; band++)
+            JBox(x - fade + band * 4, top, 4, height, JNight * ((band + 1) / 28f) * alpha);
+        JBox(x, top, Math.Max(1, JWidth - x), height, JNight * (24f / 28f) * alpha);
+    }
+
+    private static void DrawJiansuDetail(SoulItem soul, Player player, JiansuSlot focus, JiansuLink[] tracks, int speedPercent, List<JiansuIcon> icons, float opacity, bool paintVeil = true)
     {
         var drop = jiansuHostDrag?.Drop;
         var original = soul;
@@ -129,21 +178,20 @@ public partial class SoulUI
         if (focus == null) return;
         bool comparing = drop?.Preview != null;
         int x = JCodexX;
-        if (SoulJiansuPlacement.WideSky)
-            for (int band = 0; band < 14; band++)
-                JBox(x - 72 + band * 8, JTop, 8, JBottom - JTop, JNight * (band / 18f));
+        if (SoulJiansuPlacement.WideSky && paintVeil) DrawCodexVeil(1);
         const int w = 336;
         Item weapon = focus.Item;
-        jOpacity = opacity * JSectionAlpha(.28f);
+        jOpacity = opacity * (SoulJiansuPlacement.WideSky ? JWideAlpha(0f, .10f) : JSectionAlpha(.28f));
         Color family = focus.Unlocked ? JFamilyColor(focus.Family) : JMuted;
         Vector2 icon = new(x + 44, JTop + 70);
-
-        JRing(icon, 54, family * .16f, 56);
+        bool overIcon = SoulJiansuPlacement.WideSky && JCodexActionsLive &&
+            Vector2.DistanceSquared(jPointer.ToVector2(), icon) <= 54f * 54f;
+        JRing(icon, 54, (overIcon ? JJade : family) * (overIcon ? .7f : .16f), 56);
         JRing(icon, 46, family * .42f, 56);
         icons.Add(new(weapon, icon, 74, Color.White*jOpacity));
         if (comparing)
             JText(jKai, drop.Exchange ? "交换预览" : "寄宿预览", JInspectWeapon.Center.X, JInspectWeapon.Center.Y, JCompact ? 22 : JAux, JJade, .5f);
-        else if (WeaponCatalogue.TryGet(weapon.type, out _))
+        else if (!SoulJiansuPlacement.WideSky && WeaponCatalogue.TryGet(weapon.type, out _))
             JText(jKai, JCompact ? "图鉴" : "查看图鉴", JInspectWeapon.Center.X, JInspectWeapon.Center.Y, JCompact ? 22 : JAux, JHover(JInspectWeapon) ? JJade : JPale, .5f);
         if (!JCompact)
         {
@@ -278,9 +326,11 @@ public partial class SoulUI
         int x, int w, Item weapon)
     {
         var span = JOpenSpan();
+        int hostHintY = span.Ability + 140;
         int length = Math.Clamp(weapon.Name.EnumerateRunes().Count(), 1, JNameLimit);
         const float size = JArt, step = 38;
         int column = (length - 1) / JNameRows, rows = (length - 1) % JNameRows + 1;
+        if (SoulJiansuPlacement.WideSky) jOpacity = opacity * JWideAlpha(.03f, .18f);
         DrawJName(weapon.Name, x + 128, JTop + 16, size, step);
         JSeal(x + 116 + column * 40, JTop + 28 + (int)(step * rows), "剑宿", 24);
         string familyNames = WeaponFamilyTags.Of(weapon.type);
@@ -291,7 +341,7 @@ public partial class SoulUI
             (focus.Ordinal + 1).ToString(CultureInfo.InvariantCulture);
         JVertical(jKai, focus.Id < 0 ? "待寄宿" : $"{focus.RoleName}其{order}", x + 214 + column * 40, JTop + 22, side, 24, JPaper);
 
-        jOpacity = opacity * JSectionAlpha(.4f);
+        jOpacity = opacity * (SoulJiansuPlacement.WideSky ? JWideAlpha(.04f, .18f) : JSectionAlpha(.4f));
         float[] numbers = [soul.BladeDamage(player, weapon), player.GetWeaponCrit(weapon), player.GetWeaponKnockback(weapon)];
         string[] stats = ["伤害", "暴击", "击退"];
         for (int i = 0; i < stats.Length; i++)
@@ -302,38 +352,65 @@ public partial class SoulUI
             JText(jBody, stats[i], cx, span.Stats + 40, JAux, JPaper, .5f);
         }
 
-        jOpacity = opacity * JSectionAlpha(.48f);
+        jOpacity = opacity * (SoulJiansuPlacement.WideSky ? JWideAlpha(.10f, .24f) : JSectionAlpha(.48f));
         var ability = ReadJAbility(weapon.type);
         if (!focus.Unlocked)
             ability = new("暂停", "剑位已暂停，原剑保留，可以取回背包。");
         else if (ability.Name.Length == 0 && ability.Detail.Length == 0)
             ability = new(focus.Role == JiansuRole.Support ? "支援" : "寄宿", focus.Role == JiansuRole.Support ? "支援位提供武器特性。" : "此剑使用自己的攻击与伤害。");
-        JSection("专属能力", x, span.Ability, w);
-        JText(jBody, ability.Name.Length == 0 ? "基础攻击" : ability.Name, x, span.Ability + 30, JMain, JInk);
-        DrawJiansuObjective(ability.Detail, x, span.Ability + 58, w, JRead, 26, 3);
+        string abilityTitle = ability.Name.Length == 0 ? "基础攻击" : ability.Name;
+        if (SoulJiansuPlacement.WideSky)
+        {
+            var abilityRect = new Rectangle(x, span.Ability, w, Math.Max(40, span.Tracks - span.Ability - 8));
+            string body = JHover(abilityRect) && ability.Full.Length > ability.Detail.Length ? ability.Full : ability.Detail;
+            JSection(abilityTitle, x, span.Ability, w);
+            int abilityLines = DrawJiansuObjective(body, x, span.Ability + 34, w, JRead, 26, JHover(abilityRect) ? 4 : 3);
+            hostHintY = span.Ability + 34 + abilityLines * 26 + 22;
+        }
+        else
+        {
+            JSection("专属能力", x, span.Ability, w);
+            JText(jBody, abilityTitle, x, span.Ability + 30, JMain, JInk);
+            DrawJiansuObjective(ability.Detail, x, span.Ability + 58, w, JRead, 26, 3);
+        }
 
-        jOpacity = opacity * JSectionAlpha(.56f);
+        jOpacity = opacity * (SoulJiansuPlacement.WideSky ? JWideAlpha(.10f, .24f) : JSectionAlpha(.56f));
         var linked = LinkedSwords(focus, tracks);
         int current = comparing || JPreviewMove ? SoulJiansuTracks.Read(original).SpeedPercent : speedPercent;
         string benefit = current != speedPercent ? $"全阵攻速 +{current}% → +{speedPercent}%" : $"全阵攻速 +{speedPercent}%";
         Color benefitColor = speedPercent < current ? new Color(242, 151, 120) : JJade;
-        JSection(JPreviewMove || comparing ? "成轨预览" : "星轨共鸣", x, span.Tracks, w, "", $"本剑 {linked.Length} 条", JPaper);
-        for (int i = 0; i < Math.Min(6, linked.Length); i++)
+        bool showTracks = !SoulJiansuPlacement.WideSky || comparing || focus.Id >= 0;
+        if (showTracks)
         {
-            Vector2 center = LinkedSwordCenter(i);
-            bool over = JIdle && Vector2.DistanceSquared(jPointer.ToVector2(), center) <= 21 * 21;
-            JRing(center, 21, over ? JJade : JFamilyColor(focus.Family) * .45f, 32);
-            icons.Add(new(linked[i].Item, center, 34, Color.White * jOpacity));
+            string trackNote = !focus.Unlocked ? "暂停" : $"直连 {linked.Length} 把";
+            JSection(JPreviewMove || comparing ? "成轨预览" : "星轨共鸣", x, span.Tracks, w, "", trackNote, JPaper);
+            if (focus.Unlocked && linked.Length > 0)
+                for (int i = 0; i < Math.Min(6, linked.Length); i++)
+                {
+                    Vector2 center = LinkedSwordCenter(i);
+                    bool over = JIdle && JCodexActionsLive && Vector2.DistanceSquared(jPointer.ToVector2(), center) <= 21 * 21;
+                    JRing(center, 21, over ? JJade : JFamilyColor(focus.Family) * .45f, 32);
+                    icons.Add(new(linked[i].Item, center, 34, Color.White * jOpacity));
+                }
+            if (!focus.Unlocked)
+                JText(jBody, "暂停位不参与成轨。", x, span.Tracks + 96, JRead, JPaper);
+            else if (focus.Id >= 0)
+            {
+                var rule = new Rectangle(x, span.Tracks + 82, w, 34);
+                JText(jBody, benefit, x, span.Tracks + 96, JMain, benefitColor);
+                if (JHover(rule))
+                    DrawJiansuObjective($"每个成轨的非支援剑位提供{SoulJiansuTracks.PercentPerMain}%攻速，最多提升{SoulJiansuTracks.MaxSpeedPercent}%。",
+                        x, span.Tracks + 124, w, JRead, 24, 2);
+            }
         }
-        JText(jBody, benefit, x, span.Tracks + 96, JMain, benefitColor);
-        string trackEffect = !focus.Unlocked ? "暂停位不参与成轨。" :
-            $"每个成轨的非支援剑位提供{SoulJiansuTracks.PercentPerMain}%攻速，\n最多提升{SoulJiansuTracks.MaxSpeedPercent}%。";
-        DrawJiansuObjective(trackEffect, x, span.Tracks + 122, w, JRead, 24, 2);
 
-        jOpacity = opacity * JSectionAlpha(.64f);
+        jOpacity = opacity * (SoulJiansuPlacement.WideSky ? JWideAlpha(.10f, .24f) : JSectionAlpha(.64f));
         var growth = ReadJGrowth(soul, focus.Family);
-        if (growth.Family.Length == 0) growth = new("阶位", "", "这把剑不计入族阶", "", 0);
-        string glance = !comparing && focus.Family.Length > 0 && JHover(JFamilyButton) ? "查看同族武器" : "";
+        bool showFamily = focus.Family.Length > 0 && growth.Family.Length > 0;
+        if (!showFamily && !SoulJiansuPlacement.WideSky) growth = new("阶位", "", "这把剑不计入族阶", "", 0);
+        if (showFamily || !SoulJiansuPlacement.WideSky)
+        {
+        string glance = !comparing && JFamilyListed(soul, focus) && JHover(JFamilyButton) ? "查看同族武器" : "";
         string stage = growth.Stage;
         Color stageTint = default;
         if (comparing && focus.Family.Length > 0)
@@ -358,8 +435,10 @@ public partial class SoulUI
             JText(jBody, growth.Count, x, span.Family + 48, JRead, JInk);
         if (growth.Next.Length > 0)
             JText(jBody, JFit(jBody, growth.Next, JRead, w), x, span.Family + 76, JRead, JJade);
+        hostHintY = span.Family + 112;
+        }
 
-        jOpacity = opacity * JSectionAlpha(.72f);
+        jOpacity = opacity * (SoulJiansuPlacement.WideSky ? JWideAlpha(.16f, .28f) : JSectionAlpha(.72f));
         if (comparing && drop.Exchange)
         {
             JSection("交换对比", x, span.Goal, w);
@@ -391,7 +470,18 @@ public partial class SoulUI
             JLine(close - new Vector2(6, 6), close + new Vector2(6, 6), JHover(JCodexClose) ? JCinnabar : JPaper);
             JLine(close - new Vector2(6, -6), close + new Vector2(6, -6), JHover(JCodexClose) ? JCinnabar : JPaper);
         }
-        DrawJReturnPlate(x, w, focus.Id < 0 ? "拖到天幕寄宿" : "取回剑库", JInk);
+        if (SoulJiansuPlacement.WideSky && focus.Id < 0)
+        {
+            int empty = JiansuTargetSlot(soul);
+            if (empty >= 0 && JEmptySlot(soul, empty))
+                DrawJReturnPlate(x, w, $"寄宿至{SlotName(empty)}", JInk);
+            else
+            {
+                jOpacity = opacity * JWideAlpha(.10f, .24f);
+                JText(jBody, "拖至天幕寄宿", x, hostHintY, JRead, JPaper * .85f);
+            }
+        }
+        else DrawJReturnPlate(x, w, "取回剑库", JInk);
     }
 
     private static void DrawJReturnPlate(int x, int w, string label, Color ink)
@@ -407,34 +497,35 @@ public partial class SoulUI
         JText(jBody, label, x + w * .5f, by + 22, JRead, ink, .5f);
     }
 
-    private readonly record struct JAbility(string Name, string Detail);
+    private readonly record struct JAbility(string Name, string Detail, string Full = "");
     private readonly record struct JGrowth(string Family, string Stage, string Count, string Next, float Progress);
 
     private static JAbility ReadJAbility(int type)
     {
         var early = EarlySwordRules.ForItem(type);
         if (early.Type == type && !string.IsNullOrEmpty(early.Name))
-            return new(early.Name, JBrief(early.Action));
+            return new(early.Name, JBrief(early.Action), early.Action);
         foreach (var rule in CavernSwordRules.All)
-            if (rule.Type == type) return new(rule.Name, JBrief(rule.Description));
+            if (rule.Type == type) return new(rule.Name, JBrief(rule.Description), rule.Description);
         foreach (var rule in MainlineSwordRules.All)
-            if (rule.Type == type) return new(rule.Name, JBrief(rule.Description));
+            if (rule.Type == type) return new(rule.Name, JBrief(rule.Description), rule.Description);
         int ore = PrehardOreTypes.Index(type);
         if (ore >= 0)
         {
             var trait = PrehardOreTypes.All[ore];
-            return new(trait.Title, JBrief(trait.Description));
+            return new(trait.Title, JBrief(trait.Description), trait.Description);
         }
         int hard = HardOreTypes.Index(type);
         if (hard >= 0) return SplitAbility(HardOreTypes.Description(type));
-        return new("", JBrief(WeaponFamilies.Description(type)));
+        string familyText = WeaponFamilies.Description(type);
+        return new("", JBrief(familyText), familyText);
     }
 
     private static JAbility SplitAbility(string text)
     {
         int cut = text.IndexOf('：');
-        if (cut is > 0 and <= 8) return new(text[..cut], JBrief(text[(cut + 1)..]));
-        return new("", JBrief(text));
+        if (cut is > 0 and <= 8) return new(text[..cut], JBrief(text[(cut + 1)..]), text);
+        return new("", JBrief(text), text);
     }
 
     private static string JBrief(string text)

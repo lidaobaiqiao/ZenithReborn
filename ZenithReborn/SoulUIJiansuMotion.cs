@@ -171,6 +171,13 @@ public partial class SoulUI
             JBusy(.34f);
         }
         int lit = temp >= 0 ? temp : pinned;
+        bool draggingNow = jiansuHostDrag != null || jiansuDrag is { Moving: true };
+        if (draggingNow)
+        {
+            int dropId = jiansuHostDrag?.Drop is { Allowed: true, Slot: >= 0 } drop ? drop.Slot : -1;
+            if (jiansuDrag is { Moving: true, Swap: >= 0 }) dropId = jiansuDrag.Swap;
+            lit = dropId;
+        }
         if (lit != jLit) { jFocusAt = JNow; jLit = lit; }
         if (!JIdle || Main.mouseLeft || Main.keyState != Main.oldKeyState) JBusy(.16f);
         jQuiet.Set(JNow < jBusyUntil ? 1 : 0, JNow < jBusyUntil ? .06f : .18f);
@@ -178,6 +185,11 @@ public partial class SoulUI
         if (tint != jCloudTo) { jCloudFrom = jCloud; jCloudTo = tint; jCloudAt = JNow; }
         jCloud = Color.Lerp(jCloudFrom, jCloudTo, JMove(JElapsed(jCloudAt,.85f)));
         string query = JQuery(SoulUIPages.Weapons).Trim();
+        string glowFamily = null;
+        if (jCodexGlow == 2 && jCodex?.Item is { IsAir: false } codexItem)
+            glowFamily = jCodex.Slot >= 0
+                ? stars.FirstOrDefault(s => s.Id == jCodex.Slot && ReferenceEquals(s.Item, codexItem))?.Family
+                : JiansuFamily(codexItem.type);
         foreach (var star in stars)
         {
             var n = jNodes[star.Id];
@@ -186,15 +198,32 @@ public partial class SoulUI
             bool found = query.Length > 0 && (HasText(star.Item.Name,query) || JMatchesWeapon(star.Item.type,query)
                 || HasText(star.RoleName+star.Number,query));
             bool target = jiansuDrag?.Swap == star.Id || jiansuHostDrag?.Drop?.Slot == star.Id;
-            bool identify = chosen || over || found || target || JShowNames || n.Dragged;
+            bool answer = (glowFamily is { Length: > 0 } && star.Family == glowFamily)
+                || (jCodexGlow == 1 && jCodex is { Slot: >= 0 } && tracks.Any(t => !t.Sequence &&
+                    (t.A.Id == jCodex.Slot && t.B.Id == star.Id || t.B.Id == jCodex.Slot && t.A.Id == star.Id)));
+            bool dragging = jiansuHostDrag != null || jiansuDrag is { Moving: true };
+            bool dropOk = jiansuHostDrag?.Drop is { Allowed: true, Slot: >= 0 } placed && placed.Slot == star.Id
+                || jiansuDrag is { Moving: true, Swap: >= 0 } moving && moving.Swap == star.Id;
+            bool codexPick = !dragging && jCodex?.Slot == star.Id && ReferenceEquals(jCodex.Item, star.Item);
+            bool identify = chosen || over || found || target || answer || codexPick || JShowNames || n.Dragged;
             bool connected = lit>=0 && tracks.Any(t => !t.Sequence &&
                 (t.A.Id == lit && t.B.Id == star.Id || t.B.Id == lit && t.A.Id == star.Id));
+            if (dragging)
+            {
+                n.Selected.Snap(0);
+                n.Label.Snap(dropOk || n.Dragged ? 1 : 0);
+                n.Hover.Snap(dropOk ? 1 : 0);
+                n.Contrast.Set(dropOk ? 0 : .42f, .12f);
+                n.Rays.Set(dropOk ? 1 : 0, .12f);
+                continue;
+            }
             n.Selected.Set(chosen && star.Unlocked ? 1 : 0, chosen ? .17f : .075f,
                 chosen ? Math.Max(0,jSwitchAt-JNow) : 0);
-            n.Contrast.Set(lit>=0 && !identify ? (connected ? .12f : .36f) : 0,.16f);
+            float dim = jCodexGlow != 0 && !identify ? .36f : lit >= 0 && !identify ? (connected ? .12f : .36f) : 0;
+            n.Contrast.Set(dim, .16f);
             n.Label.Set(identify ? 1 : 0, identify ? .12f : .16f);
-            n.Hover.Set(over ? 1 : 0, over ? .15f : .1f);
-            n.Rays.Set(chosen || over ? 1 : 0, chosen || over ? .17f : .075f,
+            n.Hover.Set(over || answer ? 1 : 0, over || answer ? .15f : .1f);
+            n.Rays.Set(chosen || over || codexPick ? 1 : 0, chosen || over || codexPick ? .17f : .075f,
                 chosen ? Math.Max(0, jSwitchAt-JNow) : 0);
         }
     }
@@ -226,10 +255,11 @@ public partial class SoulUI
     {
         if (jHint != hint)
         {
-            bool finished = jHint != null && jHint.Contains("松手") && (hint == null || !hint.Contains("松手"));
-            jOldHint = finished ? null : jHint;
+            bool dragLine(string line) => line != null && (line.Contains("松手") || line.Contains("拖入天幕") || line.Contains("右键取消"));
+            bool snap = dragLine(jHint) || dragLine(hint);
+            jOldHint = snap ? null : jHint;
             jHint = hint;
-            jHintAt = finished ? JNow - 1 : JNow;
+            jHintAt = snap ? JNow - 1 : JNow;
         }
         float p = jOldHint == null ? 1 : JElapsed(jHintAt,.1f);
         bool acting = jiansuDrag is { Moving: true } || jiansuHostDrag != null;

@@ -222,7 +222,8 @@ public partial class SoulUI
         {
             var star = stars[i];
             if (JInFlight(star.Id)) continue;
-            labels[i] = DrawJiansuStar(star, jTrackFocus == star.Id && focus?.Id == star.Id || jCodex?.Slot == star.Id,
+            bool codexStar = jCodex?.Slot == star.Id && jiansuHostDrag == null && jiansuDrag is not { Moving: true };
+            labels[i] = DrawJiansuStar(star, jTrackFocus == star.Id && focus?.Id == star.Id || codexStar,
                 hovered?.Id == star.Id, icons, labels[..i], stars);
         }
 
@@ -413,21 +414,32 @@ public partial class SoulUI
         Color fill = Color.Lerp(baseFill,new Color(229,255,247),selected*.94f)*fade*bright;
         float unlock = jAnimate ? JUnit((float)JNewStarAge(star.Item)/.50f) : 1;
         if (unlock<1) JRing(p,extent,JMuted*(1-unlock),32,true);
-        if (star.Unlocked && reveal<1)
-            DrawJStarlight(p,shape,unit*(1+wave*.32f),tint,bright*(1-reveal)*unlock*(n.Yielding ? .32f : 1));
-        if (!star.Unlocked || reveal>.001f)
+        if (SoulJiansuPlacement.WideSky && star.Unlocked)
         {
-            float body = star.Unlocked ? reveal : 1;
-            DrawStarBody(p,shape,face,rim*((.3f+.7f*unlock)*body),fill*body);
-            if (selected > .01f)
+            // 选中后仍以星芒为主体，武器图标只在星心慢慢显现。
+            float keep = Math.Max(.82f, 1f - reveal * .12f);
+            DrawJStarlight(p, shape, unit * (1 + wave * .32f), tint, bright * keep * unlock * (n.Yielding ? .32f : 1));
+            if (reveal > .02f && !JObserving)
+                icons.Add(new(star.Item, p, face * .42f, Color.White * (fade * bright * reveal)));
+        }
+        else
+        {
+            if (star.Unlocked && reveal<1)
+                DrawJStarlight(p,shape,unit*(1+wave*.32f),tint,bright*(1-reveal)*unlock*(n.Yielding ? .32f : 1));
+            if (!star.Unlocked || reveal>.001f)
             {
-                JHalo(p,(int)(extent*1.55f),Color.White*selected);
-                if (shape == JShape.Fate) JRing(p,extent-2,Color.White*selected,64);
+                float body = star.Unlocked ? reveal : 1;
+                DrawStarBody(p,shape,face,rim*((.3f+.7f*unlock)*body),fill*body);
+                if (selected > .01f)
+                {
+                    JHalo(p,(int)(extent*1.55f),Color.White*selected);
+                    if (shape == JShape.Fate) JRing(p,extent-2,Color.White*selected,64);
+                }
+                if (!JObserving)
+                    icons.Add(new(star.Item,p,size*(1+.15f*n.Lift.Value),Color.White*(fade*bright*body*(star.Unlocked ? 1 : .45f))));
+                if (!star.Unlocked && !JObserving)
+                    DrawPauseMark(p + new Vector2(face * .62f, -face * .15f), Math.Max(3.2f, face * .16f));
             }
-            if (!JObserving)
-                icons.Add(new(star.Item,p,size*(1+.15f*n.Lift.Value),Color.White*(fade*bright*body*(star.Unlocked ? 1 : .45f))));
-            if (!star.Unlocked && !JObserving)
-                DrawPauseMark(p + new Vector2(face * .62f, -face * .15f), Math.Max(3.2f, face * .16f));
         }
         float burst = jFlight is {Returning:false} f && f.Slot==star.Id ? JFlightAge-JFlightTime : 100;
         float age = Math.Min((float)JNewStarAge(star.Item),burst);

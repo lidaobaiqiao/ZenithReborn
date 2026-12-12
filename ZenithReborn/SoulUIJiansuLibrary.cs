@@ -42,7 +42,8 @@ public partial class SoulUI
     private static bool jBeadSlid;
     private static Item jBookmarkItem, jBookmarkBlock;
     private static double jBookmarkHold;
-    private static float jBookmarkT;
+    private static float jBookmarkT, jMarkFrom;
+    private static int jMarkPhase, jCodexGlow;
     private static bool jMoreOpen, jGearOpen, jFilterOpen;
     private static Rectangle JLibrarySort => JCompact ? new(214,129,78,51) : new(235, 108, 55, 27);
 
@@ -233,7 +234,8 @@ public partial class SoulUI
         {
             jiansuLibraryScroll = Math.Clamp(shelf.Scroll - wheel / 120 * JLibraryStep, 0, shelf.Limit);
             jBookmarkItem = null;
-            jBookmarkT = 0;
+            jBookmarkT = jMarkFrom = 0;
+            jMarkPhase = 0;
             return true;
         }
 
@@ -272,16 +274,70 @@ public partial class SoulUI
         return true;
     }
 
+    private static bool JBeadShown(Rectangle bounds) =>
+        bounds.Center.Y >= JBeadViewport.Top && bounds.Center.Y <= JBeadViewport.Bottom;
+
     private static bool JBeadHit(JiansuLibraryRow row, Point pointer)
     {
-        if (row.Bounds.Contains(pointer)) return true;
-        return ReferenceEquals(row.Entry.Item, jBookmarkItem) && jBookmarkT > .35f && JBookmarkBounds(row).Contains(pointer);
+        if (!SoulJiansuPlacement.WideSky) return row.Bounds.Contains(pointer);
+        if (!JBeadShown(row.Bounds)) return false;
+        Vector2 center = row.Bounds.Center.ToVector2();
+        float radius = row.Bounds.Width * .5f;
+        if (Vector2.DistanceSquared(pointer.ToVector2(), center) <= radius * radius) return true;
+        if (!ReferenceEquals(row.Entry.Item, jBookmarkItem) || jBookmarkT <= .2f) return false;
+        float half = radius * .92f;
+        float join = center.X + MathF.Sqrt(Math.Max(0, radius * radius - half * half));
+        float right = join + JBookmarkFull(row) * jBookmarkT;
+        return pointer.X >= center.X + radius * .35f && pointer.X <= right && Math.Abs(pointer.Y - center.Y) <= half;
+    }
+
+    private static float JBookmarkFull(JiansuLibraryRow row)
+    {
+        var entry = row.Entry;
+        bool paused = entry.Slot is { Unlocked: false };
+        string place = entry.Slot == null ? "待寄宿" : paused ? $"暂停 {entry.Slot.Number}" : $"{entry.Slot.RoleName} {entry.Slot.Number}";
+        string identity = entry.Family.Length == 0 ? place : $"{entry.Family} · {place}";
+        float text = Math.Max(JMeasure(jBody, entry.Item.Name, JMain), JMeasure(jBody, identity, JAux));
+        return text + row.Bounds.Width * .5f + Jpx(28);
     }
 
     private static Rectangle JBookmarkBounds(JiansuLibraryRow row)
     {
-        int width = (int)(row.Bounds.Width + (Jpx(280) - row.Bounds.Width) * jBookmarkT);
-        return new(row.Bounds.X, row.Bounds.Y - 2, Math.Max(row.Bounds.Width, width), row.Bounds.Height + 4);
+        int extra = (int)(JBookmarkFull(row) * Math.Clamp(jBookmarkT, 0, 1));
+        return new(row.Bounds.X, row.Bounds.Y - 2, row.Bounds.Width + extra, row.Bounds.Height + 4);
+    }
+
+    private static void DrawJBookmark(Vector2 center, float radius, float open, Color family, string name, string identity)
+    {
+        float half = radius * .92f;
+        float join = center.X + MathF.Sqrt(Math.Max(0, radius * radius - half * half));
+        float reach = (Math.Max(JMeasure(jBody, name, JMain), JMeasure(jBody, identity, JAux)) + radius + Jpx(28)) * open;
+        float right = join + reach;
+        float cut = Math.Min(Jpx(10), Math.Max(Jpx(4), reach * .22f));
+        int top = (int)MathF.Round(center.Y - half);
+        int height = Math.Max(1, (int)MathF.Round(half * 2));
+        int left = (int)MathF.Round(join);
+        int bodyRight = (int)MathF.Round(right - cut);
+        if (bodyRight > left) JBox(left, top, bodyRight - left, height, JNight * (.9f * open));
+        int cuts = Math.Max(1, (int)MathF.Round(cut));
+        for (int s = 0; s < cuts; s++)
+        {
+            int inset = (int)MathF.Round(half * ((s + .5f) / cuts));
+            JBox(bodyRight + s, top + inset, 1, Math.Max(1, height - inset * 2), JNight * (.9f * open));
+        }
+        Color edge = family * (.62f * open);
+        JLine(join, center.Y - half, right - cut, center.Y - half, edge, 1.15f);
+        JLine(right - cut, center.Y - half, right, center.Y, edge, 1.15f);
+        JLine(right, center.Y, right - cut, center.Y + half, edge, 1.15f);
+        JLine(right - cut, center.Y + half, join, center.Y + half, edge, 1.15f);
+        float nameA = Math.Clamp((open - .42f) / .28f, 0, 1);
+        float roleA = Math.Clamp((open - .64f) / .26f, 0, 1);
+        float textX = center.X + radius + Jpx(16);
+        int room = Math.Max(8, (int)(right - textX - Jpx(12)));
+        if (nameA > .04f)
+            JText(jBody, JFit(jBody, name, JMain, room), textX, center.Y - Jpx(16), JMain, JInk * nameA);
+        if (roleA > .04f)
+            JText(jBody, JFit(jBody, identity, JAux, room), textX, center.Y + Jpx(16), JAux, JPaper * .72f * roleA);
     }
 
     private static void ToggleJCodex(JCodexPick pick)
@@ -290,7 +346,8 @@ public partial class SoulUI
         jCodex = same ? null : pick;
         jBookmarkBlock = pick.Item;
         jBookmarkItem = null;
-        jBookmarkT = 0;
+        jBookmarkT = jMarkFrom = 0;
+        jMarkPhase = 0;
         jFilterOpen = jMoreOpen = jGearOpen = false;
     }
 
@@ -309,7 +366,8 @@ public partial class SoulUI
             bool slid = jBeadSlid;
             jBeadArm = null;
             jBeadSlid = false;
-            if (!slid) ToggleJCodex(arm);
+            // 按下和抬起必须还在同一颗剑珠上；拖出后再松开不算选中。
+            if (!slid && JSameBead(soul, arm)) ToggleJCodex(arm);
             return true;
         }
         if (!jBeadSlid && Vector2.Distance(jPointer.ToVector2(), jBeadArmAt) >= Math.Max(3f, Jpx(6)))
@@ -320,10 +378,20 @@ public partial class SoulUI
                 jiansuHostDrag = new(soul, jBeadArm.Bag, jBeadArm.Item, jBeadArm.Item.type, jPointer.ToVector2(), null, jiansuHosting);
                 jiansuHosting = true;
                 jBeadArm = null;
-                jBookmarkT = 0;
+                jBookmarkT = jMarkFrom = 0;
+                jMarkPhase = 0;
+                jBookmarkItem = null;
             }
         }
         return true;
+    }
+
+    private static bool JSameBead(SoulItem soul, JCodexPick arm)
+    {
+        if (arm?.Item == null) return false;
+        var row = ReadJiansuLibrary(JiansuSlots(soul), Main.LocalPlayer).Rows.FirstOrDefault(r => JBeadHit(r, jPointer));
+        return row != null && ReferenceEquals(row.Entry.Item, arm.Item) && row.Entry.BackpackSlot == arm.Bag
+            && (row.Entry.Slot?.Id ?? -1) == arm.Slot;
     }
 
     private static bool JCanFill(SoulItem soul, int id, Item item) =>
@@ -340,25 +408,66 @@ public partial class SoulUI
         return -1;
     }
 
+    // 停留 80ms、展开 210ms、离开宽限 90ms、收起 160ms。划走会倒放，快速划过只重置停留。
     private static void TickJBookmark(Item hover)
     {
         if (ReferenceEquals(hover, jBookmarkBlock)) hover = null;
         else jBookmarkBlock = null;
-        if (hover != null && !ReferenceEquals(hover, jBookmarkItem))
+        float nowP = JMarkProgress();
+        bool same = hover != null && ReferenceEquals(hover, jBookmarkItem);
+        double age = JNow - jBookmarkHold;
+        if (hover == null)
         {
-            jBookmarkItem = hover;
-            jBookmarkHold = JNow;
+            if (jMarkPhase == 1) BeginJMark(0, null, 0);
+            else if (jMarkPhase is 2 or 3) BeginJMark(4, jBookmarkItem, nowP);
+            else if (jMarkPhase == 4 && age >= .09) BeginJMark(5, jBookmarkItem, jMarkFrom);
+            else if (jMarkPhase == 5 && nowP <= .01f) BeginJMark(0, null, 0);
         }
-        bool open = hover != null && JNow - jBookmarkHold >= .04;
-        float target = open ? 1 : 0;
-        jBookmarkT = jAnimate ? MathHelper.Lerp(jBookmarkT, target, .62f) : target;
-        if (jBookmarkT < .02f && hover == null) jBookmarkItem = null;
+        else if (!same)
+        {
+            if (jMarkPhase is 0 or 1) BeginJMark(1, hover, 0);
+            else if (jMarkPhase is 2 or 3 or 4) BeginJMark(5, jBookmarkItem, jMarkPhase == 4 ? jMarkFrom : nowP);
+            else if (jMarkPhase == 5 && nowP <= .01f) BeginJMark(1, hover, 0);
+        }
+        else if (jMarkPhase == 0) BeginJMark(1, hover, 0);
+        else if (jMarkPhase == 1 && age >= .08) BeginJMark(2, hover, 0);
+        else if (jMarkPhase == 2 && nowP >= .999f) BeginJMark(3, hover, 1);
+        else if (jMarkPhase is 4 or 5) BeginJMark(2, hover, jMarkPhase == 4 ? jMarkFrom : nowP);
+        jBookmarkT = jMarkPhase == 0 ? 0 : JMarkProgress();
+    }
+
+    private static void BeginJMark(int phase, Item item, float from)
+    {
+        jMarkPhase = phase;
+        jBookmarkItem = phase == 0 ? null : item;
+        jMarkFrom = from;
+        jBookmarkHold = JNow;
+    }
+
+    private static float JMarkProgress()
+    {
+        float span = jMarkPhase == 5 ? .16f : .21f;
+        float t = jAnimate ? MathHelper.Clamp((float)((JNow - jBookmarkHold) / span), 0, 1) : 1;
+        return jMarkPhase switch
+        {
+            2 => MathHelper.Lerp(jMarkFrom, 1, t),
+            3 => 1,
+            4 => jMarkFrom,
+            5 => MathHelper.Lerp(jMarkFrom, 0, t),
+            _ => 0
+        };
     }
 
     private static void DrawJBeads(JiansuLibrary shelf, JiansuSlot hoveredStar, List<JiansuIcon> icons)
     {
         if (jCodex != null && !shelf.Rows.Any(row => ReferenceEquals(row.Entry.Item, jCodex.Item)))
             jCodex = null;
+        if (jiansuHostDrag != null || jiansuDrag is { Moving: true })
+        {
+            jMarkPhase = 0;
+            jBookmarkT = jMarkFrom = 0;
+            jBookmarkItem = null;
+        }
         Item hover = JIdle ? shelf.Rows.FirstOrDefault(row => JBeadHit(row, jPointer))?.Entry.Item : null;
         if (hover == null && jCodex == null && hoveredStar != null) hover = hoveredStar.Item;
         if (jCodex != null && JHover(new Rectangle(JCodexX, JTop, JWidth - JCodexX, JBottom - JTop))) hover = null;
@@ -382,30 +491,39 @@ public partial class SoulUI
             JText(jBody, finding ? "没有匹配 · 右键清空" : "暂无剑", Jpx(28), JBeadViewport.Top + 24, JAux, JPaper);
         foreach (var row in shelf.Rows)
         {
-            if (row.Bounds.Center.Y < JBeadViewport.Top || row.Bounds.Center.Y > JBeadViewport.Bottom) continue;
+            if (!JBeadShown(row.Bounds)) continue;
             var entry = row.Entry;
-            bool chosen = jCodex != null && ReferenceEquals(jCodex.Item, entry.Item);
+            bool dragging = jiansuHostDrag != null || jiansuDrag is { Moving: true };
+            bool source = dragging && ReferenceEquals(entry.Item, jiansuHostDrag?.Item ?? jiansuDrag?.Item);
+            float presence = !dragging ? 1f : source ? .5f : .28f;
+            bool chosen = !dragging && jCodex != null && ReferenceEquals(jCodex.Item, entry.Item);
             bool marked = ReferenceEquals(entry.Item, jBookmarkItem);
             float open = marked ? jBookmarkT : 0;
             Vector2 center = row.Bounds.Center.ToVector2();
             Color family = entry.Slot == null ? JGold * .75f : entry.Slot.Unlocked ? JFamilyColor(entry.Family) : JMuted;
-            if (open > .04f)
+            float radius = row.Bounds.Width * .5f;
+            bool paused = entry.Slot is { Unlocked: false };
+            if (open > .02f)
             {
-                var tag = JBookmarkBounds(row);
-                JBox(tag.X, tag.Y, tag.Width, tag.Height, JNight * (.88f * open));
-                JLine(tag.Right - 8, tag.Y + 6, tag.Right - 2, tag.Y + 12, JGold * open, 1.2f);
-                if (open > .45f)
-                {
-                    string place = entry.Slot == null ? "待寄宿" : entry.Slot.Unlocked ? $"{entry.Slot.RoleName} {entry.Slot.Number}" : $"暂停 {entry.Slot.Number}";
-                    JText(jBody, JFit(jBody, entry.Item.Name, JMain, tag.Width - row.Bounds.Width - 16), row.Bounds.Right + 6, center.Y - Jpx(10), JMain, JInk);
-                    JText(jBody, JFit(jBody, $"{entry.Family} · {place}", JAux, tag.Width - row.Bounds.Width - 16), row.Bounds.Right + 6, center.Y + Jpx(12), JAux, JPaper);
-                }
+                string place = entry.Slot == null ? "待寄宿" : paused ? $"暂停 {entry.Slot.Number}" : $"{entry.Slot.RoleName} {entry.Slot.Number}";
+                string identity = entry.Family.Length == 0 ? place : $"{entry.Family} · {place}";
+                DrawJBookmark(center, radius, open, family, entry.Item.Name, identity);
             }
-            JRing(center, row.Bounds.Width * .5f, family * (entry.Slot is { Unlocked: false } ? .45f : .9f), 28);
-            if (chosen) JRing(center, row.Bounds.Width * .5f + Jpx(5), JJade, 32);
+            JSolid(center, radius - 3f, family * (paused ? .08f : .16f) * presence);
+            JRing(center, radius - 4.5f, family * .24f * presence, 24);
+            JRing(center, radius, family * (paused ? .42f : .88f) * presence, 32);
+            for (int arc = 0; arc < 5; arc++)
+            {
+                float a0 = -2.45f + arc * .18f;
+                float rim = radius - 1.7f;
+                JLine(center + new Vector2(MathF.Cos(a0), MathF.Sin(a0)) * rim,
+                    center + new Vector2(MathF.Cos(a0 + .18f), MathF.Sin(a0 + .18f)) * rim,
+                    Color.White * (paused ? .12f : .32f), 1.35f);
+            }
+            if (chosen) JRing(center, radius + Jpx(4), JJade * .85f, 32);
             if (entry.Slot is { Unlocked: false }) DrawPauseMark(center, Jpx(8));
             else if (entry.Slot != null) JDiamond(center + new Vector2(-row.Bounds.Width * .42f, 0), Jpx(3.5f), family);
-            icons.Add(new(entry.Item, center, Jpx(44), Color.White * (entry.Slot is { Unlocked: false } ? .4f : 1f)));
+            icons.Add(new(entry.Item, center, Jpx(44), Color.White * ((entry.Slot is { Unlocked: false } ? .4f : 1f) * presence)));
         }
         if (shelf.Limit > 0 && (jLibraryGrab >= 0 || JHover(JBeadViewport)))
         {

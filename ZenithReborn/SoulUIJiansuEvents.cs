@@ -127,9 +127,10 @@ public partial class SoulUI
                 seg.Start = bId == jLit ? bId : aId;
                 JBusy(.8f);
             }
-            bool lit = aId==jLit || bId==jLit;
+            bool dragging = jiansuHostDrag != null || jiansuDrag is { Moving: true };
+            bool lit = !dragging && (aId==jLit || bId==jLit);
             bool backbone = !sequence && skeleton.Contains((key.Item1,key.Item2));
-            seg.Shine.Set(lit ? 1 : 0, lit ? .17f : .09f);
+            seg.Shine.Set(lit ? 1 : 0, dragging ? 0 : lit ? .17f : .09f);
             Vector2 a = jView.Project(link.A.Position), b = jView.Project(link.B.Position);
             if (lit ? bId == jLit : bId == seg.Start) (a,b)=(b,a);
             float formed = JElapsed(seg.Formed,.62f);
