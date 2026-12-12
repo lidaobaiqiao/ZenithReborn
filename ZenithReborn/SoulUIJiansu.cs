@@ -112,6 +112,19 @@ public partial class SoulUI
     private static bool JObserving => page == SoulUIPages.Weapons && JIdle && !JTyping &&
         !Main.drawingPlayerChat && !JConfirmDifficulty && Main.keyState.IsKeyDown(Keys.O);
 
+    // 剑珠列占最终显示约 112 像素，其余宽度还给天幕。投影和命中共用这一帧的边距。
+    private static void ApplyJSkyFrame()
+    {
+        bool wide = !JCompact && page == SoulUIPages.Weapons;
+        SoulJiansuPlacement.WideSky = wide;
+        if (!wide) return;
+        float unit = Math.Max(.1f, jView.Scale * Main.UIScale);
+        SoulJiansuPlacement.SkyPadLeft = 112f / unit;
+        SoulJiansuPlacement.SkyPadRight = 18f / unit;
+    }
+
+    private static float Jpx(float display) => display / Math.Max(.1f, JPixelScale);
+
     private static bool DrawJiansuPreview(SoulItem soul, Player player, Rectangle panel)
     {
         if (!LoadJiansuFonts()) return false;
@@ -121,17 +134,20 @@ public partial class SoulUI
         JiansuSlot[] stars = ProjectJiansuSlots(soul, seats, showDrag: true);
         UpdateJiansuUnlocks(soul, stars);
         jView = SoulJiansuPlacement.Fit(panel.Width, panel.Height);
+        ApplyJSkyFrame();
         ProjectJMotion(stars, seats);
         var focus = FocusJiansuSlot(stars);
         var pinned = focus?.Id == jTrackFocus ? focus : null;
         JiansuLink[] tracks = JiansuLinks(stars, formation);
         TickJScroll();
         var shelf = ReadJiansuLibrary(stars, player);
-        var row = JIdle ? shelf.Rows.FirstOrDefault(r => VisibleJiansuRow(r.Bounds) && r.Bounds.Contains(jPointer)) : null;
+        var row = JIdle ? shelf.Rows.FirstOrDefault(r => SoulJiansuPlacement.WideSky ? JBeadHit(r, jPointer) : VisibleJiansuRow(r.Bounds) && r.Bounds.Contains(jPointer)) : null;
         var hovered = JHover(JDropSky) ? PickJiansuStar(stars, jView.Unproject(jPointer.ToVector2()).ToPoint()) : row?.Entry.Slot;
         if (JObserving) { hovered=null; pinned=null; }
-        if (JHover(JDropSky) && hovered != null && pinned == null && hovered.Id != jLastHover)
+        if (jCodex == null && JHover(JDropSky) && hovered != null && pinned == null && hovered.Id != jLastHover)
             RevealJRow(shelf, hovered.Id);
+        if (SoulJiansuPlacement.WideSky && jCodex != null && JCodexStar(soul, player) == null)
+            jCodex = null;
         FocusJMotion(stars,pinned,hovered,tracks);
         Matrix old = Main.UIScaleMatrix;
         Matrix fit = Matrix.CreateScale(jView.Scale) * old;
@@ -152,9 +168,15 @@ public partial class SoulUI
                 return true;
             }
             DrawJiansuHeader(soul);
-            DrawJiansuLibrary(shelf, pinned, hovered, icons);
-            DrawJDetailSequence(soul, player, focus, pinned, tracks, formation.SpeedPercent, icons);
+            if (JCompact) DrawJiansuLibrary(shelf, pinned, hovered, icons);
+            if (JCompact) DrawJDetailSequence(soul, player, focus, pinned, tracks, formation.SpeedPercent, icons);
             DrawJiansuSky(stars, tracks, focus, hovered, soul.JiansuPreset, icons);
+            if (!JCompact)
+            {
+                DrawJiansuLibrary(shelf, pinned, hovered, icons);
+                DrawJDetailSequence(soul, player, focus, pinned, tracks, formation.SpeedPercent, icons);
+                DrawJMenus();
+            }
             DrawJFlight(icons);
             if (jiansuHosting) DrawJiansuHostDrag(soul, icons);
             JLine(0, JBottom, JWidth, JBottom, JGold * .12f);
@@ -235,6 +257,8 @@ public partial class SoulUI
         if (JCompact)
             return (jiansuHosting ? "拖入空处寄宿 · 拖到剑星上交换" : "拖动排布 · Shift+拖动换位" + (undo.Length > 0 ? undo : " · 同族相邻成轨")) +
                 $" · Ctrl+F 查找 · {JiansuAssignedKey() ?? "F6"} 旧界面 · Esc 关闭";
+        if (SoulJiansuPlacement.WideSky && jiansuDrag == null && jiansuHostDrag == null && row == null && hovered == null)
+            return "Alt 显名 · O 观星 · ? 帮助" + undo;
         return (jiansuHosting ? "拖入空处寄宿 · 拖到剑星上交换" : "拖动剑星排布 · Shift+拖动交换位置 · 同族相邻自动成轨") + undo + " · 按住 Alt 显示剑名 · 按住 O 观星 · " + JFindHelp +
             $" · {JiansuAssignedKey() ?? "F6"} 切回旧界面 · P / Esc 关闭";
     }
@@ -253,11 +277,70 @@ public partial class SoulUI
         jSkyTexture = jGlowTexture = jDisk = jSpike = null;
     }
 
+    private static Rectangle JMoreButton => new(JWidth - 360, 12, 64, 42);
+    private static Rectangle JGearButton => new(JWidth - 292, 12, 42, 42);
+    private static Rectangle JMenuRow(int index) => new(jGearOpen ? JGearButton.X - 96 : JMoreButton.X, JMoreButton.Bottom + 4 + index * 32, 148, 30);
+
+    private static void DrawJMenus()
+    {
+        if (!jMoreOpen && !jGearOpen) return;
+        int count = jMoreOpen ? JToolCount : 3;
+        for (int i = 0; i < count; i++)
+        {
+            var row = JMenuRow(i);
+            JBox(row.X, row.Y, row.Width, row.Height, JNight * .94f);
+            string label = jMoreOpen ? JPageName(JTools[i]) : i switch
+            {
+                0 => jAnimate ? "动效 · 开" : "动效 · 关",
+                1 => SoulDifficulty.Legendary ? "传奇已开" : "世界难度",
+                _ => "旧界面"
+            };
+            JText(jBody, label, row.X + 8, row.Center.Y, JAux, JHover(row) ? JJade : JPaper);
+        }
+    }
+
+    private static bool HandleJiansuMenus(Point pointer)
+    {
+        if (!SoulJiansuPlacement.WideSky || page != SoulUIPages.Weapons) return false;
+        if (JMoreButton.Contains(pointer))
+        {
+            jMoreOpen = !jMoreOpen;
+            jGearOpen = jFilterOpen = false;
+            return true;
+        }
+        if (JGearButton.Contains(pointer))
+        {
+            jGearOpen = !jGearOpen;
+            jMoreOpen = jFilterOpen = false;
+            return true;
+        }
+        if (jMoreOpen)
+        {
+            for (int i = 0; i < JToolCount; i++)
+            {
+                if (!JMenuRow(i).Contains(pointer)) continue;
+                jMoreOpen = false;
+                if (page != JTools[i]) SelectPage(JTools[i]);
+                return true;
+            }
+            jMoreOpen = false;
+        }
+        if (jGearOpen)
+        {
+            if (JMenuRow(0).Contains(pointer)) { jGearOpen = false; ToggleJMotion(); return true; }
+            if (JMenuRow(1).Contains(pointer)) { jGearOpen = false; return HandleJiansuDifficulty(JDifficultyButton.Center); }
+            if (JMenuRow(2).Contains(pointer)) { jGearOpen = false; return ToggleJiansuPreview(); }
+            jGearOpen = false;
+        }
+        return false;
+    }
+
     private static bool HandleJiansuHeader(Point pointer)
     {
-        if (page == SoulUIPages.Weapons && JMotionButton.Contains(pointer)) { ToggleJMotion(); return true; }
-        if (HandleJiansuDifficulty(pointer)) return true;
-        if (page == SoulUIPages.Weapons && JLegacyButton.Contains(pointer)) return ToggleJiansuPreview();
+        if (HandleJiansuMenus(pointer)) return true;
+        if (!SoulJiansuPlacement.WideSky && page == SoulUIPages.Weapons && JMotionButton.Contains(pointer)) { ToggleJMotion(); return true; }
+        if (!SoulJiansuPlacement.WideSky && HandleJiansuDifficulty(pointer)) return true;
+        if (!SoulJiansuPlacement.WideSky && page == SoulUIPages.Weapons && JLegacyButton.Contains(pointer)) return ToggleJiansuPreview();
         if (JCloseButton.Contains(pointer))
         {
             Toggle(editing);
@@ -268,7 +351,7 @@ public partial class SoulUI
             SelectPage(JParent);
             return true;
         }
-        for (int i = 0; i < JToolCount; i++)
+        for (int i = 0; i < JToolCount && !SoulJiansuPlacement.WideSky; i++)
         {
             if (!JToolBounds(i).Contains(pointer)) continue;
             if (page != JTools[i]) SelectPage(JTools[i]);
@@ -298,8 +381,9 @@ public partial class SoulUI
         if (JCompact) { DrawJCompactHeader(); return; }
         JSeal(24, 15, "剑宿", 34);
         JText(jTitle, "天顶剑魂", 76, 26, 26, JInk);
-        JText(jKai, "列剑为宿 · 聚星成阵", 78, 50, JAux, JPaper);
-        if (page == SoulUIPages.Weapons)
+        if (!SoulJiansuPlacement.WideSky)
+            JText(jKai, "列剑为宿 · 聚星成阵", 78, 50, JAux, JPaper);
+        if (!SoulJiansuPlacement.WideSky && page == SoulUIPages.Weapons)
             JText(jBody, "旧界面", JLegacyButton.Center.X, 33, JAux, JHover(JLegacyButton) ? JJade : JPaper, .5f);
         for (int i = 0; i < JTabNames.Length; i++)
         {
@@ -309,7 +393,7 @@ public partial class SoulUI
                 JActiveTab(x);
         }
         JLine(656, 23, 656, 43, JGold * .35f);
-        for (int i = 0; i < JToolCount; i++)
+        for (int i = 0; i < JToolCount && !SoulJiansuPlacement.WideSky; i++)
         {
             Rectangle bounds = JToolBounds(i);
             bool active = JTools[i] == page;
@@ -321,8 +405,9 @@ public partial class SoulUI
             JText(jBody, "返回 · " + JPageName(JParent), JBackButton.Center.X, 33, JRead, JHover(JBackButton) ? JJade : JInk, .5f);
         else
         {
-            JText(jKai, jAnimate ? "动效 · 开" : "动效 · 关", JMotionButton.Center.X, 33, JAux,
-                JHover(JMotionButton) ? JJade : JPaper, .5f);
+            if (!SoulJiansuPlacement.WideSky)
+                JText(jKai, jAnimate ? "动效 · 开" : "动效 · 关", JMotionButton.Center.X, 33, JAux,
+                    JHover(JMotionButton) ? JJade : JPaper, .5f);
             if (JConfirmDifficulty)
             {
                 JText(jBody, jRestoreDifficulty ? "确认恢复" : "确认开启", JArrangeModeButton.Center.X, 33, JAux, JHover(JArrangeModeButton) ? JJade : JPale, .5f);
@@ -333,7 +418,12 @@ public partial class SoulUI
                 JText(jBody, "返回 · " + JPageName(JParent), JSourceButton.Center.X, 33, JRead,
                     JHover(JSourceButton) ? JJade : JInk, .5f);
         }
-        if (page == SoulUIPages.Weapons)
+        if (SoulJiansuPlacement.WideSky && page == SoulUIPages.Weapons && !JConfirmDifficulty)
+        {
+            JText(jBody, "更多", JMoreButton.Center.X, JMoreButton.Center.Y, JRead, jMoreOpen || JHover(JMoreButton) ? JJade : JPaper, .5f);
+            JText(jBody, "设", JGearButton.Center.X, JGearButton.Center.Y, JRead, jGearOpen || JHover(JGearButton) ? JJade : JPaper, .5f);
+        }
+        else if (page == SoulUIPages.Weapons)
             JText(jKai, SoulDifficulty.Legendary ? "传奇已开" : "世界难度", JDifficultyButton.Center.X, 33, JAux,
                 JHover(JDifficultyButton) ? JJade : SoulDifficulty.Legendary ? JPale : JPaper, .5f);
         else if (soul.LegendaryOn) JText(jKai, "传奇 · 已开启", JWidth - 62, 32, JAux, JPale, 1);

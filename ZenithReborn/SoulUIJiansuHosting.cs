@@ -6,10 +6,11 @@ namespace ZenithReborn;
 // 剑库拖拽只持有背包槽和原物品引用；松手才使用现有的背包交换入口。
 public partial class SoulUI
 {
-    private static Rectangle JArrangeModeButton => JCompact ? new(JWidth - 345,6,90,52) : new(JRight + 105, 16, 70, 34);
-    private static Rectangle JHostModeButton => JCompact ? new(JWidth - 250,6,90,52) : new(JRight + 176, 16, 68, 34);
-    private static Rectangle JReturnButton => new(JRight + 22, JBottom - 64, 336, 42);
-    private static Rectangle JDropSky => new(JLeft, JTop, JRight - JLeft, JBottom - JTop);
+    private static Rectangle JArrangeModeButton => JCompact ? new(JWidth - 345,6,90,52) : SoulJiansuPlacement.WideSky ? new(JWidth - 228, 14, 70, 34) : new(JRight + 105, 16, 70, 34);
+    private static Rectangle JHostModeButton => JCompact ? new(JWidth - 250,6,90,52) : SoulJiansuPlacement.WideSky ? new(JWidth - 154, 14, 68, 34) : new(JRight + 176, 16, 68, 34);
+    private static int JCodexX => SoulJiansuPlacement.WideSky && !JCompact ? JWidth - 368 : JRight + 22;
+    private static Rectangle JReturnButton => new(JCodexX, JBottom - 64, 336, 42);
+    private static Rectangle JDropSky => SoulJiansuPlacement.WideSky ? jView.SkyBounds : new(JLeft, JTop, JRight - JLeft, JBottom - JTop);
     private sealed record JiansuHostDrag(SoulItem Soul, int InventorySlot, Item Item, int Type, Vector2 Cursor, JiansuDrop Drop, bool WasHosting);
     // 只有允许寄宿的落点保留预览副本，松手仍从真实背包重新校验。
     private sealed record JiansuDrop(int Slot, Vector2 Position, bool Exchange, bool Allowed, string Reason, SoulItem Preview = null);
@@ -66,6 +67,10 @@ public partial class SoulUI
         jiansuHosting = false;
         jSortDamage = false;
         jiansuLibraryFilter = jiansuLibraryScroll = 0;
+        jCodex = jBeadArm = null;
+        jBookmarkItem = jBookmarkBlock = null;
+        jBookmarkT = 0;
+        jMoreOpen = jGearOpen = jFilterOpen = false;
     }
 
     private static int JiansuTargetSlot(SoulItem soul) =>
@@ -172,10 +177,15 @@ public partial class SoulUI
         var target = JPickDisplayed(stars, jView.Unproject(mouse).ToPoint());
         if (target == null)
         {
-            if (JDropSky.Contains(pointer)) jTrackFocus = -1;
+            if (JDropSky.Contains(pointer))
+            {
+                jTrackFocus = -1;
+                if (SoulJiansuPlacement.WideSky) jCodex = null;
+            }
             return false;
         }
-        FocusJiansuStar(soul, target.Id);
+        jTrackFocus = target.Id;
+        if (!SoulJiansuPlacement.WideSky || jCodex == null) FocusJiansuStar(soul, target.Id);
         return true;
     }
 
@@ -205,7 +215,7 @@ public partial class SoulUI
     private static void DrawJHostHint(SoulItem soul,JiansuHostDrag drag)
     {
         var drop = drag.Drop;
-        string label = !drop.Allowed ? drop.Reason : drop.Exchange ? $"松手，交换{soul.ItemAt(drop.Slot).Name}" :
+        string label = !drop.Allowed ? drop.Reason : drop.Exchange ? $"{soul.ItemAt(drop.Slot).Name} → {drag.Item.Name}" :
             SoulItem.SupportOrdinal(drop.Slot) >= 0 ? "松手，即寄宿为辅星" :
             drop.Slot < 10 ? "松手，即寄宿为主星" : "松手，即寄宿至特殊剑位";
         DrawJDropHint(jView.Project(drop.Position),label,SoulJiansuTracks.Read(soul),

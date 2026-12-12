@@ -13,18 +13,48 @@ internal static class SoulJiansuPlacement
     private static readonly Vector2 Min = new(SkyLeft + 64, SkyTop + 108), Max = new(SkyRight - 64, SkyBottom - 68);
 
     // 控件使用游戏 UI 逻辑单位。只有天幕内的点在布局与存档坐标间换算。
+    // 宽屏把原三栏让出的区域并回天幕。归一化存档仍相对 SkyLeft..SkyRight，纵横用同一比例，避免把阵型拉扁。
+    internal static bool WideSky;
+    internal static float SkyPadLeft = 72f, SkyPadRight = 16f;
+
     internal readonly record struct View(float Scale, int CanvasWidth, int CanvasHeight)
     {
         internal int Right => CanvasWidth - (Width - SkyRight);
         internal int Bottom => CanvasHeight - (Height - SkyBottom);
-        // 竖屏将多余高度留给上下留白。投影与鼠标逆变换共用中心及纵横比。
         private float ScaleX => (Right - SkyLeft) / (float)(SkyRight - SkyLeft);
         private Vector2 Ratio => new(ScaleX, Math.Min(ScaleX*1.40f,(Bottom - SkyTop) / (float)(SkyBottom - SkyTop)));
         private static readonly Vector2 Origin = new((SkyLeft+SkyRight)*.5f,(SkyTop+SkyBottom)*.5f);
         private Vector2 Center => new((SkyLeft+Right)*.5f,(SkyTop+Bottom)*.5f);
-        internal Vector2 Project(Vector2 point) => Center + (point - Origin) * Ratio;
-        internal Vector2 Unproject(Vector2 point) => Origin + (point - Center) / Ratio;
-        internal float IconScale => Math.Min(1, Math.Min(Ratio.X, Ratio.Y));
+        private bool Framed => WideSky && SkyPadLeft > 0;
+        private void SkyFit(out float originX, out float originY, out float unit)
+        {
+            float spanX = SkyRight - SkyLeft, spanY = SkyBottom - SkyTop;
+            float left = SkyPadLeft, right = CanvasWidth - SkyPadRight, top = SkyTop, bottom = Bottom;
+            unit = Math.Min(Math.Max(1, right - left) / spanX, Math.Max(1, bottom - top) / spanY);
+            originX = left + (right - left - spanX * unit) * .5f;
+            originY = top + (bottom - top - spanY * unit) * .5f;
+        }
+        internal Vector2 Project(Vector2 point)
+        {
+            if (!Framed) return Center + (point - Origin) * Ratio;
+            SkyFit(out float originX, out float originY, out float unit);
+            return new(originX + (point.X - SkyLeft) * unit, originY + (point.Y - SkyTop) * unit);
+        }
+        internal Vector2 Unproject(Vector2 point)
+        {
+            if (!Framed) return Origin + (point - Center) / Ratio;
+            SkyFit(out float originX, out float originY, out float unit);
+            return new(SkyLeft + (point.X - originX) / unit, SkyTop + (point.Y - originY) / unit);
+        }
+        internal float IconScale => Framed ? Math.Min(1, Project(new(SkyLeft + 1, SkyTop)).X - Project(new(SkyLeft, SkyTop)).X) : Math.Min(1, Math.Min(Ratio.X, Ratio.Y));
+        internal Rectangle SkyBounds
+        {
+            get
+            {
+                Vector2 a = Project(new(SkyLeft, SkyTop)), b = Project(new(SkyRight, SkyBottom));
+                return new((int)a.X, (int)a.Y, Math.Max(1, (int)(b.X - a.X)), Math.Max(1, (int)(b.Y - a.Y)));
+            }
+        }
     }
 
     internal static View Fit(int width, int height)

@@ -626,7 +626,7 @@ internal static class JiansuHostingProbe
                 try
                 {
                     PlayerInput.ScrollWheelDelta = center.Y < Button("JiansuLibraryList").Center.Y ? 120 : -120;
-                    Move(new Vector2(160, 550), false);
+                    Move(new Vector2(40, 550), false);
                 }
                 finally { PlayerInput.ScrollWheelDelta = previous; }
             }

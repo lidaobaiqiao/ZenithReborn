@@ -81,6 +81,12 @@ public partial class SoulUI
             }
         }
         if (JObserving) return;
+        if (SoulJiansuPlacement.WideSky)
+        {
+            for (int i = 0; i < 16; i++)
+                JBox(i * 5, JTop, 5, JBottom - JTop, JNight * (.42f * (1 - i / 16f)));
+            return;
+        }
         for (int i=0; i<32; i++)
         {
             float alpha = .55f*(1-JMove(i/31f));
@@ -215,7 +221,7 @@ public partial class SoulUI
         {
             var star = stars[i];
             if (JInFlight(star.Id)) continue;
-            labels[i] = DrawJiansuStar(star, jTrackFocus == star.Id && focus?.Id == star.Id,
+            labels[i] = DrawJiansuStar(star, jTrackFocus == star.Id && focus?.Id == star.Id || jCodex?.Slot == star.Id,
                 hovered?.Id == star.Id, icons, labels[..i], stars);
         }
 
@@ -230,8 +236,8 @@ public partial class SoulUI
             else DrawJWidePresets(preset);
         }
         else DrawJiansuTarget();
-        DrawJiansuLegend();
-        if (JCompact) return;
+        if (!SoulJiansuPlacement.WideSky) DrawJiansuLegend();
+        if (JCompact || SoulJiansuPlacement.WideSky) return;
         float motto = 26f, mottoStep = 32f;
         float mottoTop = JCenter.Y - mottoStep * 4f;
         JVertical(jKai, "列剑为宿，聚星成阵", 348, mottoTop, motto, mottoStep, JInk * .92f);
@@ -240,7 +246,12 @@ public partial class SoulUI
 
     private static void DrawJWidePresets(SoulJiansuPreset preset)
     {
-        JText(jBody, "阵型", 324, 98, JAux, JGold);
+        if (!SoulJiansuPlacement.WideSky) JText(jBody, "阵型", 324, 98, JAux, JGold);
+        else
+        {
+            JText(jBody, "星象", JLegendButton.Center.X, JLegendButton.Center.Y, JAux, JHover(JLegendButton) ? JJade : JGold, .5f);
+            if (JHover(JLegendButton)) DrawJiansuLegend();
+        }
         for (int i = 0; i < JiansuPresetNames.Length; i++)
         {
             string label = JiansuPresetNames[i];

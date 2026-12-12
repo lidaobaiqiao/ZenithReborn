@@ -21,7 +21,13 @@ public partial class SoulUI
     private static JiansuDrag jiansuDrag;
     private static readonly Rectangle[] JCompactPresets =
         [new(318,74,117,56), new(436,74,94,56), new(532,74,94,56), new(628,74,94,56)];
-    private static Rectangle[] JiansuPresetButtons => JCompact ? JCompactPresets : JWidePresets;
+    private static Rectangle[] JOpenPresets =>
+    [
+        new(JWidth / 2 - 150, 76, 72, 28), new(JWidth / 2 - 70, 76, 52, 28),
+        new(JWidth / 2 - 10, 76, 52, 28), new(JWidth / 2 + 50, 76, 52, 28),
+    ];
+    private static Rectangle JLegendButton => new(JWidth / 2 + 112, 76, 52, 28);
+    private static Rectangle[] JiansuPresetButtons => JCompact ? JCompactPresets : SoulJiansuPlacement.WideSky ? JOpenPresets : JWidePresets;
     private static readonly Rectangle[] JWidePresets =
     [
         new(369, 84, 60, 31), new(435, 84, 48, 31), new(489, 84, 48, 31), new(543, 84, 48, 31),
@@ -91,6 +97,7 @@ public partial class SoulUI
         }
         float uiScale = Main.UIScale;
         jView = SoulJiansuPlacement.Fit((int)(Main.screenWidth / uiScale), (int)(Main.screenHeight / uiScale));
+        ApplyJSkyFrame();
         var mouse = new Vector2(Main.mouseX, Main.mouseY) / (uiScale * jView.Scale);
         jPointer = mouse.ToPoint();
         if (JObserving)
@@ -136,7 +143,7 @@ public partial class SoulUI
             if (page != SoulUIPages.Weapons) return false;
             if (jTargetSlot >= 0 && !JEmptySlot(editing, jTargetSlot)) jTargetSlot = -1;
             if (HandleJiansuTarget(editing, pressed)) return true;
-            if (HandleJiansuLibrary(editing, Main.LocalPlayer, mouse, pressed)) return true;
+            if (HandleJiansuLibrary(editing, Main.LocalPlayer, mouse, pressed) && jiansuHostDrag == null) return true;
             if (pressed && HandleJiansuDetail(editing, Main.LocalPlayer, pointer))
             {
                 Main.mouseLeftRelease = false;
@@ -195,10 +202,15 @@ public partial class SoulUI
         var hit = JPickDisplayed(JiansuSlots(soul), mouse.ToPoint());
         if (hit == null)
         {
-            if (JDropSky.Contains(jPointer)) jTrackFocus = -1;
+            if (JDropSky.Contains(jPointer))
+            {
+                jTrackFocus = -1;
+                if (SoulJiansuPlacement.WideSky) jCodex = null;
+            }
             return false;
         }
-        FocusJiansuStar(soul, hit.Id);
+        jTrackFocus = hit.Id;
+        if (!SoulJiansuPlacement.WideSky || jCodex == null) FocusJiansuStar(soul, hit.Id);
         jiansuDrag = new(soul, hit.Id, hit.Item, mouse, hit.Position - mouse, hit.Position, false, true);
         return true;
     }

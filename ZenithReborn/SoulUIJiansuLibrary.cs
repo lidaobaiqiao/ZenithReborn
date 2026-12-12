@@ -14,8 +14,9 @@ public partial class SoulUI
     private sealed record JiansuLibraryHeader(string Family, int Y, int Count);
     private sealed record JiansuLibrary(JiansuLibraryHeader[] Headers, JiansuLibraryRow[] Rows, int Scroll, int Limit, int Hosted, int Backpack, int Paused);
     private static Rectangle JPausedFilter => JCompact ? new(4,69,122,56) : new(56, 76, 71, 28);
-    private static Rectangle JiansuLibraryList => JCompact ? new(5,191,284,JBottom-261) : new(60, 151, 230, JBottom - 192);
-    private static int JLibraryStep => JCompact ? 82 : 64;
+    private static Rectangle JBeadViewport => new(0, JTop + (int)Jpx(92), (int)Jpx(120), Math.Max(40, JBottom - JTop - (int)Jpx(120)));
+    private static Rectangle JiansuLibraryList => JCompact ? new(5,191,284,JBottom-261) : SoulJiansuPlacement.WideSky ? JBeadViewport : new(60, 151, 230, JBottom - 192);
+    private static int JLibraryStep => JCompact ? 82 : SoulJiansuPlacement.WideSky ? Math.Max(36, (int)Jpx(88)) : 64;
     private static int JLibraryIconX => JCompact ? 46 : 92;
     private static readonly Rectangle[] JCompactFilters =
         [new(0,129,70,51), new(71,129,70,51), new(142,129,70,51)];
@@ -27,6 +28,14 @@ public partial class SoulUI
     private static readonly string[] JiansuLibraryFilterNames = ["全部", "未寄宿", "已在阵中"];
     private static int jiansuLibraryScroll, jiansuLibraryFilter;
     private static bool jSortDamage;
+    private sealed record JCodexPick(Item Item, int Bag, int Slot);
+    private static JCodexPick jCodex, jBeadArm;
+    private static Vector2 jBeadArmAt;
+    private static bool jBeadSlid;
+    private static Item jBookmarkItem, jBookmarkBlock;
+    private static double jBookmarkHold;
+    private static float jBookmarkT;
+    private static bool jMoreOpen, jGearOpen, jFilterOpen;
     private static Rectangle JLibrarySort => JCompact ? new(214,129,78,51) : new(235, 108, 55, 27);
 
     private static int jLibraryGrab = -1;
@@ -41,7 +50,8 @@ public partial class SoulUI
         jiansuLibraryScroll = (int)MathF.Round(Math.Clamp(fraction, 0, 1) * shelf.Limit);
     }
 
-    private static bool VisibleJiansuRow(Rectangle row) => JiansuLibraryList.Contains(row);
+    private static bool VisibleJiansuRow(Rectangle row) =>
+        SoulJiansuPlacement.WideSky ? JiansuLibraryList.Contains(row.Center) : JiansuLibraryList.Contains(row);
 
     private static JiansuLibrary ReadJiansuLibrary(JiansuSlot[] stars, Player player)
     {
@@ -64,20 +74,28 @@ public partial class SoulUI
             ? [entries.OrderByDescending(entry => entry.Item.damage).ToArray()]
             : JFamilies.Append("").Select(family => entries.Where(entry => entry.Family == family).ToArray())
                 .Where(group => group.Length > 0).ToArray();
-        int start = JCompact ? 218 : 172, heading = JCompact ? 46 : 34;
-        int limit = Math.Max(0, start + groups.Sum(group => heading + group.Length * JLibraryStep) - JiansuLibraryList.Bottom);
+        bool beads = SoulJiansuPlacement.WideSky && !JCompact;
+        int start = beads ? JBeadViewport.Top : JCompact ? 218 : 172;
+        int heading = beads ? (int)Jpx(16) : JCompact ? 46 : 34;
+        int step = JLibraryStep;
+        int limit = Math.Max(0, start + groups.Sum(group => (beads && jSortDamage ? 0 : heading) + group.Length * step) - (beads ? JBeadViewport.Bottom : JiansuLibraryList.Bottom));
         int scroll = Math.Clamp(jiansuLibraryScroll, 0, limit);
         int y = start - scroll;
         var headers = new List<JiansuLibraryHeader>();
         var rows = new List<JiansuLibraryRow>();
         foreach (var group in groups)
         {
-            headers.Add(new(jSortDamage ? "面板伤害从高到低" : group[0].Family, y - 2, group.Length));
-            y += JCompact ? 26 : 26;
+            if (!beads || !jSortDamage)
+            {
+                headers.Add(new(jSortDamage ? "面板伤害从高到低" : group[0].Family, y - 2, group.Length));
+                y += beads ? heading : JCompact ? 26 : 26;
+            }
             foreach (var entry in group)
             {
-                rows.Add(new(entry, new Rectangle(JiansuLibraryList.X, y + 2, JiansuLibraryList.Width - 2, JLibraryStep - 4)));
-                y += JLibraryStep;
+                rows.Add(new(entry, beads
+                    ? new Rectangle((int)Jpx(64) - (int)Jpx(35), y, (int)Jpx(70), (int)Jpx(70))
+                    : new Rectangle(JiansuLibraryList.X, y + 2, JiansuLibraryList.Width - 2, JLibraryStep - 4)));
+                y += step;
             }
             y += JCompact ? 20 : 8;
         }
@@ -122,6 +140,7 @@ public partial class SoulUI
 
     private static bool HandleJiansuLibrary(SoulItem soul, Player player, Vector2 mouse, bool pressed)
     {
+        if (AdvanceJBeadPress(soul)) return true;
         Point pointer = mouse.ToPoint();
         if (JLibraryFind.Contains(pointer))
         {
@@ -138,7 +157,28 @@ public partial class SoulUI
                 return true;
             }
         }
-        if (pressed)
+        if (SoulJiansuPlacement.WideSky && pressed && JFilterButton.Contains(pointer))
+        {
+            jFilterOpen = !jFilterOpen;
+            jMoreOpen = jGearOpen = false;
+            Main.mouseLeftRelease = false;
+            return true;
+        }
+        if (SoulJiansuPlacement.WideSky && jFilterOpen && pressed)
+        {
+            int choice = JFilterChoice(pointer);
+            if (choice >= 0)
+            {
+                if (choice == 4) jSortDamage = !jSortDamage;
+                else { jiansuLibraryFilter = choice; locatedBackpackSword = null; }
+                jiansuLibraryScroll = 0;
+                jFilterOpen = false;
+                Main.mouseLeftRelease = false;
+                return true;
+            }
+            jFilterOpen = false;
+        }
+        if (pressed && !SoulJiansuPlacement.WideSky)
         {
             if (JPausedFilter.Contains(pointer))
             {
@@ -166,12 +206,13 @@ public partial class SoulUI
                 return true;
             }
         }
-        bool onTrack = JLibraryTrack.Contains(pointer);
-        if (!onTrack && !JiansuLibraryList.Contains(pointer)) return false;
+        bool onTrack = !SoulJiansuPlacement.WideSky && JLibraryTrack.Contains(pointer);
+        var shelf = ReadJiansuLibrary(JiansuSlots(soul), player);
+        bool onBookmark = SoulJiansuPlacement.WideSky && shelf.Rows.Any(row => JBeadHit(row, pointer));
+        if (!onTrack && !onBookmark && !JiansuLibraryList.Contains(pointer)) return false;
         int wheel = PlayerInput.ScrollWheelDelta;
         bool inspect = Main.mouseRight && Main.mouseRightRelease;
         if (!pressed && !inspect && wheel == 0) return false;
-        var shelf = ReadJiansuLibrary(JiansuSlots(soul), player);
         if (onTrack && pressed && shelf.Limit > 0)
         {
             Rectangle thumb = LibraryThumb(shelf);
@@ -183,10 +224,12 @@ public partial class SoulUI
         if (wheel != 0)
         {
             jiansuLibraryScroll = Math.Clamp(shelf.Scroll - wheel / 120 * JLibraryStep, 0, shelf.Limit);
+            jBookmarkItem = null;
+            jBookmarkT = 0;
             return true;
         }
 
-        var row = shelf.Rows.FirstOrDefault(entry => VisibleJiansuRow(entry.Bounds) && entry.Bounds.Contains(pointer));
+        var row = shelf.Rows.FirstOrDefault(entry => SoulJiansuPlacement.WideSky ? JBeadHit(entry, pointer) : VisibleJiansuRow(entry.Bounds) && entry.Bounds.Contains(pointer));
         if (row == null) return true;
         if (inspect)
         {
@@ -202,13 +245,75 @@ public partial class SoulUI
             QuickMoveJiansuSword(soul, player, row.Entry);
             return true;
         }
+        if (SoulJiansuPlacement.WideSky)
+        {
+            // 按下只记住来源。移过阈值才拖背包剑，原地抬起才开关剑籍。
+            jBeadArm = new(row.Entry.Item, row.Entry.BackpackSlot, row.Entry.Slot?.Id ?? -1);
+            jBeadArmAt = pointer.ToVector2();
+            jBeadSlid = false;
+            Main.mouseLeftRelease = false;
+            return true;
+        }
         if (row.Entry.Slot != null)
             SelectSlot(row.Entry.Slot.Id);
         else
         {
-            // 从随身剑库起拖即切到寄宿，保留当前筛选和滚动位置。
             jiansuHostDrag = new(soul, row.Entry.BackpackSlot, row.Entry.Item, row.Entry.Item.type, mouse, null, jiansuHosting);
             jiansuHosting = true;
+        }
+        return true;
+    }
+
+    private static bool JBeadHit(JiansuLibraryRow row, Point pointer)
+    {
+        if (row.Bounds.Contains(pointer)) return true;
+        return ReferenceEquals(row.Entry.Item, jBookmarkItem) && jBookmarkT > .35f && JBookmarkBounds(row).Contains(pointer);
+    }
+
+    private static Rectangle JBookmarkBounds(JiansuLibraryRow row)
+    {
+        int width = (int)(row.Bounds.Width + (Jpx(280) - row.Bounds.Width) * jBookmarkT);
+        return new(row.Bounds.X, row.Bounds.Y - 2, Math.Max(row.Bounds.Width, width), row.Bounds.Height + 4);
+    }
+
+    private static void ToggleJCodex(JCodexPick pick)
+    {
+        bool same = jCodex != null && ReferenceEquals(jCodex.Item, pick.Item) && jCodex.Bag == pick.Bag && jCodex.Slot == pick.Slot;
+        jCodex = same ? null : pick;
+        jBookmarkBlock = pick.Item;
+        jBookmarkItem = null;
+        jBookmarkT = 0;
+        jFilterOpen = jMoreOpen = jGearOpen = false;
+    }
+
+    private static bool AdvanceJBeadPress(SoulItem soul)
+    {
+        if (!SoulJiansuPlacement.WideSky || jBeadArm == null) return false;
+        if (jiansuHostDrag != null)
+        {
+            jBeadArm = null;
+            jBeadSlid = false;
+            return false;
+        }
+        if (!Main.mouseLeft)
+        {
+            var arm = jBeadArm;
+            bool slid = jBeadSlid;
+            jBeadArm = null;
+            jBeadSlid = false;
+            if (!slid) ToggleJCodex(arm);
+            return true;
+        }
+        if (!jBeadSlid && Vector2.Distance(jPointer.ToVector2(), jBeadArmAt) >= Math.Max(3f, Jpx(6)))
+        {
+            jBeadSlid = true;
+            if (jBeadArm.Slot < 0 && jBeadArm.Bag >= 0)
+            {
+                jiansuHostDrag = new(soul, jBeadArm.Bag, jBeadArm.Item, jBeadArm.Item.type, jPointer.ToVector2(), null, jiansuHosting);
+                jiansuHosting = true;
+                jBeadArm = null;
+                jBookmarkT = 0;
+            }
         }
         return true;
     }
@@ -217,8 +322,90 @@ public partial class SoulUI
         JEmptySlot(soul,id) && !soul.Stored.Any(old=>!old.IsAir && old.type == item.type) &&
         (SoulItem.SupportOrdinal(id)<0 || SoulSupport.CanSupport(item));
 
+    private static Rectangle JFilterButton => new((int)Jpx(22), JTop + 8 + (int)Jpx(44), (int)Jpx(40), (int)Jpx(40));
+
+    private static int JFilterChoice(Point pointer)
+    {
+        for (int i = 0; i < 5; i++)
+            if (new Rectangle((int)Jpx(70), JTop + 8 + (int)Jpx(44) + i * (int)Jpx(32), (int)Jpx(120), (int)Jpx(30)).Contains(pointer))
+                return i;
+        return -1;
+    }
+
+    private static void TickJBookmark(Item hover)
+    {
+        if (ReferenceEquals(hover, jBookmarkBlock)) hover = null;
+        else jBookmarkBlock = null;
+        if (hover != null && !ReferenceEquals(hover, jBookmarkItem))
+        {
+            jBookmarkItem = hover;
+            jBookmarkHold = JNow;
+        }
+        bool open = hover != null && JNow - jBookmarkHold >= .08;
+        float target = open ? 1 : 0;
+        jBookmarkT = jAnimate ? MathHelper.Lerp(jBookmarkT, target, .4f) : target;
+        if (jBookmarkT < .02f && hover == null) jBookmarkItem = null;
+    }
+
+    private static void DrawJBeads(JiansuLibrary shelf, JiansuSlot hoveredStar, List<JiansuIcon> icons)
+    {
+        if (jCodex != null && !shelf.Rows.Any(row => ReferenceEquals(row.Entry.Item, jCodex.Item)))
+            jCodex = null;
+        Item hover = JIdle ? shelf.Rows.FirstOrDefault(row => JBeadHit(row, jPointer))?.Entry.Item : null;
+        if (hover == null && jCodex == null && hoveredStar != null) hover = hoveredStar.Item;
+        if (jCodex != null && JHover(new Rectangle(JCodexX, JTop, JWidth - JCodexX, JBottom - JTop))) hover = null;
+        TickJBookmark(hover);
+        bool finding = JTyping || JQuery(SoulUIPages.Weapons).Length > 0;
+        JRing(JLibraryFind.Center.ToVector2(), Jpx(11), finding || JHover(JLibraryFind) ? JJade : JGold * .8f, 24);
+        JLine(JLibraryFind.Center.X + Jpx(6), JLibraryFind.Center.Y + Jpx(6), JLibraryFind.Right - Jpx(4), JLibraryFind.Bottom - Jpx(4), finding || JHover(JLibraryFind) ? JJade : JGold * .8f, 1.5f);
+        JText(jBody, "≡", JFilterButton.Center.X, JFilterButton.Center.Y, JMain, jFilterOpen || JHover(JFilterButton) ? JJade : JPaper, .5f);
+        if (jFilterOpen)
+        {
+            string[] names = ["全部", "待寄宿", "已在阵中", "暂停", jSortDamage ? "按族" : "按伤害"];
+            for (int i = 0; i < names.Length; i++)
+            {
+                var rect = new Rectangle((int)Jpx(70), JTop + 8 + (int)Jpx(44) + i * (int)Jpx(32), (int)Jpx(120), (int)Jpx(30));
+                bool on = i < 4 && i == jiansuLibraryFilter;
+                JBox(rect.X, rect.Y, rect.Width, rect.Height, JNight * .92f);
+                JText(jBody, names[i], rect.X + 10, rect.Center.Y, JAux, JHover(rect) || on ? JJade : JPaper);
+            }
+        }
+        if (shelf.Rows.Length == 0)
+            JText(jBody, finding ? "没有匹配 · 右键清空" : "暂无剑", Jpx(28), JBeadViewport.Top + 24, JAux, JPaper);
+        foreach (var row in shelf.Rows)
+        {
+            if (row.Bounds.Bottom < JBeadViewport.Top - 8 || row.Bounds.Top > JBeadViewport.Bottom + 8) continue;
+            var entry = row.Entry;
+            bool chosen = jCodex != null && ReferenceEquals(jCodex.Item, entry.Item);
+            bool marked = ReferenceEquals(entry.Item, jBookmarkItem);
+            float open = marked ? jBookmarkT : 0;
+            Vector2 center = row.Bounds.Center.ToVector2();
+            Color family = entry.Slot == null ? JGold * .75f : entry.Slot.Unlocked ? JFamilyColor(entry.Family) : JMuted;
+            if (open > .04f)
+            {
+                var tag = JBookmarkBounds(row);
+                JBox(tag.X, tag.Y, tag.Width, tag.Height, JNight * (.88f * open));
+                JLine(tag.Right - 8, tag.Y + 6, tag.Right - 2, tag.Y + 12, JGold * open, 1.2f);
+                if (open > .45f)
+                {
+                    string place = entry.Slot == null ? "待寄宿" : entry.Slot.Unlocked ? $"{entry.Slot.RoleName} {entry.Slot.Number}" : $"暂停 {entry.Slot.Number}";
+                    JText(jBody, JFit(jBody, entry.Item.Name, JMain, tag.Width - row.Bounds.Width - 16), row.Bounds.Right + 6, center.Y - Jpx(10), JMain, JInk);
+                    JText(jBody, JFit(jBody, $"{entry.Family} · {place}", JAux, tag.Width - row.Bounds.Width - 16), row.Bounds.Right + 6, center.Y + Jpx(12), JAux, JPaper);
+                }
+            }
+            JRing(center, row.Bounds.Width * .5f, family * (entry.Slot is { Unlocked: false } ? .45f : .9f), 28);
+            if (chosen) JRing(center, row.Bounds.Width * .5f + Jpx(5), JJade, 32);
+            if (entry.Slot is { Unlocked: false }) DrawPauseMark(center, Jpx(8));
+            else if (entry.Slot != null) JDiamond(center + new Vector2(-row.Bounds.Width * .42f, 0), Jpx(3.5f), family);
+            icons.Add(new(entry.Item, center, Jpx(44), Color.White * (entry.Slot is { Unlocked: false } ? .4f : 1f)));
+        }
+        if (shelf.Limit > 0 && (jLibraryGrab >= 0 || JHover(JBeadViewport)))
+            JBox((int)Jpx(8), JBeadViewport.Top, 3, Math.Max(18, JBeadViewport.Height * JBeadViewport.Height / (JBeadViewport.Height + shelf.Limit)), JJade * .7f);
+    }
+
     private static void DrawJiansuLibrary(JiansuLibrary shelf, JiansuSlot focus, JiansuSlot hovered, List<JiansuIcon> icons)
     {
+        if (SoulJiansuPlacement.WideSky) { DrawJBeads(shelf, hovered, icons); return; }
         if (JCompact) DrawJCompactFilters(shelf);
         else DrawJWideFilters(shelf);
         int target = JiansuTargetSlot(editing);

@@ -24,7 +24,10 @@ public partial class SoulUI
         bool live = preview || JPreviewMove;
         bool arriving = jAnimate && jFlight is {Returning:false} flight && pinned?.Id == flight.Slot &&
             ReferenceEquals(flight.Item,pinned.Item) && JFlightAge < JFlightTime+.48f;
-        var desired = fallback == null || arriving ? null : new JDetailState(fallback,links,speed,pinned != null);
+        JiansuSlot shown = SoulJiansuPlacement.WideSky ? JCodexStar(soul, player) : fallback;
+        bool tucked = SoulJiansuPlacement.WideSky && (jiansuHostDrag != null || jiansuDrag is { Moving: true });
+        if (tucked) return;
+        var desired = shown == null || arriving ? null : new JDetailState(shown, links, speed, SoulJiansuPlacement.WideSky || pinned != null);
         if (jDetail?.Star.Id != desired?.Star.Id || !ReferenceEquals(jDetail?.Star.Item,desired?.Star.Item) ||
             jDetail?.Pinned != desired?.Pinned)
         {
@@ -55,7 +58,7 @@ public partial class SoulUI
             if (desired == null && !preview) return;
             if (live) jDetailAt = JNow - 10;
             jDetailAge = jAnimate && pinned != null && !live ? JNow-jDetailAt : 10;
-            if (pinned != null && !preview) DrawJLeader(pinned,JOut(jDetailAge/.28f));
+            if (!SoulJiansuPlacement.WideSky && pinned != null && !preview) DrawJLeader(pinned,JOut(jDetailAge/.28f));
             if (jDetailAge >= .28f)
                 DrawJiansuDetail(soul,player,fallback,links,speed,icons,1);
         }
@@ -195,5 +198,17 @@ public partial class SoulUI
                     + (k == 1 ? "%" : ""), origin + 156, y, valueSize, valueColor, 1);
             }
         }
+    }
+
+    // 剑籍只跟随左侧点选。背包剑没有剑位，用同一套详情结构画出待寄宿身份。
+    private static JiansuSlot JCodexStar(SoulItem soul, Player player)
+    {
+        if (jCodex == null || jCodex.Item == null || jCodex.Item.IsAir) return null;
+        if (jCodex.Slot >= 0)
+            return JiansuSlots(soul).FirstOrDefault(star => star.Id == jCodex.Slot && ReferenceEquals(star.Item, jCodex.Item));
+        if (jCodex.Bag < 0 || jCodex.Bag >= player.inventory.Length) return null;
+        Item item = player.inventory[jCodex.Bag];
+        if (!ReferenceEquals(item, jCodex.Item) || item.IsAir) return null;
+        return new(-1, item, true, JiansuRole.Main, 0, default, JiansuFamily(item.type));
     }
 }
