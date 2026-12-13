@@ -80,7 +80,7 @@ public partial class SoulUI
             _ => "随身未找到"
         };
         Color tint = weapon.Status == BuildWeaponStatus.Effective ? Accent : Champagne;
-        y = InfoLines((lead ? "主攻 · " : "补强 · ") + entry.Name + " · " + status, x + 6, y, width - 12, tint, .7f) + 5;
+        y = InfoLines((lead ? "主攻 · " : "补强 · ") + CatalogueName(weapon.Type) + " · " + status, x + 6, y, width - 12, tint, .7f) + 5;
         if (weapon.Status == BuildWeaponStatus.Missing)
             y = InfoLines(entry.Acquisition, x + 6, y, width - 12, InfoQuiet, .62f) + 5;
         if (!lead && !leadReady && weapon.Status != BuildWeaponStatus.Effective)

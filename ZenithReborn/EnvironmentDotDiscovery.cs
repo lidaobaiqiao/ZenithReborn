@@ -50,6 +50,7 @@ public sealed class EnvironmentDotDiscovery : GlobalNPC
             // 本地玩家的物品由客户端持有。合并服务器确认的新增位，保留本地已有进度及设置。
             soul.EnvironmentCollection |= discovered;
             if (Main.dedServ) return;
+            SoulUI.RecordJRealmDiscovery(soul, discovered);
             string names = EnvironmentDiscovery.NewNames(0, discovered);
             if (names.Length > 0) CombatText.NewText(player.Hitbox, new Color(156,233,181), "发现：" + names);
             return;

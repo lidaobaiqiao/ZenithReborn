@@ -16,7 +16,7 @@ if (!fontPath || !outName || !bakePxText || !charsetPath) {
 const fontkit = require(require.resolve('fontkit', { paths: [process.env.FONTKIT_DIR || path.join(require('os').tmpdir(), 'zr-fontkit')] }));
 const bakePx = Number(bakePxText);
 const SS = 4; // 每个像素在纵向上再切 4 层采样，得到抗锯齿的覆盖率
-const PAD = 2; // 图集中字形之间的留白，避免线性采样时串色
+const PAD = 1;
 
 let font = fontkit.openSync(fontPath);
 if (weightText) font = font.getVariation({ wght: Number(weightText) });

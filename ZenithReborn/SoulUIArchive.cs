@@ -141,10 +141,10 @@ public partial class SoulUI
             if(selectedTrait.Category==TraitCategory.Living)
                 bottom+=DrawLivingPanel(soul,viewport.X+3,bottom,viewport.Width-6,render)+12;
             int type = TraitItem(selectedTrait);
-            if (type > 0 && WeaponCatalogue.TryGet(type, out var source))
+            if (type > 0 && WeaponCatalogue.TryGet(type, out _))
             {
                 if (render && InfoAction(new(viewport.X+3,bottom,Math.Min(300,viewport.Width-12),34),
-                    "查看图鉴 · " + source.Name, color, glyph:SoulGlyph.Book)) OpenWeaponCatalogue(type);
+                    "查看图鉴 · " + CatalogueName(type), color, glyph:SoulGlyph.Book)) OpenWeaponCatalogue(type);
                 bottom += 46;
             }
             content=bottom-top;

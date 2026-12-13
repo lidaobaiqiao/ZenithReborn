@@ -138,12 +138,28 @@ public partial class SoulUI
             jOpacity = 1f;
             float heldVeil = jExitReveal >= 9f ? 1f : JOut(JUnit(jExitReveal / .10f));
             float veil = closing ? heldVeil * (1f - JElapsed(jExitAt, JCodexCloseTime)) : JWideAlpha(0f, .10f);
+            // 先排版再画蒙层：蒙层这一帧盖到哪里，取这一帧内容的末行，不再沿用上一把剑的布局。
+            // 交叉淡化和收起时屏幕上还有旧内容，蒙层取新旧两份的并集；登记下来给命中和悬停用的布局只认新内容。
+            JFlowPlan plan = null;
+            if (jDetail != null)
+            {
+                var source = JResolveDetail(soul, jDetail.Star, links, speed);
+                plan = PlanJFlow(soul, player, source, same, JCodexX, 336, jDetail.Star.Item);
+                SetJVeilTarget(Math.Max(plan.Layout.Bottom, swap ? Math.Max(0, jFlow?.Bottom ?? 0) : 0));
+                jFlow = plan.Layout;
+            }
+            else
+            {
+                // 收起淡出期间蒙层保持原来的范围；淡出结束就把登记的布局清掉，下次打开重新排。
+                SetJVeilTarget(closing ? Math.Max(0, jFlow?.Bottom ?? 0) : 0);
+                if (!closing) jFlow = null;
+            }
             if (jDetail != null || closing) DrawCodexVeil(veil);
             if (swap)
             {
                 float p = JElapsed(jExitAt, JCodexSwap);
                 DrawHeldCodex(soul, player, jOutgoing, icons, 1f - p);
-                DrawJiansuDetail(soul, player, jDetail.Star, links, speed, icons, p, false);
+                DrawJiansuDetail(soul, player, jDetail.Star, links, speed, icons, p, false, plan);
                 return;
             }
             if (closing)
@@ -152,7 +168,7 @@ public partial class SoulUI
                 return;
             }
             if (jDetail == null) return;
-            DrawJiansuDetail(soul, player, jDetail.Star, links, speed, icons, 1f, false);
+            DrawJiansuDetail(soul, player, jDetail.Star, links, speed, icons, 1f, false, plan);
         }
         finally
         {
@@ -226,16 +242,22 @@ public partial class SoulUI
 
     private const int JNameRows = 5, JNameLimit = 4 * JNameRows;
 
+    // 整名选字体：标题集把整名收齐就用标题字；缺字时整名换到正文字，正文也缺才交给逐字回退。
+    // 这样一个名字里不会一半标题字、一半游戏字体（「霜印剑」的「印」只在正文集里）。
+    private static SoulInkFont JNameFont(string text) => jTitle.Covers(text) ? jTitle : jBody.Covers(text) ? jBody : jTitle;
+
     private static void DrawJName(string name, float x, float y, float size, float step)
     {
-        int count = Math.Min(name.EnumerateRunes().Count(), JNameLimit);
+        int total = name.EnumerateRunes().Count();
+        int count = Math.Min(total, JNameLimit);
+        // 截断时最后一个位置是省略号，选字体时连它一起算。
+        string shown = total > JNameLimit ? string.Concat(name.EnumerateRunes().Take(JNameLimit - 1).Select(rune => rune.ToString())) + "…" : name;
+        SoulInkFont font = JNameFont(shown);
         int index = 0;
-        foreach (var rune in name.EnumerateRunes())
+        foreach (var rune in shown.EnumerateRunes())
         {
-            if (index >= JNameLimit) break;
             float a = JNameAlpha(index, count);
-            string glyph = index==JNameLimit-1 && name.EnumerateRunes().Count()>JNameLimit ? "…" : rune.ToString();
-            JVertical(jTitle,glyph,x+index/JNameRows*step,y+index%JNameRows*step,size,step,JInk*a);
+            JVertical(font, rune.ToString(), x + index / JNameRows * step, y + index % JNameRows * step, size, step, JInk * a);
             index++;
         }
     }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Xna.Framework;
 using Terraria;
 
@@ -9,14 +10,16 @@ public partial class SoulUI
     private static Rectangle JArrangeModeButton => JCompact ? new(JWidth - 345,6,90,52) : SoulJiansuPlacement.WideSky ? new(JWidth - 228, 14, 70, 34) : new(JRight + 105, 16, 70, 34);
     private static Rectangle JHostModeButton => JCompact ? new(JWidth - 250,6,90,52) : SoulJiansuPlacement.WideSky ? new(JWidth - 154, 14, 68, 34) : new(JRight + 176, 16, 68, 34);
     private static int JCodexX => SoulJiansuPlacement.WideSky && !JCompact ? JWidth - 368 : JRight + 22;
-    private static Rectangle JReturnButton => new(JCodexX, JBottom - 64, 336, 42);
+    // 取回与寄宿的动作区。宽屏跟着剑籍内容的排布走（SoulUIJiansuPanels 每帧写入的 jFlow），旧布局固定在右栏底部。
+    private static Rectangle JReturnButton => SoulJiansuPlacement.WideSky && jFlow is { } flow
+        ? new(JCodexX, flow.Action, 336, 42) : new(JCodexX, JBottom - 64, 336, 42);
     private static Rectangle JDropSky => SoulJiansuPlacement.WideSky ? jView.SkyBounds : new(JLeft, JTop, JRight - JLeft, JBottom - JTop);
     private sealed record JiansuHostDrag(SoulItem Soul, int InventorySlot, Item Item, int Type, Vector2 Cursor, JiansuDrop Drop, bool WasHosting);
     // 只有允许寄宿的落点保留预览副本，松手仍从真实背包重新校验。
     private sealed record JiansuDrop(int Slot, Vector2 Position, bool Exchange, bool Allowed, string Reason, SoulItem Preview = null);
     private static bool jiansuHosting;
     private static int jTargetSlot = -1;
-    private static Rectangle JTargetButton => JCompact ? new(JLeft+16,JTop+10,438,56) : SoulJiansuPlacement.WideSky ? new(JWidth - 470, 16, 132, 30) : new(JLeft + 16, JTop + 14, 228, 38);
+    private static Rectangle JTargetButton => JCompact ? new(JLeft+16,JTop+10,438,56) : SoulJiansuPlacement.WideSky ? new(JRight - 326, 16, 132, 30) : new(JLeft + 16, JTop + 14, 228, 38);
 
     private static bool JEmptySlot(SoulItem soul, int id) => id >= 0 && soul.VisibleSlotIds.Contains(id) &&
         Available(soul, id) && soul.ItemAt(id).IsAir;
@@ -47,6 +50,8 @@ public partial class SoulUI
     {
         jDifficultyUntil = 0;
         jLibraryGrab = -1;
+        // 拖动结束（松手、右键取消或关界面）后停稳计时作废，下一次拖到同一个剑位要重新计时。
+        jDropDwellSlot = int.MinValue;
         CancelJiansuArrangement();
         if (jiansuHostDrag != null) jiansuHosting = jiansuHostDrag.WasHosting;
         jiansuHostDrag = null;
@@ -75,6 +80,14 @@ public partial class SoulUI
         jBookmarkRect = default;
         jMarkPhase = jCodexGlow = 0;
         jMoreOpen = jGearOpen = jFilterOpen = false;
+        jHelpOpen = false;
+        // 新版特性页的临时状态随界面一起复位：查找前记下的阅读状态、完整规则展开和图鉴带来的定位。
+        jTraitSearch = null;
+        jTraitFull = false;
+        jTraitReveal = "";
+        jTraitWord = "";
+        jSearchDismiss = false;
+        jEscConsumed = jEscHeld = false;
     }
 
     private static int JiansuTargetSlot(SoulItem soul) =>
@@ -147,6 +160,8 @@ public partial class SoulUI
                 return true;
             }
             JiansuDrop drop = JDropSky.Contains(pointer) ? ResolveJiansuDrop(soul, drag.Item, jView.Unproject(mouse)) : null;
+            // 拖出天幕就没有落点，停稳计时作废。
+            if (drop == null) jDropDwellSlot = int.MinValue;
             if (held)
                 jiansuHostDrag = drag with { Cursor = mouse, Drop = drop };
             else
@@ -189,6 +204,8 @@ public partial class SoulUI
             return false;
         }
         jTrackFocus = target.Id;
+        // 宽屏：这颗星的剑珠被查找或筛选收起来时，按下不替玩家改条件。寄宿模式里按下就是单击，直接清掉条件并定位。
+        if (SoulJiansuPlacement.WideSky && LocateHiddenJiansuStar(soul, target.Id)) return true;
         if (!SoulJiansuPlacement.WideSky || jCodex == null) FocusJiansuStar(soul, target.Id);
         return true;
     }
@@ -216,34 +233,81 @@ public partial class SoulUI
         return new(slot, point, false, valid, rejection, valid ? hosted : null);
     }
 
+    // 寄宿落点停稳计时。换了目标、拖出天幕或落点失效就清掉，重新计时。
+    private static int jDropDwellSlot = int.MinValue;
+    private static float jDropDwellAt;
+
     private static void DrawJHostHint(SoulItem soul,JiansuHostDrag drag)
     {
         var drop = drag.Drop;
+        Vector2 at = jView.Project(drop.Position);
+        if (!drop.Allowed)
+        {
+            jDropDwellSlot = int.MinValue;
+            DrawJDropCard(at, false, [drop.Reason], [JDim]);
+            return;
+        }
+        // 同一剑位停稳约四分之一秒才展开属性，换了剑位就重新计时。
+        if (jDropDwellSlot != drop.Slot) { jDropDwellSlot = drop.Slot; jDropDwellAt = JNow; }
+        bool settled = !jAnimate || JNow - jDropDwellAt >= .25f;
+
+        // 现状取原剑魂，预览取换好后的副本，口径与剑籍一致。
+        SoulItem before = drag.Soul, after = drop.Preview ?? drag.Soul;
         Item sitting = drop.Slot >= 0 ? soul.ItemAt(drop.Slot) : new Item();
-        string label = !drop.Allowed ? drop.Reason : drop.Exchange ? $"{sitting.Name} → {drag.Item.Name}" :
-            SoulItem.SupportOrdinal(drop.Slot) >= 0 ? "松手，即寄宿为辅星" :
-            drop.Slot < 10 ? "松手，即寄宿为主星" : "松手，即寄宿至特殊剑位";
-        string change = "";
-        if (drop.Allowed && drop.Exchange && !sitting.IsAir)
+        bool support = drop.Slot >= 0 && SoulItem.SupportOrdinal(drop.Slot) >= 0;
+        int speedBefore = SoulJiansuTracks.Read(before).SpeedPercent, speedAfter = SoulJiansuTracks.Read(after).SpeedPercent;
+        Player player = Main.LocalPlayer;
+        // 数字格式照剑籍，小数点不随游戏语言变化。
+        string Number(float value, string format) => value.ToString(format, CultureInfo.InvariantCulture);
+
+        // 行和颜色成对加入，保证两者长度一致。
+        var lines = new List<string>();
+        var colors = new List<Color>();
+        void Add(string line, Color color) { lines.Add(line); colors.Add(color); }
+        Color worse = new(242, 151, 120);
+
+        Add(drop.Exchange ? $"{sitting.Name} → {drag.Item.Name}" :
+            support ? "松手，即寄宿为辅星" : drop.Slot < 10 ? "松手，即寄宿为主星" : "松手，即寄宿至特殊剑位", JInk);
+        // 支援位只提供武器特性，不列伤害、族阶和攻速，免得暗示主攻收益。
+        if (support) Add("支援位 · 提供武器特性", JPaper);
+        else
         {
-            change = $"伤害 {sitting.damage} → {drag.Item.damage}";
-            string family = JiansuFamily(drag.Item.type);
-            if (family.Length > 0 && drop.Preview != null)
+            // 换出的剑和换入的剑各看一次族阶；同族时结论相同，只出一行。
+            void Tier(Item sword)
             {
-                int before = JTier(soul, family), after = JTier(drop.Preview, family);
-                if (before != after) change += $"    {family} {before} → {after} 阶";
+                string family = JiansuFamily(sword.type);
+                if (family.Length == 0) return;
+                int from = JTier(before, family), to = JTier(after, family);
+                if (from == to) return;
+                Add($"{family} {from} → {to} 阶", to > from ? JJade : worse);
             }
-            int speedBefore = SoulJiansuTracks.Read(soul).SpeedPercent;
-            int speedAfter = drop.Preview == null ? speedBefore : SoulJiansuTracks.Read(drop.Preview).SpeedPercent;
-            if (speedBefore != speedAfter) change += $"    攻速 +{speedBefore}% → +{speedAfter}%";
+            if (drop.Exchange) Tier(sitting);
+            if (!drop.Exchange || JiansuFamily(sitting.type) != JiansuFamily(drag.Item.type)) Tier(drag.Item);
+
+            if (speedBefore != speedAfter)
+                Add($"全阵攻速 +{speedBefore}% → +{speedAfter}%", speedAfter > speedBefore ? JJade : worse);
+
+            if (settled)
+            {
+                int damage = after.BladeDamage(player, drag.Item);
+                float crit = player.GetWeaponCrit(drag.Item), knockback = player.GetWeaponKnockback(drag.Item);
+                if (drop.Exchange && !sitting.IsAir)
+                {
+                    // 一行「旧 → 新」。显示相同算没变化用墨色，变好青玉、变差橘红。
+                    void Row(string label, float from, float to, string format, string unit = "")
+                    {
+                        string a = Number(from, format), b = Number(to, format);
+                        Add($"{label} {a}{unit} → {b}{unit}", a == b ? JInk : to > from ? JJade : worse);
+                    }
+                    Row("伤害", before.BladeDamage(player, sitting), damage, "0");
+                    Row("暴击", player.GetWeaponCrit(sitting), crit, "0.#", "%");
+                    Row("击退", player.GetWeaponKnockback(sitting), knockback, "0.##");
+                }
+                else if (!drop.Exchange)
+                    Add($"伤害 {Number(damage, "0")} · 暴击 {Number(crit, "0.#")}% · 击退 {Number(knockback, "0.##")}", JPaper);
+            }
         }
-        else if (drop.Allowed && drop.Preview != null)
-        {
-            int speedBefore = SoulJiansuTracks.Read(soul).SpeedPercent;
-            int speedAfter = SoulJiansuTracks.Read(drop.Preview).SpeedPercent;
-            if (speedBefore != speedAfter) change = $"攻速 +{speedBefore}% → +{speedAfter}%";
-        }
-        DrawJDropHint(jView.Project(drop.Position), label, change);
+        DrawJDropCard(at, true, lines.ToArray(), colors.ToArray());
     }
 
     private static void DrawJiansuHostDrag(SoulItem soul, List<JiansuIcon> icons)

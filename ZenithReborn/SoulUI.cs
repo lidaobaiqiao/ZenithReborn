@@ -39,11 +39,20 @@ public partial class SoulUI : ModSystem
     public static void SelectPage(int value)
     {
         EndJSearch();
+        int source = page;
         int destination = SoulUIPages.Resolve(value, editing?.HasLegacyExpansion == true);
         if (JNavigation)
         {
+            // 切页动效：拿到目的地后、覆盖 page 前启动，青玉线从当前位置向目标滑行。
+            BeginJTurn(source, destination);
             CancelJiansuDrag();
             RememberJiansuPage(destination);
+            // 帮助浮层只在打开它的那一页有意义，切页即收起。
+            jHelpOpen = false;
+            // 离开环境页就结束观境；查阅项、阅读层与长卷位置保留在页内，回来还在原处。
+            if (source == SoulUIPages.Environments && destination != SoulUIPages.Environments) ResetJRealmView();
+            // 离开新版特性页时正文淡入直接到终态；展开的条目和阅读位置留着，从封印、成长记忆或图鉴回来还在原处。
+            if (page == SoulUIPages.Traits && destination != page) ResetJTraitReader();
         }
         else ResetJiansuInput();
         infoDrag = null;
@@ -91,6 +100,7 @@ public partial class SoulUI : ModSystem
     }
     public override void OnWorldUnload()
     {
+        ClearJRealmDiscoveries();
         editing = null; HoveredSlotRequirement = ""; SoulInput.Reset(); ResetWindowPosition(); SelectPage(0); HeroPrefixCompat.Clear();ResetInformation();ResetArmory();
         ClearJMotion();
         jClock = 0;
@@ -122,6 +132,8 @@ public partial class SoulUI : ModSystem
         if(visible) dragCapture=HandleWindowDrag(Main.mouseX,Main.mouseY,Main.screenWidth,Main.screenHeight,
             Main.UIScale,Main.mouseLeft,Main.mouseLeftRelease);
         else WindowDragging=false;
+        // 宽屏剑宿先退一层（拖动、菜单、帮助、剑籍），没有浮层时才轮到原版关闭整个界面。
+        JiansuExitLayer(visible);
         bool jiansuCapture = UpdateJiansuInput(visible);
         SoulInput.Capture(inside || dragCapture || jiansuCapture || visible &&
             ContainsScreenPoint(Main.mouseX,Main.mouseY,Main.screenWidth,Main.screenHeight,Main.UIScale));
@@ -368,6 +380,7 @@ public partial class SoulUI : ModSystem
         if (JNavigation)
         {
             if (Main.drawingPlayerChat || !Main.mouseItem.IsAir || !JIdle) return false;
+            // 这是绘制层后备导航；主输入入口仍在 PostUpdateInput 中使用原始像素。
             jView = SoulJiansuPlacement.Fit(Main.screenWidth, Main.screenHeight);
             if (!HandleJiansuHeader((mouse.ToVector2() / jView.Scale).ToPoint())) return false;
             Main.mouseLeftRelease = false;
@@ -432,6 +445,12 @@ public partial class SoulUI : ModSystem
             Main.HoverItem=new Item(); Main.hoverItemName="";
         }
         if (DomainMode && page == SoulUIPages.Weapons && jiansuPreview && DrawJiansuPreview(soul, Main.LocalPlayer, panel))
+            return;
+        // 宽屏新版特性名录：整页自己画、自己收输入。紧凑档和旧界面照旧走下面的旧信息页。
+        if (DomainMode && page == SoulUIPages.Traits && jiansuPreview && DrawJiansuTraits(soul, Main.LocalPlayer, panel))
+            return;
+        // 三页新版宽屏（成长、环境、图鉴）。旧版、紧凑、缺字体由 DrawProgress 等接手，不让两条绘制同时执行。
+        if (DomainMode && jiansuPreview && DrawJBook(soul, panel))
             return;
         if(DomainMode){DrawDomainBackdrop(panel);DrawDomainHeader(mouse);if(page==RecoveryPage)DrawLibrary(soul);}
         else

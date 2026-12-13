@@ -119,13 +119,14 @@ public partial class SoulUI
             if (SegmentHits(from, to, new Rectangle(0, 0, (int)Jpx(150), JHeight))) return true;
             if (SegmentHits(from, to, new Rectangle(0, 0, JWidth, (int)Jpx(52)))) return true;
             if (SegmentHits(from, to, new Rectangle(0, JBottom - (int)Jpx(48), JWidth, (int)Jpx(64)))) return true;
-            if (jCodex != null && SegmentHits(from, to, new Rectangle(JCodexX - 24, JTop, JWidth - JCodexX + 24, JBottom - JTop))) return true;
+            // 剑籍遮到哪，流星就避到哪；遮层下面的剑星不再被整栏高度挡住。
+            if (jCodex != null && SegmentHits(from, to, JCodexVeil)) return true;
             if (jBookmarkRect.Width > 0 && SegmentHits(from, to, jBookmarkRect)) return true;
         }
         foreach (var slot in slots)
         {
             // 选中加宽是为了护住剑籍引出的高亮；观星时不画高亮，只按星体本身避让。
-            bool focused = jCodex?.Slot == slot.Id || jTrackFocus == slot.Id;
+            bool focused = SoulJiansuPlacement.WideSky ? jFocusId == slot.Id : jCodex?.Slot == slot.Id || jTrackFocus == slot.Id;
             float pad = focused && !observing ? Jpx(120) : Jpx(56);
             if (DistanceToSegment(jView.Project(slot.Position), from, to) < pad) return true;
         }

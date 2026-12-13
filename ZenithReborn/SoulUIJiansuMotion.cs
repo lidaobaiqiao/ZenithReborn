@@ -73,6 +73,9 @@ public partial class SoulUI
     private static readonly Dictionary<int, JMotionNode> jNodes = new();
     private static readonly JTween jQuiet = new();
     private static int jLastFixed = -1, jLastHover = -1, jLit = -1, jScrollTarget = -1;
+    // 本帧主要焦点剑星的槽号，-1 表示没有。宽屏剑珠布局下，选中态、射线、星轨高亮和星云染色都从它来，
+    // 别的绘制模块也读它，不再各算各的。
+    private static int jFocusId = -1;
     private static float jBusyUntil, jSwitchAt, jScrollAt, jScrollStart, jFocusAt;
     private static Color jCloud, jCloudFrom, jCloudTo;
     private static float jCloudAt;
@@ -178,15 +181,29 @@ public partial class SoulUI
             if (jiansuDrag is { Moving: true, Swap: >= 0 }) dropId = jiansuDrag.Swap;
             lit = dropId;
         }
+        // 宽屏剑珠布局：剑籍打开时固定到它所属的在阵剑，悬停别的星不夺走；背包剑的剑籍没有星，旧高亮一并清掉。
+        // 观星时不强调任何人。没有剑籍时沿用上面的「先悬停、再明确点选」。紧凑和旧三栏不变。
+        if (SoulJiansuPlacement.WideSky)
+        {
+            if (JObserving) lit = -1;
+            else if (!draggingNow && jCodex != null)
+            {
+                lit = -1;
+                foreach (var star in stars)
+                    if (star.Id == jCodex.Slot && star.Unlocked && ReferenceEquals(star.Item, jCodex.Item)) lit = star.Id;
+            }
+        }
+        jFocusId = lit;
         if (lit != jLit) { jFocusAt = JNow; jLit = lit; }
         if (!JIdle || Main.mouseLeft || Main.keyState != Main.oldKeyState) JBusy(.16f);
         jQuiet.Set(JNow < jBusyUntil ? 1 : 0, JNow < jBusyUntil ? .06f : .18f);
-        // 打开的剑籍优先于天幕上一次固定的剑星，颜色和过渡用同一个目标。
-        JiansuSlot tintStar = null;
-        if (jCodex != null)
-            tintStar = stars.FirstOrDefault(star => star.Id == jCodex.Slot && star.Unlocked && star.Family.Length > 0 && ReferenceEquals(star.Item, jCodex.Item));
-        else if (fixedStar is { Unlocked: true, Family.Length: > 0 })
-            tintStar = fixedStar;
+        // 星云染色和选中态用同一个目标。
+        // 宽屏的染色目标就是本帧的主要焦点，和选中态、星轨用同一个来源；旧布局沿用「剑籍优先，其次固定选中」。
+        JiansuSlot tintStar = SoulJiansuPlacement.WideSky
+            ? stars.FirstOrDefault(star => star.Id == jFocusId && star.Unlocked && star.Family.Length > 0)
+            : jCodex != null
+                ? stars.FirstOrDefault(star => star.Id == jCodex.Slot && star.Unlocked && star.Family.Length > 0 && ReferenceEquals(star.Item, jCodex.Item))
+                : fixedStar is { Unlocked: true, Family.Length: > 0 } ? fixedStar : null;
         Color tint = tintStar == null ? Color.Transparent : JFamilyColor(tintStar.Family);
         if (tint != jCloudTo) { jCloudFrom = jCloud; jCloudTo = tint; jCloudAt = JNow; }
         jCloud = Color.Lerp(jCloudFrom, jCloudTo, JMove(JElapsed(jCloudAt,.85f)));
@@ -199,7 +216,7 @@ public partial class SoulUI
         foreach (var star in stars)
         {
             var n = jNodes[star.Id];
-            bool chosen = star.Id == pinned;
+            bool chosen = star.Id == (SoulJiansuPlacement.WideSky ? jFocusId : pinned);
             bool over = star.Id == temp;
             bool found = query.Length > 0 && (HasText(star.Item.Name,query) || JMatchesWeapon(star.Item.type,query)
                 || HasText(star.RoleName+star.Number,query));
@@ -257,8 +274,11 @@ public partial class SoulUI
 
     private static string jHint, jOldHint;
     private static float jHintAt;
+    // 底部闲置提示里「? 帮助」这一帧所在的矩形，供顶栏那组判断点击；没画出来的帧是空矩形。
+    private static Rectangle jHelpBounds;
     private static void DrawJHint(string hint)
     {
+        jHelpBounds = default;
         if (jHint != hint)
         {
             bool dragLine(string line) => line != null && (line.Contains("松手") || line.Contains("拖入天幕") || line.Contains("右键取消"));
@@ -278,9 +298,34 @@ public partial class SoulUI
         {
             if (part.Length == 0 || x >= limit) continue;
             string line = JFit(jBody, part, size, Math.Max(48, (int)(limit - x)));
-            JText(jBody, line, x, y, size, JHintColor(part) * fade);
+            int key = JHintKeyWidth(part);
+            if (key > 0 && line.Length > key)
+            {
+                // 快捷键统一淡金，动作文字再用这一段本来的颜色。按键后面有空格就跳过那个空格。
+                float width = JMeasure(jBody, line[..key], size);
+                int rest = key < line.Length && line[key] == ' ' ? key + 1 : key;
+                JText(jBody, line[..key], x, y, size, JPale * fade);
+                JText(jBody, line[rest..], x + width + size * .3f, y, size, JHintColor(part) * fade);
+                // 闲置提示里的「? 帮助」可以点，记下它这一帧的位置。
+                if (part == "? 帮助") jHelpBounds = new((int)x, (int)(y - size), (int)JMeasure(jBody, line, size), (int)(size * 1.5f));
+            }
+            else JText(jBody, line, x, y, size, JHintColor(part) * fade);
             x += JMeasure(jBody, line, size) + gap;
         }
+    }
+
+    // 段首如果是快捷键，返回它的长度；否则为 0。写法不同但属于同一类，配色要一致。
+    private static int JHintKeyWidth(string part)
+    {
+        // 长的写法排在前面，免得被短的前缀截断（「Shift+左键取回」不能只认「Shift+」后面到空格为止）。
+        foreach (string key in new[] { "Shift+左键", "Shift+拖动", "按住 Alt", "按住 O", "P / Esc", "Alt", "O", "?", "Esc", "P", "F6", "右键", "左键" })
+            if (part == key || part.StartsWith(key + " ", StringComparison.Ordinal)) return key.Length;
+        if (part.StartsWith("Ctrl+", StringComparison.Ordinal) || part.StartsWith("Shift+", StringComparison.Ordinal))
+        {
+            int space = part.IndexOf(' ');
+            return space < 0 ? part.Length : space;
+        }
+        return 0;
     }
 
     private static Color JHintColor(string part)
@@ -288,9 +333,6 @@ public partial class SoulUI
         if (part.Contains("攻速") || part.Contains('%')) return JJade;
         if (part.Contains("取消") || part.Contains("不能") || part.Contains("失败") || part.Contains("移出"))
             return new Color(242, 151, 120);
-        if (part.Contains("Ctrl") || part.Contains("Alt") || part.Contains("Shift") || part.Contains("Esc") ||
-            part.Contains("F6") || part.Contains("按住") || part.Contains("右键") || part.Contains("P /"))
-            return JPale;
         return JPaper;
     }
 }

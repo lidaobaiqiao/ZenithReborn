@@ -142,6 +142,7 @@ public class EnvironmentPlayer : ModPlayer
         int before=s.EnvironmentCollection;s.EnvironmentCollection|=NaturalMask;s.NormalizeEnvironments();
         if(before!=s.EnvironmentCollection && Owner)
         {
+            SoulUI.RecordJRealmDiscovery(s, s.EnvironmentCollection & ~before);
             SoulUI.Sync(s);string names=EnvironmentDiscovery.NewNames(before,s.EnvironmentCollection);
             if(!Main.dedServ&&names.Length>0)CombatText.NewText(Player.Hitbox,new Color(156,233,181),"发现："+names);
         }

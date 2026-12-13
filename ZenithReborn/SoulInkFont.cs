@@ -89,6 +89,22 @@ public sealed class SoulInkFont
     }
 
     /// <summary>
+    /// 一段文字在指定字号下实际占的竖直范围：above 是基线以上（字面最高处到基线），below 是基线以下。
+    /// 按字面像素量，不含行距；没有烘焙的字符不参与，由调用方另行估算。空文本两者都是 0。
+    /// </summary>
+    public void Extent(string text, float em, out float above, out float below)
+    {
+        float k = em / Math.Max(BakeSize, 1f);
+        above = below = 0f;
+        foreach (int cp in CodePoints(text))
+        {
+            if (!glyphs.TryGetValue(cp, out var g) || g.Bounds.Width <= 0 || g.Bounds.Height <= 0) continue;
+            above = MathF.Max(above, g.Top * k);
+            below = MathF.Max(below, (g.Bounds.Height - g.Top) * k);
+        }
+    }
+
+    /// <summary>
     /// 横排绘制。origin 是首个字形基线的左端；em 是目标字号，tracking 是额外字距（目标字号单位）。
     /// 返回实际画出的字形数。
     /// </summary>

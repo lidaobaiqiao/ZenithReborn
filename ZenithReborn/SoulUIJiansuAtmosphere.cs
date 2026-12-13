@@ -30,9 +30,9 @@ public partial class SoulUI
 
     private readonly record struct JSkyFrame(float Activity, int Mode, float Density, float Awake, Vector2 Aim, Color Family, float FamilyMix, Color Line, float LineMix);
 
-    private static bool TryDrawDynamicSky(JiansuSlot[] slots)
+    private static bool TryDrawDynamicSky(JiansuSlot[] slots, bool wide)
     {
-        if (!SoulJiansuPlacement.WideSky || Main.dedServ) return false;
+        if (!wide || Main.dedServ) return false;
         var frame = ReadJSkyFrame(slots);
         StepJSky(frame, slots);
         Vector2 size = new(Math.Max(1, JWidth), Math.Max(1, JHeight));
@@ -119,6 +119,13 @@ public partial class SoulUI
 
     private static string SkyFocusFamily(JiansuSlot[] slots)
     {
+        // 宽屏剑珠布局统一读本帧的主要焦点（FocusJMotion 算出的 jFocusId），和选中态、星轨是同一个来源。
+        if (SoulJiansuPlacement.WideSky)
+        {
+            foreach (var slot in slots)
+                if (slot.Id == jFocusId && slot.Unlocked && slot.Family.Length > 0) return slot.Family;
+            return null;
+        }
         if (jCodex != null)
         {
             foreach (var slot in slots)
@@ -196,8 +203,7 @@ public partial class SoulUI
             if (JSkyPulse(i, time) > .55f) bright++;
         }
         int shown = 0;
-        bool edge = JObserving || SoulJiansuPlacement.WideSky;
-        int top = edge ? 0 : JTop, bottom = edge ? JHeight : JBottom;
+        int top = 0, bottom = JHeight;
         for (int i = 0; i < JStars.Length; i++)
         {
             var star = JStars[i];
@@ -272,13 +278,18 @@ public partial class SoulUI
             }
             jDust[i] = grain;
         }
-        int chosen = -1;
-        if (jCodex != null)
+        // 宽屏的染色目标就是本帧的主要焦点；旧布局沿用「剑籍优先，其次明确点选」。
+        int chosen = jFocusId;
+        if (!SoulJiansuPlacement.WideSky)
         {
-            foreach (var slot in slots)
-                if (slot.Id == jCodex.Slot && slot.Unlocked && ReferenceEquals(slot.Item, jCodex.Item)) { chosen = slot.Id; break; }
+            chosen = -1;
+            if (jCodex != null)
+            {
+                foreach (var slot in slots)
+                    if (slot.Id == jCodex.Slot && slot.Unlocked && ReferenceEquals(slot.Item, jCodex.Item)) { chosen = slot.Id; break; }
+            }
+            else chosen = jTrackFocus;
         }
-        else chosen = jTrackFocus;
         if (chosen != jSkySelectId)
         {
             jSkySelectId = chosen;

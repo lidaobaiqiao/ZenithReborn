@@ -42,6 +42,10 @@ public partial class SoulUI
     private static int weaponScope,weaponEra=-1,weaponFocus,weaponListScroll,weaponDetailScroll;
     private static readonly string[] weaponScopes=["全部武器","当前持有","有效寄宿","尚未持有"];
     private static void ResetWeaponCatalogue(){ChangeJQuery(SoulUIPages.Catalogue,"");catalogueFamily=SwordFamily.None;catalogueType=0;catalogueRegion=SwordEnvironment.None;revealWeapon=false;weaponScope=weaponFocus=weaponListScroll=weaponDetailScroll=0;weaponEra=-1;}
+    // 图鉴里一把剑的显示名：按真实 type 取当前语言的原版物品名，和剑籍、物品提示同时出现时同名。
+    // WeaponCatalogueEntry.Name 是登记时的历史名称，只留作搜索别名，界面上不再直接显示它。
+    private static string CatalogueName(int type) => Lang.GetItemNameValue(type);
+
     private static void OpenWeaponCatalogue(int itemType)
     {
         ResetWeaponCatalogue();
@@ -122,7 +126,7 @@ public partial class SoulUI
                 if(selected||InfoHovered(row))RoundedBox(row,SoulPalette.CardHover*.8f,7);
                 if(selected)Box(new(row.X,row.Y+10,2,38),accent);
                 InfoItem(e.Type,new(row.X+26,row.Center.Y),30,Owned(e)?1:.48f);
-                Text(Fit(e.Name,row.Width-66,.78f),new(row.X+51,row.Y+7),Owned(e)?InfoWhite:Muted,.78f);
+                Text(Fit(CatalogueName(e.Type),row.Width-66,.78f),new(row.X+51,row.Y+7),Owned(e)?InfoWhite:Muted,.78f);
                 InfoBadge((Equipped(e)?"有效寄宿":Owned(e)?"当前持有":"尚未持有")+" · "+WeaponCatalogue.EraName(e.Era),new(row.X+51,row.Y+33),Equipped(e)?accent:InfoQuiet,false);
                 if(InfoPressed(row)){if (weaponFocus != e.Number) catalogueType = 0; weaponFocus=e.Number;weaponDetailScroll=0;detailStarted=UiTime;}
             }
@@ -144,7 +148,7 @@ public partial class SoulUI
         void Detail(bool render)
         {
             int top=viewport.Y-weaponDetailScroll,x=viewport.X,w=viewport.Width;
-            if(render){InfoItem(displayed,new(x+22,top+23),36);Text(Fit(exact && entry.Types.Count > 1 ? Lang.GetItemNameValue(displayed) : entry.Name,w-54,1f),new(x+48,top+6),InfoWhite,1f);}
+            if(render){InfoItem(displayed,new(x+22,top+23),36);Text(Fit(CatalogueName(displayed),w-54,1f),new(x+48,top+6),InfoWhite,1f);}
             string families=WeaponFamilyTags.Of(displayed);
             int end=InfoLines((entry.Unusual?"非常规武器":"常规刀剑")+" · "+WeaponCatalogue.EraName(entry.Era)+
                 (entry.Types.Count>1?$" · {entry.Types.Count}种颜色合组":""),x,top+56,w,InfoQuiet,.68f,draw:render)+20;
@@ -174,19 +178,32 @@ public partial class SoulUI
             Section("所属体系",families.Length==0?"当前没有族级加成；可作为独立主剑寄宿。":families+"。族级效果与激活条件可在「剑魂特性」中查看。");
             if (JNavigation)
             {
-                SwordFamily tags = WeaponFamilyTags.Membership(displayed);
-                foreach (SwordFamily member in JFamilyOrder)
+                // 能由当前展示的剑唯一确定一条逐剑特性时，先切页再按 Key 定位展开；
+                // 多条或只确定所属族时保留原来的分类入口，family-* 不做通用兜底。
+                string traitKey = JTraitKeyFor(displayed);
+                if (render && traitKey.Length > 0 && InfoAction(new(x,end,Math.Min(w-12,274),34),
+                    "查看特性",accent,glyph:SoulGlyph.Spark))
                 {
-                    if ((tags & member) == 0) continue;
-                    if (render && InfoAction(new(x,end,Math.Min(w-12,274),34),
-                        "查看特性 · " + WeaponFamilyTags.Name(member),accent,glyph:SoulGlyph.Spark))
+                    SelectPage(SoulUIPages.Traits);
+                    RevealTrait(traitKey);
+                }
+                if (render && traitKey.Length > 0) end += 44;
+                else if (render && traitKey.Length == 0)
+                {
+                    SwordFamily tags = WeaponFamilyTags.Membership(displayed);
+                    foreach (SwordFamily member in JFamilyOrder)
                     {
-                        SelectPage(SoulUIPages.Traits);
-                        ChangeJQuery(SoulUIPages.Traits, "");
-                        SelectTraitScope(false);
-                        SelectTraitCategory(1 + (int)FamilyCategory(member));
+                        if ((tags & member) == 0) continue;
+                        if (render && InfoAction(new(x,end,Math.Min(w-12,274),34),
+                            "查看特性 · " + WeaponFamilyTags.Name(member),accent,glyph:SoulGlyph.Spark))
+                        {
+                            SelectPage(SoulUIPages.Traits);
+                            ChangeJQuery(SoulUIPages.Traits, "");
+                            SelectTraitScope(false);
+                            SelectTraitCategory(1 + (int)FamilyCategory(member));
+                        }
+                        end += 44;
                     }
-                    end += 44;
                 }
             }
             Section("基础攻击",WeaponFamilies.Description(entry.Type)+"。保留本剑的独立伤害；族与环境效果按当前有效寄宿组合结算。");

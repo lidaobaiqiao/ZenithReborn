@@ -17,7 +17,7 @@ public partial class SoulUI
     private static double detailStarted;
     private static int environmentFocus=1;
     private static void ResetInformation()
-    {infoDrag=null;revealEnvironment=false;Array.Clear(memoryOffsets);Array.Clear(memoryHeights);infoMotion.Clear();ResetWeaponCatalogue();ResetBuildNotes();ResetBuildGuide();ResetCombatReview();traitSelection="";traitListScroll=traitDetailScroll=environmentGridScroll=environmentDetailScroll=0;environmentFocus=1;detailStarted=0;bossAnimationStarted=UiTime;activeTraitsOnly=true;environmentHelp=false;memoryTab=growthScroll=growthContentHeight=0;pendingSealFocus=sealFocusOffset=-1;}
+    {infoDrag=null;revealEnvironment=false;Array.Clear(memoryOffsets);Array.Clear(memoryHeights);infoMotion.Clear();ResetWeaponCatalogue();ResetBuildNotes();ResetBuildGuide();ResetCombatReview();traitSelection="";traitListScroll=traitDetailScroll=environmentGridScroll=environmentDetailScroll=0;environmentFocus=1;detailStarted=0;bossAnimationStarted=UiTime;activeTraitsOnly=true;environmentHelp=false;memoryTab=growthScroll=growthContentHeight=0;pendingSealFocus=sealFocusOffset=-1;ResetJBooks();}
     private static float DetailReveal=>JNavigation ? 1f : .2f+.8f*SoulInfoLayout.Ease((float)(UiTime-detailStarted)/.2f);
     private static float InfoHover(string key,bool target)
     {
@@ -26,7 +26,10 @@ public partial class SoulUI
         infoMotion[key]=(next,now);return next;
     }
     private static Rectangle? infoClipBounds;
-    private static bool InfoVisible(Rectangle r)=>r.Intersects(ContentBounds())&&(!infoClipBounds.HasValue||r.Intersects(infoClipBounds.Value));
+    // 可见性判断用的整页范围。信息页是屏幕单位的 ContentBounds；剑宿新版特性页借用这里的封印铭刻、剑灵名册面板时，
+    // 传进来的是画布单位，绘制期间由调用方临时换成名录视口（也是画布单位），否则小窗口下视口下半部分会被当成画面外而不画。
+    private static Rectangle? infoVisibleBounds;
+    private static bool InfoVisible(Rectangle r)=>r.Intersects(infoVisibleBounds??ContentBounds())&&(!infoClipBounds.HasValue||r.Intersects(infoClipBounds.Value));
     private static bool InfoHovered(Rectangle r)=>r.Contains(Main.mouseX,Main.mouseY)&&ContentBounds().Contains(Main.mouseX,Main.mouseY)&&
         (!infoClipBounds.HasValue||infoClipBounds.Value.Contains(Main.mouseX,Main.mouseY));
     private static bool InfoPressed(Rectangle r)

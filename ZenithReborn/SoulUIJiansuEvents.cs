@@ -13,13 +13,8 @@ public partial class SoulUI
     private static float JFlightAge => jFlight == null ? 100 : JNow - jFlight.At;
     private static bool JInFlight(int id) => jAnimate && jFlight is { Returning: false } f && f.Slot == id && JFlightAge < JFlightTime;
 
-    private static Vector2 JRowOrigin(SoulItem soul, Item item)
-    {
-        var shelf = ReadJiansuLibrary(JiansuSlots(soul), Main.LocalPlayer);
-        var row = shelf.Rows.FirstOrDefault(r => ReferenceEquals(r.Entry.Item, item));
-        return new(JLibraryIconX, Math.Clamp(row?.Bounds.Center.Y ?? JiansuLibraryList.Center.Y,
-            JiansuLibraryList.Top + 20, JiansuLibraryList.Bottom - 20));
-    }
+    // 起点取当前物品那一行的真实中心：珠列是珠心，旧列表是图标位。
+    private static Vector2 JRowOrigin(SoulItem soul, Item item) => JLibraryItemCenter(soul, item);
 
     private static void JStartFlight(Item item, int slot, Vector2 from, Vector2 to, bool returning, bool promoted = false)
     {
@@ -34,6 +29,9 @@ public partial class SoulUI
         if (!jAnimate || jFlight is not { } f) return;
         float age = JFlightAge, duration = JFlightTime;
         if (age > duration + .56f) { jFlight = null; return; }
+        // 回飞途中筛选或滚动变了，就每帧重读目标珠的真实位置，剑跟着珠落；珠被藏起来时沿用记录的终点。
+        if (f.Returning && editing != null && age < duration && JLibraryRowCenter(editing, f.Item) is { } landing && landing != f.End)
+            jFlight = f = f with { End = landing };
         if (f.Returning) JRipple(f.Start, 24, age, .34f);
         if (age >= duration)
         {
@@ -51,12 +49,9 @@ public partial class SoulUI
         Vector2 Point(float t)
         {
             float u = JOut(t);
-            if (f.Returning)
-            {
-                Vector2 via = new(JLeft, f.End.Y);
-                return u < .78f ? Vector2.Lerp(f.Start, via, u/.78f) : Vector2.Lerp(via, f.End, (u-.78f)/.22f);
-            }
-            return Vector2.Lerp(f.Start, f.End, u) - Vector2.UnitY * (MathF.Sin(MathHelper.Pi*u) * 65);
+            // 回飞也走一条弧线，不再先折到旧三栏的左边界再转弯。
+            float lift = f.Returning ? Math.Min(90f, Vector2.Distance(f.Start, f.End) * .18f) : 65f;
+            return Vector2.Lerp(f.Start, f.End, u) - Vector2.UnitY * (MathF.Sin(MathHelper.Pi*u) * lift);
         }
         Vector2 at = Point(age/duration);
         for (int i=1;i<=12;i++)

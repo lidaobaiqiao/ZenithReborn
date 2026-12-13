@@ -19,7 +19,8 @@ public partial class SoulUI
     private static int JHeight => jView.CanvasHeight;
     private static int JRight => jView.Right;
     private static int JBottom => jView.Bottom;
-    private static Vector2 JCenter => new((JLeft + JRight) * .5f, (JTop + JBottom) * .5f);
+    // 圆心取设计天幕投影后的中点。宽屏左右留白不同，旧三栏的左右中点会偏左，宿环和阵型行都以它为心。
+    private static Vector2 JCenter => JSkyCenter;
     private static readonly Color JNight = new(5, 7, 10), JInk = new(236, 229, 211), JMuted = new(170, 164, 148),
         JDim = new(119, 117, 107), JCinnabar = new(193, 67, 44), JGold = new(185, 154, 88),
         JPale = new(201, 171, 104), JJade = new(111, 216, 192),
@@ -33,7 +34,10 @@ public partial class SoulUI
     private static bool jiansuPreview;
     private static SoulInkFont jTitle, jBody, jKai;
     private static Texture2D jSkyTexture, jGlowTexture;
-    private readonly record struct JiansuIcon(Item Item, Vector2 At, float Size, Color Tint, bool Paused = false);
+    // PauseSize 大于 0 表示暂停符要压在图标上、由最后的图标批次画（宽屏的星体和剑珠）；0 沿用紧凑和旧三栏的原尺寸。
+    // 末尾的 Star 标出这是剑阵剑珠上的武器图标：只有它参与「从别的主页回到剑阵」时的亮度恢复与落位。
+    private readonly record struct JiansuIcon(Item Item, Vector2 At, float Size, Color Tint, bool Paused = false, float PauseSize = 0,
+        bool Star = false);
 
     // 只保存在当前 tML 客户端，不随世界、角色或剑魂同步。
     private static string JPreferencePath => Path.Combine(Main.SavePath, "ModConfigs", "ZenithReborn.interface");
@@ -75,6 +79,9 @@ public partial class SoulUI
             return false;
         jiansuPreview = !jiansuPreview;
         ResetJiansuInput();
+        // 进入剑宿后页签线回到当前位置；离开时清掉动效状态。
+        if (jiansuPreview) { ResetJTurn(); BeginJTurn(-1, page); }
+        else ResetJTurn();
         SaveJiansuPreference();
         return true;
     }
@@ -109,8 +116,10 @@ public partial class SoulUI
 
     private static bool JShowNames => !JTyping && !Main.drawingPlayerChat &&
         (Main.keyState.IsKeyDown(Keys.LeftAlt) || Main.keyState.IsKeyDown(Keys.RightAlt));
+    // 帮助浮层开着时不进观星：O 键在帮助处理之后才轮到观星判断，这里再把状态条件补上，
+    // 保证「帮助开着」本身就算观星不成立，不能只靠调用顺序。
     private static bool JObserving => page == SoulUIPages.Weapons && JIdle && !JTyping &&
-        !Main.drawingPlayerChat && !JConfirmDifficulty && Main.keyState.IsKeyDown(Keys.O);
+        !jHelpOpen && !Main.drawingPlayerChat && !JConfirmDifficulty && Main.keyState.IsKeyDown(Keys.O);
 
     // 剑珠列占最终显示约 112 像素，其余宽度还给天幕。投影和命中共用这一帧的边距。
     private static void ApplyJSkyFrame()
@@ -133,6 +142,7 @@ public partial class SoulUI
         SoulJiansuTracks formation = SoulJiansuTracks.Read(soul, seats);
         JiansuSlot[] stars = ProjectJiansuSlots(soul, seats, showDrag: true);
         UpdateJiansuUnlocks(soul, stars);
+        // Terraria 的 UI 绘制层已把屏幕与鼠标换算为 UI 逻辑像素；不能在这里再除缩放。
         jView = SoulJiansuPlacement.Fit(panel.Width, panel.Height);
         ApplyJSkyFrame();
         ProjectJMotion(stars, seats);
@@ -145,9 +155,11 @@ public partial class SoulUI
         var row = JIdle ? shelf.Rows.FirstOrDefault(r => SoulJiansuPlacement.WideSky ? JBeadHit(r, jPointer) : VisibleJiansuRow(r.Bounds) && r.Bounds.Contains(jPointer)) : null;
         bool reading = SoulJiansuPlacement.WideSky && jCodex != null && jiansuHostDrag == null && jiansuDrag is not { Moving: true }
             && JCodexVeil.Contains(jPointer);
-        var hovered = !reading && JHover(JDropSky) ? PickJiansuStar(stars, jView.Unproject(jPointer.ToVector2()).ToPoint()) : row?.Entry.Slot;
+        // 帮助浮层盖住的地方不强调底下的剑星：指针停在面板里就按「没有悬停」算，面板外的剑星也不响应。
+        var hovered = !reading && !jHelpOpen && JHover(JDropSky) ? PickJiansuStar(stars, jView.Unproject(jPointer.ToVector2()).ToPoint()) : row?.Entry.Slot;
         if (JObserving) { hovered=null; pinned=null; }
-        if (jCodex == null && JHover(JDropSky) && hovered != null && pinned == null && hovered.Id != jLastHover)
+        // 没有剑籍挡着、或者正在拖动（旧剑籍这时不参与强调）时，悬停到新的剑星就把它的剑珠滚进视口。
+        if ((jCodex == null || !JIdle) && JHover(JDropSky) && hovered != null && pinned == null && hovered.Id != jLastHover)
             RevealJRow(shelf, hovered.Id);
         if (SoulJiansuPlacement.WideSky && jCodex != null && JCodexStar(soul, player) == null)
             jCodex = null;
@@ -185,20 +197,27 @@ public partial class SoulUI
             DrawJFlight(icons);
             if (jiansuHosting) DrawJiansuHostDrag(soul, icons);
             if (!SoulJiansuPlacement.WideSky) JLine(0, JBottom, JWidth, JBottom, JGold * .12f);
-            string hint = JiansuHint(soul, hovered, row, formation);
+            string hint = JiansuHint(soul, hovered, row, formation, shelf);
             DrawJHint(hint);
             batch.End();
             // 字形保持线性采样，原版物品则保留像素边缘。
             batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
                 DepthStencilState.None, RasterizerState.CullNone, null, fit);
+            // 回到剑阵时的剑珠返回动效：图标从下方 12 显示像素落稳、亮度从 32% 恢复；一开始拖动就停在当下状态。
+            float returnY = JReturnY(), returnAlpha = JReturnAlpha();
             foreach (var icon in icons)
             {
-                ArmoryItem(icon.Item, icon.At, icon.Size, icon.Tint);
-                if (icon.Paused)
-                    DrawPauseMark(icon.At, JCompact ? Math.Max(11 * jView.IconScale, 4.5f / JPixelScale) : 11 * jView.IconScale);
+                // 只有剑珠图标参与返回动效，飞行、拖动和书架的图标保持原样。
+                bool star = icon.Star && !JCompact;
+                ArmoryItem(icon.Item, star ? icon.At + new Vector2(0, returnY) : icon.At, icon.Size, icon.Tint * (star ? returnAlpha : 1f));
+                // 暂停符最后画，压在图标上。给了尺寸的垫一层墨底，双竖才看得清。
+                if (!icon.Paused) continue;
+                var pauseAt = star ? icon.At + new Vector2(0, returnY) : icon.At;
+                if (icon.PauseSize > 0) DrawPauseMark(pauseAt, icon.PauseSize, true);
+                else DrawPauseMark(pauseAt, JCompact ? Math.Max(11 * jView.IconScale, 4.5f / JPixelScale) : 11 * jView.IconScale);
             }
-            // 提示最后画，避免相邻剑星的像素图标盖住收益读数。
-            if (JPreviewMove || jiansuHostDrag?.Drop != null)
+            // 提示最后画，避免相邻剑星的像素图标盖住收益读数。帮助浮层同理，压在图标上面。
+            if (JPreviewMove || jiansuHostDrag?.Drop != null || jHelpOpen)
             {
                 batch.End();
                 batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
@@ -206,9 +225,11 @@ public partial class SoulUI
                 if (JPreviewMove)
                     DrawJDropHint(jView.Project(jiansuDrag.Position), jiansuDrag.Swap >= 0 ? "松手交换剑位" : "松手放置",
                         SoulJiansuTracks.Read(soul),formation);
-                else DrawJHostHint(soul,jiansuHostDrag);
+                else if (jiansuHostDrag?.Drop != null) DrawJHostHint(soul,jiansuHostDrag);
+                DrawJHelp();
             }
-            if (JTyping) Main.instance.DrawWindowsIMEPanel(new Vector2(JLibraryFind.Left, JLibraryFind.Bottom), .8f);
+            // 输入法候选框跟着搜索签的文字起点，而不是放大镜左缘。
+            if (JTyping) Main.instance.DrawWindowsIMEPanel(new Vector2(JLibraryFind.Right, JLibraryFind.Bottom), .8f);
         }
         finally
         {
@@ -219,8 +240,11 @@ public partial class SoulUI
         return true;
     }
 
-    private static string JiansuHint(SoulItem soul, JiansuSlot hovered, JiansuLibraryRow row, SoulJiansuTracks formation)
+    private static string JiansuHint(SoulItem soul, JiansuSlot hovered, JiansuLibraryRow row, SoulJiansuTracks formation,
+        JiansuLibrary shelf = null)
     {
+        bool wide = SoulJiansuPlacement.WideSky;
+        if (jHelpOpen) return "帮助 · ? 或 Esc 收起 · 点外面收起";
         if (jiansuDrag is { Moving: true } drag)
         {
             if (!drag.Inside) return "已移出天幕 · 松手取消排布";
@@ -241,13 +265,17 @@ public partial class SoulUI
             return drop.Exchange ? $"{host.Item.Name} · 松手换下{soul.ItemAt(drop.Slot).Name}，原剑回到背包 · 右键取消"
                 : $"{host.Item.Name} · {SlotName(drop.Slot)} · 松手寄宿 · 右键取消";
         }
-        if (JHover(JMotionButton)) return "剑宿动效 · 关闭后直接显示结果";
+        // 宽屏把动效、难度、暂停筛选、排序和旧界面入口都收进了菜单，没画出来的控件不参与悬停提示。
+        if (!wide && JHover(JMotionButton)) return "剑宿动效 · 关闭后直接显示结果";
         if (JTyping || JHover(JLibraryFind)) return JFindHelp;
         if (JConfirmDifficulty) return JDifficultyHint() + " · 右键取消";
-        if (JHover(JDifficultyButton)) return JDifficultyHint();
+        if (!wide && JHover(JDifficultyButton)) return JDifficultyHint();
         if (Main.GameUpdateCount < feedbackUntil && feedback.Length > 0) return feedback;
-        if (JHover(JPausedFilter)) return jiansuLibraryFilter == 3 ? "点击显示全部武器" : "只看暂停剑位 · 选中后可将原物取回背包";
-        if (JHover(JLibrarySort)) return jSortDamage ? "点击恢复按族分组" : "点击按武器面板伤害从高到低排序";
+        if (!wide && JHover(JPausedFilter)) return jiansuLibraryFilter == 3 ? "点击显示全部武器" : "只看暂停剑位 · 选中后可将原物取回背包";
+        if (!wide && JHover(JLibrarySort)) return jSortDamage ? "点击恢复按族分组" : "点击按武器面板伤害从高到低排序";
+        if (wide && jFilterOpen && JHover(JFilterRow(4))) return jSortDamage ? "点击恢复按族分组" : "按寄宿后的真实伤害从高到低排序";
+        if (wide && JHover(JLegendButton)) return "星象 · 剑星外形一览";
+        if (wide && jCodex != null && JHover(JCodexClose)) return "收起剑籍";
         JiansuSlot codexStar = SoulJiansuPlacement.WideSky ? JCodexStar(soul, Main.LocalPlayer) : FocusJiansuSlot(JiansuSlots(soul));
         if (SoulJiansuPlacement.WideSky && jCodex != null && JCodexActionsLive &&
             Vector2.DistanceSquared(jPointer.ToVector2(), new Vector2(JCodexX + 44, JTop + 70)) <= 54f * 54f &&
@@ -256,7 +284,7 @@ public partial class SoulUI
         if (JHover(JFamilyButton) && JCodexActionsLive && JFamilyListed(soul, codexStar))
             return $"查看{codexStar.Family}图鉴 · 可继续查看特性与激活条件";
         if (JHover(JObjectiveButton) && JCodexShowsGoal(soul)) return "点击查看成长记忆与当前旅程";
-        if (JHover(JLegacyButton)) return "切回旧界面 · 可从顶部重新进入剑宿";
+        if (!wide && JHover(JLegacyButton)) return "切回旧界面 · 可从顶部重新进入剑宿";
         if (jLibraryGrab >= 0) return "拖动滚动条浏览剑库 · 松手停止";
         string undo = !jiansuHosting && CanUndoJiansu(soul) ? " · Ctrl+Z 撤销排布" : "";
         if (jiansuHosting && JHover(JTargetButton)) return "左键切换开放空位 · 右键恢复自动选择 · 拖到已有剑星上仍可交换";
@@ -272,9 +300,30 @@ public partial class SoulUI
                 " · 拖入空处寄宿，拖到剑星上交换" + (slot >= 0 ? $" · Shift+左键寄宿至{SlotName(slot)}" : "");
             return row.Entry.Item.Name + action + (WeaponCatalogue.TryGet(row.Entry.Item.type, out _) ? " · 右键查看图鉴" : "") + undo;
         }
-        if (hovered != null) return $"{hovered.Item.Name} · {SlotName(hovered.Id)} · " +
-            (SoulJiansuPlacement.WideSky ? "单击左侧剑珠打开剑籍" : jiansuHosting ? "点击查看详情" : "点击查看详情，按住拖动排布") + undo;
-        if (!jiansuHosting && JiansuPresetButtons.Any(JHover)) return "套用阵型会重置手动位置 · Ctrl+Z 撤销上一次排布";
+        if (hovered != null)
+        {
+            if (wide)
+            {
+                // 这颗星的剑珠被查找或筛选收起来时，先说清单击会发生什么。
+                string hidden = JHiddenStarHint(shelf, hovered);
+                return $"{hovered.Item.Name} · {SlotName(hovered.Id)} · " + (hidden.Length > 0 ? hidden : "单击左侧剑珠打开剑籍");
+            }
+            return $"{hovered.Item.Name} · {SlotName(hovered.Id)} · " +
+                (jiansuHosting ? "点击查看详情" : "点击查看详情，按住拖动排布") + undo;
+        }
+        if (!jiansuHosting)
+        {
+            if (wide)
+            {
+                // 阵型行里「归位」是动作，和套用阵型分开说。
+                var choice = JPresetRow().FirstOrDefault(option => JHover(option.Bounds));
+                if (choice.Bounds.Width > 0)
+                    return choice.Action
+                        ? "归位 · 全部剑星回到当前阵型本来的位置，手动排的剑位会重排 · Ctrl+Z 撤销"
+                        : "套用阵型会重置手动位置 · Ctrl+Z 撤销上一次排布";
+            }
+            else if (JiansuPresetButtons.Any(JHover)) return "套用阵型会重置手动位置 · Ctrl+Z 撤销上一次排布";
+        }
         if (JCompact)
             return (jiansuHosting ? "拖入空处寄宿 · 拖到剑星上交换" : "拖动排布 · Shift+拖动换位" + (undo.Length > 0 ? undo : " · 同族相邻成轨")) +
                 $" · Ctrl+F 查找 · {JiansuAssignedKey() ?? "F6"} 旧界面 · Esc 关闭";
@@ -324,6 +373,9 @@ public partial class SoulUI
     private static bool HandleJiansuMenus(Point pointer)
     {
         if (!SoulJiansuPlacement.WideSky || page != SoulUIPages.Weapons) return false;
+        // 难度确认期间这两个入口没有画出，不响应点击，免得抢走确认和取消。
+        if (JConfirmDifficulty) return false;
+        bool open = jMoreOpen || jGearOpen;
         if (JMoreButton.Contains(pointer))
         {
             jMoreOpen = !jMoreOpen;
@@ -354,11 +406,30 @@ public partial class SoulUI
             if (JMenuRow(2).Contains(pointer)) { jGearOpen = false; return ToggleJiansuPreview(); }
             jGearOpen = false;
         }
-        return false;
+        // 进来时菜单是开着的，这次按下又没点在菜单行和两个入口上：只收起菜单，并消费这次按下。
+        return open;
     }
 
     private static bool HandleJiansuHeader(Point pointer)
     {
+        // 帮助浮层开着时它是最上层：点在面板里保留，点在外面收起，两种按下都不落到排布、寄宿或别的按钮上。
+        if (jHelpOpen)
+        {
+            if (!JHelpPanel.Contains(pointer)) jHelpOpen = false;
+            return true;
+        }
+        // 底部闲置提示里的「? 帮助」可以点，按问号键同一个开关（顺带收起剑珠待点击状态和三个菜单）。
+        if (jHelpBounds.Width > 0 && jHelpBounds.Contains(pointer) && JHelpAllowed)
+        {
+            OpenJHelp();
+            return true;
+        }
+        // 筛选菜单开着时同理：点在菜单外只关它，这次按下不落到顶栏或天幕上。
+        if (SoulJiansuPlacement.WideSky && jFilterOpen && !JFilterMenuBounds.Contains(pointer))
+        {
+            jFilterOpen = false;
+            return true;
+        }
         if (HandleJiansuMenus(pointer)) return true;
         if (!SoulJiansuPlacement.WideSky && page == SoulUIPages.Weapons && JMotionButton.Contains(pointer)) { ToggleJMotion(); return true; }
         // 宽屏的难度入口收在设置菜单里，确认和取消仍落在排布、寄宿两个按钮上，提示期间先按它们处理。
@@ -389,7 +460,9 @@ public partial class SoulUI
         for (int i = 0; i < JTabNames.Length; i++)
         {
             if (!JTabBounds(i).Contains(pointer)) continue;
+            // 点当前页只播按下回弹，不触发切页；切其余页由 SelectPage 里的 BeginJTurn 统一启动动效。
             if (NavigationPages[i] != page) SelectPage(NavigationPages[i]);
+            else JPressTab(i);
             return true;
         }
         return false;
@@ -417,9 +490,14 @@ public partial class SoulUI
             int x = JTabBounds(i).Center.X;
             bool here = NavigationPages[i] == page || NavigationPages[i] == SoulUIPages.Memories && TrialPages.Contains(page);
             bool wide = SoulJiansuPlacement.WideSky;
-            JText(jBody, JTabNames[i], x, wide ? 28 : 33, JMain,
+            // 页签文字随按下压下再回弹；剑阵 y=42 和信息页 y=52 同时插值，避免切页竖跳。
+            int pressY = (int)MathF.Round(JPressY(i));
+            int y = (wide ? 28 : 33) + pressY;
+            JText(jBody, JTabNames[i], x, y, JMain,
                 JHover(JTabBounds(i)) || (wide && here) ? JJade : here ? JInk : wide ? JAsh : JPaper, .5f);
-            if (here) JActiveTab(x, wide ? 42 : 52);
+            // 只有主页循环把固定标记换成滑行线；小屏原分支继续画固定标记。
+            if (here && wide && !JCompact) DrawJTurnMark(i);
+            else if (here) JActiveTab(x, wide ? 42 : 52);
         }
         if (!SoulJiansuPlacement.WideSky) JLine(656, 23, 656, 43, JGold * .35f);
         for (int i = 0; i < JToolCount && !SoulJiansuPlacement.WideSky; i++)
@@ -450,7 +528,7 @@ public partial class SoulUI
         if (SoulJiansuPlacement.WideSky && page == SoulUIPages.Weapons && !JConfirmDifficulty)
         {
             JText(jBody, "更多", JMoreButton.Center.X, JMoreButton.Center.Y, JRead, jMoreOpen || JHover(JMoreButton) ? JJade : JPaper, .5f);
-            JText(jBody, "设", JGearButton.Center.X, JGearButton.Center.Y, JRead, jGearOpen || JHover(JGearButton) ? JJade : JPaper, .5f);
+            JText(jBody, "设置", JGearButton.Center.X, JGearButton.Center.Y, JRead, jGearOpen || JHover(JGearButton) ? JJade : JPaper, .5f);
         }
         else if (page == SoulUIPages.Weapons)
             JText(jKai, SoulDifficulty.Legendary ? "传奇已开" : "世界难度", JDifficultyButton.Center.X, 33, JAux,

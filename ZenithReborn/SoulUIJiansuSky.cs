@@ -12,6 +12,27 @@ public partial class SoulUI
     private static readonly Color JStarlight = new(233, 226, 208);
     private static readonly (Vector2 Position, float Opacity, bool Flare)[] JStars = CreateJiansuStars();
 
+    // 设计天幕中点投影到画布后的位置。宽屏左右留白不同，宿环和阵型行都要以它为心；
+    // 旧三栏和紧凑布局下它与原来的左右中点数值相同。
+    private static Vector2 JSkyCenter =>
+        (jView.Project(new Vector2(SoulJiansuPlacement.SkyLeft, SoulJiansuPlacement.SkyTop)) +
+         jView.Project(new Vector2(SoulJiansuPlacement.SkyRight, SoulJiansuPlacement.SkyBottom))) * .5f;
+
+    // 每一宿当前落在哪一档半径偏移（先留在环上，再向内退，最后才向外）。剑星转过来要避让时短促过渡，不在几档之间硬跳。
+    private static readonly int[] JMansionOffsets = [-22, -60, -92, 14];
+    private static readonly float[] jMansionFrom = new float[JMansions.Length], jMansionTo = new float[JMansions.Length],
+        jMansionAt = new float[JMansions.Length];
+    private static float JMansionOffset(int i) =>
+        jMansionFrom[i] + (jMansionTo[i] - jMansionFrom[i]) * (jAnimate ? JOut(JElapsed(jMansionAt[i], .16f)) : 1);
+
+    // 每一宿此刻的明暗。四档都被挡住时没有落脚点：留在原档淡出，等有解了再淡回来，不在被挡的那一档上硬显示。
+    // jMansionLightAt 初值 -1 表示还没定过明暗，第一次出现时直接亮，不播淡入。
+    private static readonly bool[] jMansionLight = new bool[JMansions.Length];
+    private static readonly float[] jMansionLightFrom = new float[JMansions.Length],
+        jMansionLightAt = Enumerable.Repeat(-1f, JMansions.Length).ToArray();
+    private static float JMansionLight(int i) =>
+        jMansionLightFrom[i] + ((jMansionLight[i] ? 1 : 0) - jMansionLightFrom[i]) * (jAnimate ? JOut(JElapsed(jMansionLightAt[i], .16f)) : 1);
+
     private static (Vector2, float, bool)[] CreateJiansuStars()
     {
         var random = new Random(11);
@@ -26,17 +47,28 @@ public partial class SoulUI
 
     private static void DrawJiansuBackdrop(JiansuSlot[] slots, JiansuLink[] tracks)
     {
-        jSkyFrameLinks = tracks ?? [];
-        if (!TryDrawDynamicSky(slots))
-        {
-            jSkyRoute = "static";
-            DrawStaticSky(slots);
-        }
+        bool wide = SoulJiansuPlacement.WideSky;
+        DrawJiansuSkyLayers(slots, tracks, wide);
         DrawJiansuMansions(slots);
-        DrawSkyVignette();
+        DrawSkyVignette(wide);
     }
 
-    private static void DrawStaticSky(JiansuSlot[] slots)
+    // 书页和剑阵使用同一片星野：共享实时星云、星点、粒子与降级绘制，不画剑阵的刻度、星位与连线。
+    private static void DrawJiansuBookSky(SoulItem soul)
+    {
+        DrawJiansuSkyLayers(JiansuSlots(soul), [], true);
+        DrawSkyVignette(true);
+    }
+
+    private static void DrawJiansuSkyLayers(JiansuSlot[] slots, JiansuLink[] tracks, bool wide)
+    {
+        jSkyFrameLinks = tracks ?? [];
+        if (TryDrawDynamicSky(slots, wide)) return;
+        jSkyRoute = "static";
+        DrawStaticSky(slots, wide);
+    }
+
+    private static void DrawStaticSky(JiansuSlot[] slots, bool wide)
     {
         jSkyTexture ??= MakeJiansuBackdrop(Main.graphics.GraphicsDevice);
         float drift = MathF.Sin(JNow * MathHelper.TwoPi / 26) * JAmbient;
@@ -44,7 +76,7 @@ public partial class SoulUI
             ? Vector2.Clamp(jPointer.ToVector2()/new Vector2(JWidth,JHeight)*2-Vector2.One,-Vector2.One,Vector2.One)
             : Vector2.Zero;
         float density = JUnit(slots.Length/28f);
-        bool edgeToEdge = JObserving || SoulJiansuPlacement.WideSky;
+        bool edgeToEdge = JObserving || wide;
         int top = edgeToEdge ? 0 : JTop, bottom = edgeToEdge ? JHeight : JBottom;
         var area = new Rectangle((int)(5*drift-parallax.X*2)-10,top-6-(int)(parallax.Y*2),JWidth+20,bottom-top+12);
         Main.spriteBatch.Draw(jSkyTexture,area,Color.White*(1-.19f*density));
@@ -72,6 +104,11 @@ public partial class SoulUI
     private static void DrawJiansuMansions(JiansuSlot[] slots)
     {
         float radiusScale = Math.Min((JRight - JLeft - 80) / 872f, (JBottom - JTop) / 976f);
+        // 这一帧实际画出来的阵型行和星象入口。寄宿模式下两者都换成「空位」按钮，没画出来就不必给它们让路。
+        // 避让循环二十多宿 × 四档，矩形每帧只在这里取一次。
+        Rectangle[] presets = jiansuHosting ? [] : JiansuPresetButtons;
+        Rectangle legend = jiansuHosting ? default : JLegendButton;
+        Rectangle legendOpen = !jiansuHosting && JHover(legend) ? JLegendBounds : default;
         for (int i = 0; i < JMansions.Length; i++)
         {
             Vector2 unit = JDirection(-MathHelper.PiOver2 + MathHelper.TwoPi * (i / (float)JMansions.Length + (jAnimate ? JNow : jFrozenRing) / 300));
@@ -82,18 +119,35 @@ public partial class SoulUI
             Vector2 tangent = new(-unit.Y,unit.X);
             JLine(JCenter+unit*radius-tangent*16,JCenter+unit*radius+tangent*16,JGold*.18f);
             // 先留在环上，再向内退。向外只会在内侧都被挡住时尝试，并避开顶部操作。
-            ReadOnlySpan<int> offsets = [-22, -60, -92, 14];
-            foreach (int offset in offsets)
+            int found = -1;
+            foreach (int offset in JMansionOffsets)
+                if (!JMansionBlocked(JCenter + unit * (radius + offset), slots, presets, legend, legendOpen)) { found = offset; break; }
+            bool shown = found >= 0;
+            if (shown && jMansionTo[i] != found)
             {
-                Vector2 mark = JCenter + unit * (436 * radiusScale + offset);
-                if (JMansionBlocked(mark, slots)) continue;
-                JText(jKai, JMansions[i].ToString(), mark.X, mark.Y, JCompact ? 13 : JAux, JGold * .88f, .5f);
-                break;
+                // 换到另一档时从当前进度接着走，第一次显示直接落位。宿名不再整字硬跳。
+                bool first = jMansionAt[i] == 0;
+                jMansionFrom[i] = first ? found : JMansionOffset(i);
+                jMansionTo[i] = found;
+                jMansionAt[i] = first ? JNow - 1 : JNow;
             }
+            if (jMansionLight[i] != shown)
+            {
+                bool fresh = jMansionLightAt[i] < 0;
+                jMansionLightFrom[i] = fresh ? (shown ? 1 : 0) : JMansionLight(i);
+                jMansionLightAt[i] = JNow;
+                jMansionLight[i] = shown;
+            }
+            float light = JMansionLight(i);
+            if (light <= .01f) continue;
+            Vector2 mark = JCenter + unit * (radius + JMansionOffset(i));
+            JText(jKai, JMansions[i].ToString(), mark.X, mark.Y, JCompact ? 13 : JAux, JGold * (.88f * light), .5f);
         }
     }
 
-    private static bool JMansionBlocked(Vector2 mark, JiansuSlot[] slots)
+    // 这一宿落在 mark 处会不会压到东西。阵型行和星象入口的矩形由调用方按这一帧的实际布局传进来，
+    // 这里不再自己取：原来每读一次都要重新量字、建数组。
+    private static bool JMansionBlocked(Vector2 mark, JiansuSlot[] slots, Rectangle[] presets, Rectangle legend, Rectangle legendOpen)
     {
         foreach (var slot in slots)
         {
@@ -107,7 +161,8 @@ public partial class SoulUI
         var glyph = new Rectangle((int)(mark.X - size), (int)(mark.Y - size * .85f), (int)(size * 2), (int)(size * 1.7f));
         bool Hit(Rectangle area) => area.Width > 0 && glyph.Intersects(area);
         if (Hit(jBookmarkRect)) return true;
-        if (jCodex != null && Hit(JCodexVeil)) return true;
+        // 拖动期间剑籍不画，宿名不必再给它的位置让路；取消拖动后照旧。
+        if (jCodex != null && JIdle && Hit(JCodexVeil)) return true;
         if (Hit(new Rectangle(8, 6, 220, 56))) return true;
         for (int i = 0; i < JTabNames.Length; i++)
             if (Hit(JTabBounds(i))) return true;
@@ -116,20 +171,22 @@ public partial class SoulUI
         if (jMoreOpen || jGearOpen)
             for (int i = 0; i < 4; i++)
                 if (Hit(JMenuRow(i))) return true;
-        foreach (var button in JiansuPresetButtons)
-        {
+        // 宽屏阵型行的命中框就是文字和选中线所在的位置，图例贴着星象入口展开，三处读同一份矩形。
+        foreach (var button in presets)
             if (Hit(button)) return true;
-            if (SoulJiansuPlacement.WideSky && Hit(new Rectangle(button.X - 16, 78, button.Width + 32, 44))) return true;
-        }
-        if (Hit(JLegendButton)) return true;
-        if (SoulJiansuPlacement.WideSky && Hit(new Rectangle(JLegendButton.X - 10, 78, JLegendButton.Width + 20, 44))) return true;
+        if (Hit(legend) || Hit(legendOpen)) return true;
+        // 帮助浮层展开时宿名也让开。
+        if (jHelpOpen && Hit(JHelpPanel)) return true;
         return false;
     }
 
-    private static void DrawSkyVignette()
+    // 宽屏图例：贴着星象入口正下方展开，不盖住阵型选项。
+    private static Rectangle JLegendBounds => new(JLegendButton.X, JLegendButton.Bottom, 124, 24 * 6 + 14);
+
+    private static void DrawSkyVignette(bool wide)
     {
         if (JObserving) return;
-        if (SoulJiansuPlacement.WideSky)
+        if (wide)
         {
             for (int i = 0; i < 16; i++)
                 JBox(i * 5, 0, 5, JHeight, JNight * (.42f * (1 - i / 16f)));
@@ -270,7 +327,8 @@ public partial class SoulUI
             var star = stars[i];
             if (JInFlight(star.Id)) continue;
             bool codexStar = jCodex?.Slot == star.Id && jiansuHostDrag == null && jiansuDrag is not { Moving: true };
-            labels[i] = DrawJiansuStar(star, jTrackFocus == star.Id && focus?.Id == star.Id || codexStar,
+            // 宽屏的「主要焦点」只认统一算出的 jFocusId；紧凑和旧三栏沿用选中槽与剑籍的判断。
+            labels[i] = DrawJiansuStar(star, SoulJiansuPlacement.WideSky ? jFocusId == star.Id : jTrackFocus == star.Id && focus?.Id == star.Id || codexStar,
                 hovered?.Id == star.Id, icons, labels[..i], stars);
         }
 
@@ -298,18 +356,54 @@ public partial class SoulUI
         if (!SoulJiansuPlacement.WideSky) JText(jBody, "阵型", 324, 98, JAux, JGold);
         else
         {
-            JText(jBody, "星象", JLegendButton.Center.X, JLegendButton.Center.Y, JAux, JHover(JLegendButton) ? JJade : JGold, .5f);
-            if (JHover(JLegendButton)) DrawJiansuLegend();
+            // 星象入口紧挨阵型行右侧，用小星盘图形承载；图例贴着入口展开。
+            Rectangle entry = JLegendButton;
+            bool over = JHover(entry);
+            Vector2 chart = new(entry.X + 13, JPresetText - 2);
+            Color edge = over ? JJade : JGold * .8f;
+            JRing(chart, 7, edge, 16);
+            JSolid(chart, 2.6f, over ? JJade : JPale);
+            JLine(chart.X - 10, chart.Y, chart.X - 8, chart.Y, edge);
+            JLine(chart.X + 8, chart.Y, chart.X + 10, chart.Y, edge);
+            JLine(chart.X, chart.Y - 10, chart.X, chart.Y - 8, edge);
+            JLine(chart.X, chart.Y + 8, chart.X, chart.Y + 10, edge);
+            JText(jBody, "星象", entry.X + 26, JPresetText, JAux, over ? JJade : JGold);
+            if (over) DrawJiansuLegend();
         }
-        for (int i = 0; i < JiansuPresetNames.Length; i++)
+        if (SoulJiansuPlacement.WideSky) DrawJPresetRow(preset);
+        else
         {
-            string label = JiansuPresetNames[i];
-            float width = JMeasure(jBody, label, JRead);
-            float x = JiansuPresetButtons[i].Center.X - width * .5f;
-            bool active = i == (int)preset;
-            JText(jBody, label, x, 98, JRead, JHover(JiansuPresetButtons[i]) ? JJade : active ? JInk : JPaper);
-            if (active) JActiveTab(JiansuPresetButtons[i].Center.X, 112);
-            if (i < JiansuPresetNames.Length - 1) JText(jBody, "·", JiansuPresetButtons[i].Right + 1, 98, JAux, JAsh);
+            for (int i = 0; i < JiansuPresetNames.Length; i++)
+            {
+                string label = JiansuPresetNames[i];
+                float width = JMeasure(jBody, label, JRead);
+                float x = JiansuPresetButtons[i].Center.X - width * .5f;
+                bool active = i == (int)preset;
+                JText(jBody, label, x, 98, JRead, JHover(JiansuPresetButtons[i]) ? JJade : active ? JInk : JPaper);
+                if (active) JActiveTab(JiansuPresetButtons[i].Center.X, 112);
+                if (i < JiansuPresetNames.Length - 1) JText(jBody, "·", JiansuPresetButtons[i].Right + 1, 98, JAux, JAsh);
+            }
+        }
+    }
+
+    // 宽屏阵型行：命中框、文字、选中短线和分隔都读同一份布局。归位是动作，不显示选中线。
+    private static void DrawJPresetRow(SoulJiansuPreset preset)
+    {
+        var row = JPresetRow();
+        for (int i = 0; i < row.Length; i++)
+        {
+            JPresetOption option = row[i];
+            bool over = JHover(option.Bounds);
+            if (i > 0)
+            {
+                float middle = (row[i - 1].Bounds.Right + option.Bounds.X) * .5f;
+                if (option.Action) JLine(middle, JPresetText - 13, middle, JPresetLine, JGold * .38f);
+                else JText(jBody, "·", middle, JPresetText, JAux, JAsh, .5f);
+            }
+            bool active = !option.Action && i == (int)preset;
+            JText(jBody, option.Label, option.Bounds.X + JPresetPad, JPresetText, JRead,
+                over ? JJade : option.Action ? JPale : active ? JInk : JPaper);
+            if (active) JActiveTab(option.Bounds.Center.X, JPresetLine);
         }
     }
 
@@ -359,8 +453,18 @@ public partial class SoulUI
         if (!legend) JSolid(at, radius - (spike ? 3.6f : 1.25f), fill, spike);
     }
 
-    private static void DrawPauseMark(Vector2 at, float size)
+    // 熄灭的星：只留星体轮廓和一点冷灰余光，星心压暗，不给图标垫灰底。
+    private static void DrawJExtinguished(Vector2 at, JShape shape, float face, float extent, float fade)
     {
+        if (shape == JShape.Fate) JRing(at, extent, Color.Lerp(JMuted, JInk, .2f) * (.6f * fade), 64);
+        JHalo(at, (int)(extent * 1.7f), new Color(150, 162, 178) * (.12f * fade));
+        DrawStarBody(at, shape, face, Color.Lerp(JMuted, JInk, .25f) * (.62f * fade), JNight * (.78f * fade));
+    }
+
+    // 压在图标上的暂停符垫一层墨底，双竖才看得清。
+    private static void DrawPauseMark(Vector2 at, float size, bool backing = false)
+    {
+        if (backing) JSolid(at, size * .78f, JNight * .82f);
         for (int side = -1; side <= 1; side += 2)
         {
             Vector2 center = at + new Vector2(side * size * .32f, 0);
@@ -373,10 +477,13 @@ public partial class SoulUI
     {
         string[] names = ["命星", "杀星", "吉星", "福星", "暂停", "未解锁"];
         ReadOnlySpan<float> sizes = [5.2f, 8, 3.6f, 4.7f];
+        bool wide = SoulJiansuPlacement.WideSky;
+        if (wide) JBox(JLegendBounds.X, JLegendBounds.Y, JLegendBounds.Width, JLegendBounds.Height, JNight * .94f);
         for (int i = 0; i < names.Length; i++)
         {
             float scale = JCompact ? JCompactSize / 14 : 1;
-            Vector2 p = JCompact ? new(JLeft + 55 + i * 148, JBottom - 46) : new(JRight - 86, 92 + 24 * i);
+            Vector2 p = wide ? new(JLegendBounds.X + 20, JLegendBounds.Y + 19 + 24 * i)
+                : JCompact ? new(JLeft + 55 + i * 148, JBottom - 46) : new(JRight - 86, 92 + 24 * i);
             if (i < 4) DrawStarBody(p, (JShape)i, sizes[i]*scale, i == 0 ? JJade : i == 3 ? JPale : JMuted, JNight, true);
             else if (i == 4) DrawPauseMark(p, 6.5f*scale);
             else JRing(p, 6*scale, JMuted * .75f, 14, true);
@@ -401,27 +508,45 @@ public partial class SoulUI
         }
     }
 
-    private static void DrawJStarlight(Vector2 p,JShape shape,float unit,Color tint,float alpha)
+    // grow 小于 1 时剑位正在恢复：光冕和光芒从星心向外长出来。
+    private static void DrawJStarlight(Vector2 p,JShape shape,float unit,Color tint,float alpha,float grow = 1)
     {
         float core = unit*(shape switch { JShape.Fate=>9, JShape.Grace=>4.4f, JShape.Fortune=>6, _=>5.6f });
         Color white = new Color(245,250,255)*alpha;
         JHalo(p,(int)(core*9),tint*(.94f*alpha));
         JHalo(p,(int)(core*4.3f),white);
-        if (shape is JShape.Fate or JShape.Strike)
+        if (shape==JShape.Strike)
         {
-            for (int i=0;i<8;i++)
+            // 杀星只在四个方向出长而细的尖芒，斜向不再出芒，轮廓和命星分开。
+            for (int i=0;i<4;i++)
             {
-                Vector2 d=JDirection(i*MathHelper.PiOver4);
-                float length=unit*((i&1)==1 ? (shape==JShape.Fate ? 19 : 9) : (i%4==0 ? 29 : 39));
-                for (int k=0;k<6;k++)
+                Vector2 d=JDirection(i*MathHelper.PiOver2);
+                float length=unit*46*grow;
+                for (int k=0;k<8;k++)
                 {
-                    float t=k/6f;
-                    JLine(p+d*(length*t),p+d*(length*((k+1)/6f)),white*(1-t),unit*(1-t)*2.4f+.45f);
+                    float t=k/8f;
+                    JLine(p+d*(length*t),p+d*(length*((k+1)/8f)),white*(1-t),unit*(1-t)*2.6f+.45f);
                 }
             }
-            JSolid(p,core*2.65f,white*.92f,true);
+            JSolid(p,core*2.65f*Math.Max(.4f,grow),white*.92f,true);
         }
-        if (shape==JShape.Fate) JRing(p,unit*22,JPale*(alpha*.65f),48,true);
+        if (shape==JShape.Fate)
+        {
+            // 命星是圆心加光冕：外层柔光、一圈光冕，只留四道很短的十字光芒，不再拉长星芒。
+            JHalo(p,(int)(unit*52),tint*(.22f*alpha));
+            if (grow > .2f) JRing(p,unit*13*grow,white*(.5f*alpha),48);
+            for (int i=0;i<4;i++)
+            {
+                Vector2 d=JDirection(i*MathHelper.PiOver2);
+                float length=unit*15*grow, start=core*1.6f;
+                for (int k=0;k<5;k++)
+                {
+                    float t=k/5f;
+                    JLine(p+d*(start+length*t),p+d*(start+length*((k+1)/5f)),white*(.7f*(1-t)),unit*(1-t)*1.5f+.45f);
+                }
+            }
+            JRing(p,unit*22,JPale*(alpha*.65f),48,true);
+        }
         if (shape==JShape.Fortune)
             for (int i=0;i<4;i++)
             {
@@ -465,27 +590,35 @@ public partial class SoulUI
         {
             // 选中后仍以星芒为主体，武器图标只在星心慢慢显现。
             float keep = Math.Max(.82f, 1f - reveal * .12f);
-            DrawJStarlight(p, shape, unit * (1 + wave * .32f), tint, bright * keep * unlock * (n.Yielding ? .32f : 1));
+            DrawJStarlight(p, shape, unit * (1 + wave * .32f), tint, bright * keep * unlock * (n.Yielding ? .32f : 1), unlock);
             if (reveal > .02f && !JObserving)
-                icons.Add(new(star.Item, p, face * .42f, Color.White * (fade * bright * reveal)));
+                icons.Add(new(star.Item, p, face * .42f, Color.White * (fade * bright * reveal), Star: true));
         }
         else
         {
+            bool paused = !star.Unlocked, late = paused && SoulJiansuPlacement.WideSky;
             if (star.Unlocked && reveal<1)
                 DrawJStarlight(p,shape,unit*(1+wave*.32f),tint,bright*(1-reveal)*unlock*(n.Yielding ? .32f : 1));
             if (!star.Unlocked || reveal>.001f)
             {
                 float body = star.Unlocked ? reveal : 1;
-                DrawStarBody(p,shape,face,rim*((.3f+.7f*unlock)*body),fill*body);
+                if (late)
+                    // 暂停的剑位像熄灭的星：留一圈冷灰余光和压暗的星心，不再垫灰色实心底。
+                    DrawJExtinguished(p, shape, face, extent, fade * bright);
+                else DrawStarBody(p,shape,face,rim*((.3f+.7f*unlock)*body),fill*body);
                 if (selected > .01f)
                 {
                     JHalo(p,(int)(extent*1.55f),Color.White*selected);
                     if (shape == JShape.Fate) JRing(p,extent-2,Color.White*selected,64);
                 }
                 if (!JObserving)
-                    icons.Add(new(star.Item,p,size*(1+.15f*n.Lift.Value),Color.White*(fade*bright*body*(star.Unlocked ? 1 : .45f))));
-                if (!star.Unlocked && !JObserving)
-                    DrawPauseMark(p + new Vector2(face * .62f, -face * .15f), Math.Max(3.2f, face * .16f));
+                {
+                    // 宽屏的暂停符由最后的图标批次压在图标上画；紧凑和旧三栏仍画在星体右下。
+                    icons.Add(new(star.Item,p,size*(1+.15f*n.Lift.Value),Color.White*(fade*bright*body*(star.Unlocked ? 1 : late ? .38f : .45f)),
+                        Paused: late, PauseSize: Math.Max(6f, face * .42f), Star: true));
+                    if (paused && !late)
+                        DrawPauseMark(p + new Vector2(face * .62f, -face * .15f), Math.Max(3.2f, face * .16f));
+                }
             }
         }
         float burst = jFlight is {Returning:false} f && f.Slot==star.Id ? JFlightAge-JFlightTime : 100;
@@ -506,8 +639,12 @@ public partial class SoulUI
         float labelWidth = JCompact ? 0 : JMeasure(jBody, star.Number, numberSize);
         float prefix = JCompact ? 0 : labelWidth + 8;
         float gap = Math.Max(17, fontSize) + selected*11, y = p.Y + extent + gap + (1-reveal)*6;
-        float textWidth = prefix + JMeasure(jKai, name, fontSize);
-        float x = Math.Clamp(p.X - textWidth * .5f, JLeft + 4, Math.Max(JLeft + 4, JRight - textWidth - 4));
+        // 名签按实际绘制的正文字体量宽。宽屏夹在当前天幕内，左缘让开剑珠带，靠左、靠右的星都落在天幕里。
+        float textWidth = prefix + JMeasure(jBody, name, fontSize);
+        bool wide = SoulJiansuPlacement.WideSky;
+        float left = wide ? Math.Max(JDropSky.Left, Jpx(112)) + 6 : JLeft + 4;
+        float right = wide ? JDropSky.Right - 6 : JRight - 4;
+        float x = Math.Clamp(p.X - textWidth * .5f, left, Math.Max(left, right - textWidth));
         // 相邻让位时只翻转相撞的标签，预览与松手沿用同一排版。
         int half = (int)(fontSize*.7f);
         Rectangle below = new((int)x - 3, (int)y - half, (int)Math.Ceiling(textWidth) + 6, half*2+1);
