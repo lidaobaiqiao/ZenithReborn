@@ -11,7 +11,7 @@
 
 「天顶复苏 · 诅咒残魂」（ZenithReborn），tModLoader 1.4.4 的角色成长型天顶剑模组，无灾厄依赖。
 核心设计：把近战武器寄宿进残魂物品，挥臂时由剑魂为每把寄宿剑各掷一把天顶式飞剑；成长靠六诅咒逐道解除限制并给对应祝福，而非数值堆叠。
-当前源码版本 **0.3.177**（分支 `ui-rework-20261210`，未发布）；正式安装的是 2026-12-12 19:25 的 0.3.177 剑宿界面候选包，其后提交没有重新安装（分别以 `ZenithReborn/build.txt` 与 `artifacts/install-result.json` 为准）。
+当前源码版本 **0.3.177**（分支 `ui-rework-20261210`，未发布）；正式安装的是 2026-12-13 21:50 的 0.3.177 剑宿界面包（sha256 `4c46c113…`，同包全量回归通过）（分别以 `ZenithReborn/build.txt` 与 `artifacts/install-result.json` 为准）。
 剑宿界面的现行规格、实现状态与已定取舍见下方「指针」里的剑宿一行。
 
 ## 环境（已实测）
@@ -50,11 +50,16 @@ pwsh -File checks/run_wood_checks.ps1
 # 资产完整性（回归第一步，也可单独跑）：缺同名 png 又没 Texture override 就失败
 python checks/check_mod_assets.py
 
-# 字形图集校验：界面用字必须在已烘焙的图集里，且不超过 16 MiB
+# 字形图集校验：本模组自己的界面用字必须在已烘焙的图集里，且四套图集合计不超过 24 MiB
+# （要读本机 tModLoader 里的游戏内中文名，重烘命令见 ZenithReborn/Assets/UI/Ink/SOURCES.md）
 python checks/build_ink_charset.py --check
 
 # 剑宿图形验收（只在隔离目录运行，模拟输入）：寄宿套件，1920×1080 与 640×720
 pwsh -File checks/run_jiansu_world_render.ps1 -Hosting -Size Both
+
+# 剑宿宽屏四页实机探针（成长、环境、图鉴、特性名录）：真实自动暂停下逐页点击与翻阅，
+# 每步断言页面状态，走完后不允许有任何字退回游戏字体
+pwsh -File checks/run_jiansu_world_render.ps1 -Books -Size Native
 ```
 
 回归的实测事实（2026-11-05）：

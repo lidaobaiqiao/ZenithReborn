@@ -568,6 +568,10 @@ public partial class SoulUI
         return width;
     }
 
+    // 缺字记录：哪些字因为图集里没有而退回了游戏字体，每项是「图集名、那个字」。
+    // 只写不读，不参与绘制；检查工具走完页面后读它，字集漏字会直接报出来，不必靠肉眼从截图里找。
+    internal static readonly HashSet<(string Font, string Glyph)> jMissingGlyphs = [];
+
     private static void JText(SoulInkFont font, string text, float x, float y, float size, Color color, float anchor = 0)
     {
         color *= jOpacity;
@@ -585,6 +589,7 @@ public partial class SoulUI
         foreach (var rune in text.EnumerateRunes())
         {
             bool covered = font.Covers(rune.ToString());
+            if (!covered) jMissingGlyphs.Add((font.Name, rune.ToString()));
             if (ink != null && ink.Value != covered) pen = FlushRun(font, run, pen, origin.Y, y, size, color, ink.Value);
             ink = covered;
             run.Append(rune);

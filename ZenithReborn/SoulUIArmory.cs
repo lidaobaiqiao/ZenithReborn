@@ -35,13 +35,15 @@ public partial class SoulUI
         return body.Bottom;
     }
     // 舞台右上角的「详情」展开/收起开关；纯绘制 + 命中判定，不改剑阵命中区。
+    // 「▸」剑宿的上游字体没有这个字形；旧界面用游戏字体画它，所以不进剑宿字集
+    private const string DetailMark=" ▸"; // 诊断文字不上屏
     private static void DrawArmoryDetailToggle(SoulArmoryLayout layout)
     {
         var stage=layout.Stage;if(stage.Width<200)return;
         var r=new Rectangle(stage.Right-104,stage.Y+6,92,28);
         bool hover=InfoHovered(r);
         RoundedBox(r,hover?SoulPalette.CardHover:SoulPalette.Card,7);
-        Text(layout.DetailOpen?"收起详情 ▸":"详情 ▸",new(r.X+14,r.Y+5),hover?Accent:SoulPalette.TextSub,.66f);
+        Text((layout.DetailOpen?"收起详情":"详情")+DetailMark,new(r.X+14,r.Y+5),hover?Accent:SoulPalette.TextSub,.66f);
         if(InfoPressed(r)){armoryDetailOpen=!armoryDetailOpen;armoryDetailScroll=0;}
     }
     // 详情收起时，舞台底部一行显示当前选中剑位的名字、角色与伤害，保证基础信息可视。

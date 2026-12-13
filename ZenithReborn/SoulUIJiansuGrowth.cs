@@ -59,7 +59,7 @@ public partial class SoulUI
         jGrowthScroll = 0;
         jGrowthPanelFrom = JGrowthPanelT;
         jGrowthPanelTo = 0;
-        jGrowthPanelAt = JNow;
+        jGrowthPanelAt = JUiNow;
         if (!jAnimate) { jGrowthPanelFrom = 0; jGrowthPanelTo = 0; jGrowthPanelAt = -10f; }
         JGrowthInvalidate();
     }
@@ -88,7 +88,7 @@ public partial class SoulUI
         {
             jGrowthPanelFrom = JGrowthPanelT;
             jGrowthPanelTo = 1;
-            jGrowthPanelAt = JNow;
+            jGrowthPanelAt = JUiNow;
             if (!jAnimate) { jGrowthPanelFrom = 1; jGrowthPanelTo = 1; jGrowthPanelAt = -10f; }
         }
         JGrowthInvalidate();
@@ -103,7 +103,7 @@ public partial class SoulUI
         {
             if (!jAnimate) return jGrowthPanelTo;
             if (jGrowthPanelFrom == jGrowthPanelTo) return jGrowthPanelTo;
-            float t = JElapsed(jGrowthPanelAt, .19f);
+            float t = JUiElapsed(jGrowthPanelAt, .19f);
             return MathHelper.Lerp(jGrowthPanelFrom, jGrowthPanelTo, JOut(t));
         }
     }
@@ -227,7 +227,7 @@ public partial class SoulUI
         {
             jGrowthPanelFrom = JGrowthPanelT;
             jGrowthPanelTo = 1;
-            jGrowthPanelAt = JNow;
+            jGrowthPanelAt = JUiNow;
             if (!animate) { jGrowthPanelFrom = 1; jGrowthPanelAt = -10f; }
         }
         JGrowthInvalidate();
@@ -267,7 +267,7 @@ public partial class SoulUI
             case JGStory:
                 // 展开或收起章回；滚动钳回由读面层处理。
                 jGrowthStoryOpen = !jGrowthStoryOpen;
-                jGrowthStoryAt = JNow;
+                jGrowthStoryAt = JUiNow;
                 JGrowthInvalidate();
                 return true;
             case JGSlot:
@@ -419,7 +419,7 @@ public partial class SoulUI
         // 按下反馈记录：动效层读 jGrowthPressed / jGrowthPressedIndex / jGrowthPressAt。
         jGrowthPressed = intent.Value.Kind;
         jGrowthPressedIndex = intent.Value.Index;
-        jGrowthPressAt = JNow;
+        jGrowthPressAt = JUiNow;
         return JGrowthApply(intent.Value, soul, data);
     }
 
@@ -430,7 +430,7 @@ public partial class SoulUI
         if (jGrowthStoryOpen)
         {
             jGrowthStoryOpen = false;
-            jGrowthStoryAt = JNow;
+            jGrowthStoryAt = JUiNow;
             JGrowthInvalidate();
             return true;
         }
@@ -448,7 +448,11 @@ public partial class SoulUI
     private static string HintJGrowth()
     {
         if (jGrowthStoryOpen) return "Esc 收起这一段记忆";
-        if (JGrowthReaderOpen) return "点同一枚印或收起箭头关闭 · 滚轮翻阅";
+        // 读面的收起方式随打开它的入口而异：封印、剑位、晶芯再点同一个节点即可收起；旅程与外域只有收起箭头。
+        if (JGrowthReaderOpen) return jGrowthSeal >= 0 ? "点同一枚印或收起箭头关闭 · 滚轮翻阅"
+            : jGrowthSlotOpen ? "点同一个剑位或收起箭头关闭 · 滚轮翻阅"
+            : jGrowthCoreOpen ? "点同一枚晶芯或收起箭头关闭 · 滚轮翻阅"
+            : "点收起箭头关闭 · 滚轮翻阅";
         if (jGrowthSection == 0) return "点一枚封印查看它的记忆";
         if (jGrowthSection == 1) return "点一个剑位查看解封条件";
         if (jGrowthSection == 2) return "点一枚晶芯查看融入状态";

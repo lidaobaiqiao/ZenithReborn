@@ -8,7 +8,8 @@ param(
     [switch]$Tracks,
     [switch]$FirstVisit,
     [switch]$V21,
-    [switch]$Sky
+    [switch]$Sky,
+    [switch]$Books
 )
 $ErrorActionPreference = 'Stop'
 if (@($Arrangement, $Hosting, $Tracks, $Motion).Where({ $_ }).Count -gt 1) { throw '分别运行排布、寄宿和星轨场景' }
@@ -66,6 +67,7 @@ foreach ($screen in $screens) {
         ZENITH_JIANSU_TRACKS=if($Tracks){'1'}else{'0'}
         ZENITH_JIANSU_V21=if($V21){'1'}else{'0'}
         ZENITH_JIANSU_SKY=if($Sky){'1'}else{'0'}
+        ZENITH_JIANSU_BOOKS=if($Books){'1'}else{'0'}
         ZENITH_INK_FONT_GPU=$null; ZENITH_INFORMATION_GPU=$null; ZENITH_WOOD=$null; SDL_WINDOW_ACTIVATE_WHEN_SHOWN=if($Motion){'1'}else{'0'}
     }
     $loader = Join-Path $LoaderRoot 'dotnet/dotnet.exe'
@@ -74,9 +76,27 @@ foreach ($screen in $screens) {
         -Environment $settings -RedirectStandardOutput "$output/B1-$dimensions-stdout.log" -RedirectStandardError "$output/B1-$dimensions-stderr.log"
     Write-Output "剑宿隔离图形客户端 $dimensions，PID $($process.Id)"
     if (-not $process.WaitForExit($(if ($Motion) { 300000 } else { 180000 }))) { throw "剑宿回放超时，看日志 $output；保留客户端正常退出" }
+    $packageHash = (Get-FileHash -LiteralPath "$profile/Mods/ZenithReborn.tmod").Hash
+    if ($Books) {
+        # 三页探针：回执、运行时口径、每一步点击的前后状态和截图摘要都要齐，且受测包与隔离档里的一致。
+        $booksPath = Join-Path $output "P-books-$dimensions.json"
+        if (-not (Test-Path -LiteralPath $booksPath)) { throw "没有生成三页探针回执：$booksPath" }
+        $booksReport = Get-Content -LiteralPath $booksPath -Raw | ConvertFrom-Json
+        if ($booksReport.testedPackageSha256 -ne $packageHash -or $process.ExitCode -ne 0) { throw "三页探针回执与受测包不符：$booksPath" }
+        # 每一步的页面状态断言与「没有缺字」都是硬条件：有任何一条不过，这一轮就不算通过。
+        if (-not $booksReport.passed -or @($booksReport.failures).Count -gt 0 -or @($booksReport.missingGlyphs).Count -gt 0) {
+            throw "三页探针有未通过的断言（$dimensions）：$(@($booksReport.failures) -join '；')；缺字：$(@($booksReport.missingGlyphs) -join ' ')。回执 $booksPath"
+        }
+        foreach ($shot in $booksReport.shots.PSObject.Properties) {
+            if ((Get-FileHash -LiteralPath (Join-Path $output $shot.Name)).Hash.ToLowerInvariant() -ne $shot.Value) {
+                throw "三页截图摘要不符：$($shot.Name)"
+            }
+        }
+        Write-Output "三页探针 $dimensions 完成：$(@($booksReport.shots.PSObject.Properties).Count) 张截图，$(@($booksReport.log).Count) 条记录，回执 $booksPath"
+        continue
+    }
     if (-not (Test-Path -LiteralPath $reportPath)) { throw "没有生成本轮回执：$reportPath" }
     $report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
-    $packageHash = (Get-FileHash -LiteralPath "$profile/Mods/ZenithReborn.tmod").Hash
     if ($Motion) {
         if (!$report.passed -or $process.ExitCode -ne 0 -or $report.testedPackageSha256 -ne $packageHash -or
             $report.elapsedSeconds -lt 10 -or $report.frames -le 0) { throw "动效证据不完整：$reportPath" }

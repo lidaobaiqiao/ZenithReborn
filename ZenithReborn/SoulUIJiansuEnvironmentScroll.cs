@@ -86,7 +86,7 @@ public partial class SoulUI
         int from = Array.FindIndex(frame.Hits, d => d.Id == jEnvSelectedFrom);
         float linePos = selected;
         if (from >= 0 && selected >= 0 && Math.Abs(from - selected) < strip.Columns)
-            linePos = MathHelper.Lerp(from, selected, JOut(JElapsed(jEnvSelectedAt, .19f)));
+            linePos = MathHelper.Lerp(from, selected, JOut(JUiElapsed(jEnvSelectedAt, .19f)));
 
         JTraitClip(clip, jEnvFit, () =>
         {
@@ -102,7 +102,7 @@ public partial class SoulUI
                 bool active = id == frame.Reading;
                 bool over = id == jEnvHoverId && JIdle;
                 float land = Math.Min(r.Height * .09f, JLandY(JEnterPhase(.38f, .05f + (i - first) * .013f), 14));
-                float lift = (active ? -Jpx(6) : 0) + (over ? -Jpx(4) * JOut(JElapsed(jEnvHoverAt, .09f)) : 0);
+                float lift = (active ? -Jpx(6) : 0) + (over ? -Jpx(4) * JOut(JUiElapsed(jEnvHoverAt, .09f)) : 0);
                 var pos = new Vector2(r.Center.X, r.Y + r.Height * .32f + land + lift);
                 float h = Math.Min(Math.Min(Jpx(69), r.Height * .44f), r.Width * .72f);
                 Color tone = active ? Color.Lerp(JEnvEmblem(id), JJade, .33f) : JEnvEmblem(id);
@@ -129,14 +129,14 @@ public partial class SoulUI
                 }
                 if (domain)
                 {
-                    float phase = JElapsed(jEnvRingAt, .29f);
+                    float phase = JUiElapsed(jEnvRingAt, .29f);
                     float ring = id == jEnvRingId ? MathHelper.Lerp(.82f, 1f, JOut(phase)) + .15f * MathF.Sin(phase * MathF.PI) : 1f;
                     JRing(pos, h * .51f * ring, tone * (.6f * alpha), 36);
                     JRing(pos, h * .58f * ring, tone * (.4f * alpha), 36, dashed: true);
                 }
                 if (resident)
                 {
-                    float phase = JElapsed(jEnvDiamondAt, .3f);
+                    float phase = JUiElapsed(jEnvDiamondAt, .3f);
                     float pop = id == jEnvDiamondId ? MathHelper.Lerp(.65f, 1f, JOut(phase)) + .12f * MathF.Sin(phase * MathF.PI) : 1f;
                     JDiamond(pos + new Vector2(h * .5f, -h * .28f), Jpx(5) * pop, JGold * alpha);
                 }
@@ -204,7 +204,7 @@ public partial class SoulUI
         bool move = available < Jpx(280);
         JText(jBody, JFit(jBody, title, text, (int)(move ? search.Left - r.X - Jpx(18) : available)),
             r.X, r.Center.Y, text, JPaper * alpha);
-        float bump = -Jpx(3) * MathF.Sin(JElapsed(jEnvCountAt, .28f) * MathF.PI);
+        float bump = -Jpx(3) * MathF.Sin(JUiElapsed(jEnvCountAt, .28f) * MathF.PI);
         if (move)
             JText(jBody, stats, r.X, r.Bottom + Jpx(13) + bump, statSize, JMuted * alpha);
         else

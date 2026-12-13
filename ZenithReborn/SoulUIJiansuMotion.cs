@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using System.Diagnostics;
 using System.IO;
 using Terraria;
 
@@ -11,6 +12,35 @@ public partial class SoulUI
     private static double jClock;
     private static float jFrozenRing;
     private static float JNow => (float)jClock;
+
+    // 翻阅控件用现实时间，不靠战斗更新；星空、剑阵仍用原游戏时钟。
+    private static readonly Stopwatch jUiClock = Stopwatch.StartNew();
+    private static double jUiTimeOffset;
+    private static bool jUiSawBlur;
+    private static bool JUiMotion
+    {
+        get
+        {
+            if (!Main.instance.IsActive) { jUiSawBlur = true; return false; }
+            if (jUiSawBlur)
+            {
+                jUiSawBlur = false;
+                // 已经显示过终态，不让聚焦后短暂倒回到半透明。
+                jUiTimeOffset += 2;
+            }
+            return jAnimate;
+        }
+    }
+    private static float JUiNow
+    {
+        get
+        {
+            _ = JUiMotion;
+            return (float)(jUiClock.Elapsed.TotalSeconds + jUiTimeOffset);
+        }
+    }
+    private static float JUiElapsed(float start, float duration) =>
+        JUiMotion ? JUnit((JUiNow - start) / duration) : 1f;
     private static Rectangle JMotionButton => JCompact ? new(JWidth - 441, 6, 90, 52) : new(JRight + 8, 14, 90, 38);
     private static string JMotionPath => Path.Combine(Main.SavePath, "ModConfigs", "ZenithReborn.motion");
 
@@ -23,6 +53,7 @@ public partial class SoulUI
     private static void ToggleJMotion()
     {
         jAnimate = !jAnimate;
+        jUiTimeOffset += 2;
         jFrozenRing = JNow;
         ClearJMotion();
         try
@@ -285,9 +316,9 @@ public partial class SoulUI
             bool snap = dragLine(jHint) || dragLine(hint);
             jOldHint = snap ? null : jHint;
             jHint = hint;
-            jHintAt = snap ? JNow - 1 : JNow;
+            jHintAt = snap ? JUiNow - 1 : JUiNow;
         }
-        float p = jOldHint == null ? 1 : JElapsed(jHintAt,.1f);
+        float p = jOldHint == null ? 1 : JUiElapsed(jHintAt,.1f);
         bool acting = jiansuDrag is { Moving: true } || jiansuHostDrag != null;
         float size = JCompact ? JCompactSize : acting ? JMain : JRead;
         float fade = p < .45f ? 1 - p / .45f : (p - .45f) / .55f;

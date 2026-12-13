@@ -173,6 +173,8 @@ public sealed partial class JiansuWorldRenderCheck : ModSystem
         try
         {
             if (!SoulUI.IsEditing(soul)) throw new InvalidOperationException("魂域在截图前已关闭。");
+            // 三页新版宽屏的实机探针走自己的步骤，不进旧界面往返。入口放在阶段开关之前：开关每来一帧就把阶段号加一。
+            if (TestBooks) { RunBooks(); return; }
             if (TestMotion) { MeasureAndCaptureMotion(); return; }
             switch (stage++)
             {

@@ -152,8 +152,9 @@ public partial class SoulUI
     private static void DrawJTraitReader(JTraitLayout layout, JTraitAreas areas)
     {
         // 正文淡入：没有展开的条目就归零，下次从头淡入；展开着的从记下的透明度续播到 1。
+        // 计时用翻阅时钟（现实时间）。游戏时钟在单人自动暂停时不走，按它计时正文会一直停在起始透明度，展开后整片空白。
         if (traitSelection.Length == 0) jTraitBodyAlpha = jTraitBodyFrom = 0;
-        else jTraitBodyAlpha = !jAnimate ? 1 : jTraitBodyFrom + (1 - jTraitBodyFrom) * JOut(JElapsed(jTraitBodyAt, .14f));
+        else jTraitBodyAlpha = !jAnimate ? 1 : jTraitBodyFrom + (1 - jTraitBodyFrom) * JOut(JUiElapsed(jTraitBodyAt, .14f));
         float alpha = jTraitBodyAlpha;
         int left = areas.Viewport.Left, right = areas.Viewport.Right, width = areas.Viewport.Width;
         float titleStep = Jpx(42), bodyWidth = width - Jpx(154);
@@ -304,8 +305,8 @@ public partial class SoulUI
     }
 
     // 刚展开了一条：从当前透明度接着淡入。上一条已经完全显示时（直接从 A 切到 B）从 25% 起步，
-    // 否则 1 到 1 看不出换过内容。判定按 Key，不由同一次绘制里的透明度推断。
-    private static void NotifyJTraitOpened() { jTraitBodyFrom = Math.Min(jTraitBodyAlpha, .25f); jTraitBodyAt = JNow; }
+    // 否则 1 到 1 看不出换过内容。判定按 Key，不由同一次绘制里的透明度推断。起点记在翻阅时钟上。
+    private static void NotifyJTraitOpened() { jTraitBodyFrom = Math.Min(jTraitBodyAlpha, .25f); jTraitBodyAt = JUiNow; }
 
     // 离开页面时把淡入直接置为终态，回来时不重播。
     private static void ResetJTraitReader() { jTraitBodyAlpha = jTraitBodyFrom = 1; }

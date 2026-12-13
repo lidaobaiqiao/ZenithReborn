@@ -18,11 +18,12 @@ public partial class SoulUI
     {
         var d = EnvironmentAttributes.Get(frame.Reading);
         var r = areas.Title;
-        float phase = JOut(JElapsed(jEnvSelectedAt, .14f));
+        float phase = JOut(JUiElapsed(jEnvSelectedAt, .14f));
         float alpha = JEnterAlpha() * MathHelper.Lerp(.28f, 1f, phase);
-        // 初见时先亮景，题签最后上浮。只改显示，不改查阅、所在或可操作性。
-        float title = JMove((jRealmTitleReveal - .72f) / .28f);
-        alpha *= MathHelper.Lerp(.2f, 1f, title);
+        // 初见时先亮景，再浮现题签，然后恢复摘要与操作。
+        float title = JRealmTitleAlpha(d.Id);
+        if (title <= .001f) return;
+        alpha *= title;
         float y = r.Y + Jpx(12) * (1 - phase) + Jpx(10) * (1 - title);
         string place = frame.Domain == d.Id ? "主动领域" :
             EnvironmentRules.Has(frame.Natural, d.Id) ? "当前所在" : "查阅";
@@ -41,20 +42,28 @@ public partial class SoulUI
 
     private static string JEnvSource(JEnvFrame frame, E id)
     {
-        return EnvironmentRules.MechanismSource(frame.Soul, id, frame.Natural) switch
+        if (!EnvironmentRules.Has(frame.Collection, id)) return "尚未发现";
+        if (!frame.Held) return "配置预览 · 持此剑魂时生效";
+        var inside = EnvironmentRules.MechanismSource(frame.Soul, id, frame.Natural);
+        var outside = EnvironmentRules.MechanismSource(frame.Soul, id, frame.Natural, insideDomain: false);
+        return inside switch
         {
             EnvironmentMechanismSource.Natural => "自然环境 · 机制生效",
-            EnvironmentMechanismSource.Domain => "主动领域 · 机制在域内生效",
+            EnvironmentMechanismSource.Domain => outside == EnvironmentMechanismSource.Natural
+                ? "域内由领域生效 · 域外自然生效"
+                : "主动领域 · 仅域内生效",
             EnvironmentMechanismSource.Resident => "祝福常驻 · 机制生效",
-            _ => EnvironmentRules.Has(frame.Collection, id) ? "机制休眠" : "待发现",
+            _ => outside == EnvironmentMechanismSource.Natural ? "域内休眠 · 域外自然生效" : "机制休眠",
         };
     }
 
     private static void DrawJEnvSummary(JEnvFrame frame, JEnvAreas areas)
     {
         E id = frame.Reading;
-        float phase = JOut(JElapsed(jEnvSelectedAt, .14f));
+        float phase = JOut(JUiElapsed(jEnvSelectedAt, .14f));
         float alpha = JEnterAlpha() * MathHelper.Lerp(.28f, 1f, phase);
+        alpha *= JRealmSummaryAlpha(id);
+        if (alpha <= .001f) return;
         var r = areas.Summary;
         float y = r.Y + Jpx(9) * (1 - phase);
         bool collected = EnvironmentRules.Has(frame.Collection, id);
@@ -62,7 +71,8 @@ public partial class SoulUI
         float size = Math.Min(Jpx(26), r.Height * .17f);
         float step = size * 1.56f;
         string stats = EnvironmentRules.StatsText(id, collected ? strength.Total : 1);
-        string tag = collected ? $"实际强度 ×{strength.Total:0.##}" : "基础预览";
+        string label = frame.Held ? "实际强度" : "预览强度";
+        string tag = collected ? $"{label} ×{strength.Total:0.##}" : "基础预览";
         JText(jBody, $"{JEnvSource(frame, id)}　·　{tag}", r.X, y, size, JPale * alpha);
         y = JEnvText(stats, r.X, y + step, r.Width, size, JInk * alpha, step);
         if (collected && strength.WeakeningTerrain != 0)
@@ -116,7 +126,7 @@ public partial class SoulUI
             At(2, blessing, JEnvKind.Blessing, owned, JEnvWarm),
             At(3, "恢复自然", JEnvKind.Restore, frame.Domain != E.None, JPaper),
             At(4, "回到所在", JEnvKind.Home, true, JPaper),
-            At(5, "观境 · O", JEnvKind.View, owned, JPale, true) };
+            At(5, "观境 · O", JEnvKind.View, EnvironmentRules.Has(frame.Collection, JEnvViewTarget(frame)), JPale, true) };
         int x = r.X;
         for (int i = 0; i < 5; i++)
         {
@@ -142,7 +152,7 @@ public partial class SoulUI
     private static Rectangle JEnvReaderRect(JEnvAreas areas)
     {
         var r = areas.Reader;
-        r.X += (int)(Jpx(34) * (1 - JOut(JElapsed(jEnvReaderAt, .235f))));
+        r.X += (int)(Jpx(34) * (1 - JOut(JUiElapsed(jEnvReaderAt, .235f))));
         return r;
     }
 
@@ -190,6 +200,7 @@ public partial class SoulUI
             Add("强度因子", JEnvWarm, 4);
             if (EnvironmentRules.Has(frame.Collection, id))
             {
+                Add(JEnvSource(frame, id), JPale, 4);
                 var st = EnvironmentRules.Strength(frame.Soul, id, frame.Natural);
                 Add($"共同 ×{st.Shared:0.##}　森林 ×{st.Forest:0.##}　领域 ×{st.Domain:0.##}", JPale);
                 Add($"适应性 ×{st.Adaptation:0.##}　合计 ×{st.Total:0.##}", JInk, 8);
@@ -205,7 +216,7 @@ public partial class SoulUI
     private static void DrawJEnvReader(JEnvFrame frame, JEnvAreas areas)
     {
         var r = JEnvReaderRect(areas);
-        float alpha = JOut(JElapsed(jEnvReaderAt, .235f));
+        float alpha = JOut(JUiElapsed(jEnvReaderAt, .235f));
         var ink = new Color(4, 17, 30);
         JBox(r.X, r.Y, r.Width, r.Height, ink * (.94f * alpha));
         JLine(r.Left, r.Top, r.Right, r.Top, JGold * (.39f * alpha));
@@ -214,7 +225,9 @@ public partial class SoulUI
         string title = jEnvHelpOpen ? "收集与常驻" : EnvironmentRules.MechanismNames[(int)frame.Reading];
         JText(jKai, JFit(jKai, title, Jpx(34), (int)Math.Max(1, close.Left - body.X - Jpx(12))),
             body.Left, r.Top + Jpx(51), Jpx(34), JEnvWarm * alpha);
-        DrawJEnvButtonBody(close, "收起 ×", true, JJade, alpha, false);
+        // 说明是从详解里打开的时候，这个按钮只收起说明、详解还在，文案要如实写「收起说明」；
+        // 直接从摘要打开说明时，收起就连整个阅读层一起收，才写「收起 ×」。
+        DrawJEnvButtonBody(close, jEnvHelpOpen && jEnvBeforeHelp >= 0 ? "收起说明" : "收起 ×", true, JJade, alpha, false);
         jEnvReaderScroll = Math.Clamp(jEnvReaderScroll, 0, JEnvReaderBody(frame, body, false).Limit);
         JTraitClip(body, jEnvFit, () => JEnvReaderBody(frame, body, true, alpha));
         if (jEnvHelpOpen) return;
@@ -227,14 +240,16 @@ public partial class SoulUI
 
     private static void DrawJEnvActions(JEnvFrame frame, JEnvAreas areas)
     {
-        if (jEnvReaderOpen) return;
+        float alpha = JRealmSummaryAlpha(frame.Reading) * JEnterAlpha();
+        if (jEnvReaderOpen || alpha <= .001f) return;
         foreach (var b in JEnvButtons(frame, areas.Actions, false))
-            DrawJEnvButtonBody(b.Rect, b.Label, b.Enabled, b.Color, JEnterAlpha(), true);
+            DrawJEnvButtonBody(b.Rect, b.Label, b.Enabled, b.Color, alpha, true);
     }
 
     private static (JEnvIntent Intent, bool Hit) JEnvActionsHit(JEnvFrame frame, JEnvAreas areas, Point p)
     {
-        if (jEnvReaderOpen || frame.Hits.Length == 0 || !areas.Actions.Contains(p)) return (default, false);
+        if (jEnvReaderOpen || frame.Hits.Length == 0 || JRealmSummaryAlpha(frame.Reading) < .999f ||
+            !areas.Actions.Contains(p)) return (default, false);
         foreach (var b in JEnvButtons(frame, areas.Actions, false))
             if (b.Rect.Contains(p)) return (b.Enabled ? b.Intent : default, true);
         return (default, false);

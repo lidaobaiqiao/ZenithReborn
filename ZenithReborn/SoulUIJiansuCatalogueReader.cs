@@ -234,7 +234,7 @@ public partial class SoulUI
         int perRow = Math.Max(1, w / Math.Max(1, size + gap));
         Color[] swatches = [new(104, 185, 243), new(233, 109, 120), new(138, 207, 147),
             new(194, 149, 238), new(239, 243, 235), new(243, 209, 103), new(245, 159, 90)];
-        float glow = JOut(JElapsed(jCatColourAt, .22f));
+        float glow = JOut(JUiElapsed(jCatColourAt, .22f));
         for (int i = 0; i < entry.Types.Count; i++)
         {
             int type = entry.Types[i];
@@ -284,7 +284,7 @@ public partial class SoulUI
         if (render)
         {
             int shown = displayed;
-            float swap = JElapsed(jCatColourAt, .14f);
+            float swap = JUiElapsed(jCatColourAt, .14f);
             if (jCatColourFrom > 0 && jCatColourFrom != shown && swap < 1f && jCatFrame != null)
                 JCatIcon(jCatColourFrom, iconAt, size, jCatFrame.Possessed.Contains(jCatColourFrom), JEnterAlpha() * (1f - swap));
             JCatIcon(shown, iconAt, size, true, JEnterAlpha() * (jCatColourFrom == shown ? 1f : (.35f + .65f * swap)));
@@ -323,7 +323,7 @@ public partial class SoulUI
                     jCatColourFrom = displayed;
                     catalogueType = 0;
                     jCatColour = act.Type;
-                    jCatColourAt = JNow;
+                    jCatColourAt = JUiNow;
                 }
                 break;
             case JCatActionKind.LocateStar:
@@ -433,7 +433,7 @@ public partial class SoulUI
 
         float fixedBottom = JCatReaderHead(entry, displayed, shifted, true);
         // 换剑 150ms：标题、实物图与短文按同一 type 同步换入；旧长文滚动量已在切换时清零。
-        jCatSwapAlpha = jCatSwapAt > 0 && JNow - jCatSwapAt < .15f ? JOut(JElapsed(jCatSwapAt, .15f)) : 1f;
+        jCatSwapAlpha = jCatSwapAt > 0 && JUiNow - jCatSwapAt < .15f ? JOut(JUiElapsed(jCatSwapAt, .15f)) : 1f;
         // 正文独立滚动与裁剪；图标与收起箭头固定在头部。上下文变化重排时滚动量钳到有效范围。
         int limit = Math.Max(0, (int)MathF.Ceiling(JCatReaderHeight(frame, entry, displayed, shifted, fixedBottom) - (shifted.Bottom - fixedBottom)));
         jCatReaderScroll = Math.Clamp(jCatReaderScroll, 0, limit);

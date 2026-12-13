@@ -122,10 +122,10 @@ public partial class SoulUI
         return (int)(content.Width * .365f);
     }
 
-    // 剑籍滑入进度 0–1：展开 235ms、收起 140ms；动效关闭时 JElapsed 直接给终值。
+    // 剑籍滑入进度 0–1：展开 235ms、收起 140ms；动效关闭时 JUiElapsed 直接给终值。
     private static float JCatReaderProgress()
     {
-        float t = JElapsed(jCatReaderAt, jCatReaderOpen ? .235f : .14f);
+        float t = JUiElapsed(jCatReaderAt, jCatReaderOpen ? .235f : .14f);
         return jCatReaderOpen ? JOut(t) : 1f - JOut(t);
     }
 
@@ -160,7 +160,7 @@ public partial class SoulUI
     private static void JCatSync(SoulItem soul)
     {
         // 入页时刻：进入图鉴页的第一帧记下，逐行落架从它起算。
-        if (page == SoulUIPages.Catalogue && jCatSeenPage != SoulUIPages.Catalogue) jCatEnterAt = JNow;
+        if (page == SoulUIPages.Catalogue && jCatSeenPage != SoulUIPages.Catalogue) jCatEnterAt = JUiNow;
         jCatSeenPage = page;
 
         // 区域值变化（环境页进入、清除区域、重置全部都会改它）：清理一次详情、架滚动与选色，保留区域显示本身。
@@ -168,7 +168,7 @@ public partial class SoulUI
         {
             jCatLastRegion = (int)catalogueRegion;
             jCatOpen = jCatReaderOpen = false;
-            jCatReaderAt = JNow;
+            jCatReaderAt = JUiNow;
             jCatReaderScroll = jCatScroll = 0;
             jCatColour = 0;
             jCatFullKey = "";
@@ -201,7 +201,7 @@ public partial class SoulUI
                 }
                 // 恢复查找前的架体滚动与剑籍状态。
                 jCatScroll = save.Scroll;
-                if (save.Open) { jCatOpen = jCatReaderOpen = true; jCatReaderAt = JNow; }
+                if (save.Open) { jCatOpen = jCatReaderOpen = true; jCatReaderAt = JUiNow; }
             }
             else if (hadWord) jCatScroll = 0;
             jCatWord = query;
@@ -225,7 +225,7 @@ public partial class SoulUI
                 {
                     jCatScrollSave = jCatScroll;
                     jCatOpen = jCatReaderOpen = true;
-                    jCatReaderAt = JNow;
+                    jCatReaderAt = JUiNow;
                     jCatReaderScroll = 0;
                     jCatFullKey = "";
                     jCatCenterRequest = entry.Number;
@@ -326,7 +326,7 @@ public partial class SoulUI
     private static Vector2 JCatSample(int number, Vector2 target)
     {
         if (!jCatMove.TryGetValue(number, out var move)) return target;
-        float t = JMove(JElapsed(move.At, move.Span));
+        float t = JMove(JUiElapsed(move.At, move.Span));
         if (t >= 1f)
         {
             jCatMove.Remove(number);
@@ -339,7 +339,7 @@ public partial class SoulUI
     private static float JCatBornAlpha(int number)
     {
         float at = jCatBorn.GetValueOrDefault(number, -100f);
-        return JOut(JElapsed(at, .125f));
+        return JOut(JUiElapsed(at, .125f));
     }
 
     // 推进每 Number 的布局动效：目标变化改从当前采样位置续走；新出现记淡入；消失记离场位置。
@@ -355,25 +355,25 @@ public partial class SoulUI
                 {
                     // 中断时从当前采样位置重新起步，不跳变。
                     Vector2 from = JCatSample(number, old);
-                    jCatMove[number] = (from, JNow, span);
+                    jCatMove[number] = (from, JUiNow, span);
                 }
             }
-            else jCatBorn[number] = JNow;
+            else jCatBorn[number] = JUiNow;
         }
         foreach (var (number, old) in jCatCenters)
             if (!layout.Centers.ContainsKey(number))
             {
                 // 离场项按消失那一刻的屏幕位置淡出，不可再点。
-                jCatGone[number] = (new Vector2(layout.Shelf.X + old.X, layout.Shelf.Y + old.Y - scroll), JNow);
+                jCatGone[number] = (new Vector2(layout.Shelf.X + old.X, layout.Shelf.Y + old.Y - scroll), JUiNow);
                 jCatMove.Remove(number);
             }
         jCatCenters.Clear();
         foreach (var (number, center) in layout.Centers) jCatCenters[number] = center;
         // 清理过期记录。
         foreach (var (number, born) in jCatBorn)
-            if (JNow - born > .2f) { jCatBorn.Remove(number); break; }
+            if (JUiNow - born > .2f) { jCatBorn.Remove(number); break; }
         foreach (var (number, gone) in jCatGone)
-            if (JNow - gone.Time > .12f) { jCatGone.Remove(number); break; }
+            if (JUiNow - gone.Time > .12f) { jCatGone.Remove(number); break; }
     }
 
     // ---------- 锚点与居中请求 ----------
@@ -414,7 +414,7 @@ public partial class SoulUI
     {
         if (!jCatOpen) return;
         jCatOpen = jCatReaderOpen = false;
-        jCatReaderAt = JNow;
+        jCatReaderAt = JUiNow;
         jCatReaderScroll = 0;
         jCatFullKey = "";
         jCatScroll = jCatScrollSave;
@@ -442,7 +442,7 @@ public partial class SoulUI
         else
         {
             jCatOpen = jCatReaderOpen = false;
-            jCatReaderAt = JNow;
+            jCatReaderAt = JUiNow;
             catalogueType = 0;
             jCatColour = 0;
             jCatReaderScroll = 0;
@@ -470,11 +470,11 @@ public partial class SoulUI
                 {
                     catalogueType = 0; jCatColour = 0; jCatReaderScroll = 0; jCatFullKey = "";
                     // 开着剑籍换剑：标题、实物图与短文按同一 type 同步换入 150ms，旧长文滚动量不带到新物品。
-                    jCatSwapAt = JNow;
+                    jCatSwapAt = JUiNow;
                 }
                 weaponFocus = intent.Number;
                 jCatOpen = jCatReaderOpen = true;
-                jCatReaderAt = JNow;
+                jCatReaderAt = JUiNow;
                 break;
             case JCatIntentKind.CloseReader:
                 JCatCloseReader();
@@ -485,7 +485,7 @@ public partial class SoulUI
                     jCatColourFrom = JCatDisplayed(frame, frame.Rows.First(e => e.Number == weaponFocus));
                     catalogueType = 0;
                     jCatColour = intent.Type;
-                    jCatColourAt = JNow;
+                    jCatColourAt = JUiNow;
                 }
                 break;
             case JCatIntentKind.Scope:
@@ -508,7 +508,7 @@ public partial class SoulUI
                 // 重置全部：旧字段的职责仍归 ResetWeaponCatalogue，本页临时选择一并清掉。
                 ResetWeaponCatalogue();
                 jCatOpen = jCatReaderOpen = false;
-                jCatReaderAt = JNow;
+                jCatReaderAt = JUiNow;
                 jCatScroll = jCatReaderScroll = 0;
                 jCatColour = 0;
                 jCatFullKey = "";
@@ -516,7 +516,7 @@ public partial class SoulUI
                 break;
             case JCatIntentKind.Menu:
                 jCatMenu = intent.Number;
-                jCatMenuAt = JNow;
+                jCatMenuAt = JUiNow;
                 jCatMenuScroll = 0;
                 break;
             case JCatIntentKind.MenuClose:
@@ -705,7 +705,7 @@ public partial class SoulUI
             if (intent.Kind == JCatIntentKind.Open)
             {
                 jCatPressedNumber = intent.Number;
-                jCatPressedAt = JNow;
+                jCatPressedAt = JUiNow;
                 JCatApply(intent, soul, frame, layout);
                 return true;
             }

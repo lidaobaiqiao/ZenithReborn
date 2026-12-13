@@ -123,8 +123,7 @@ public partial class SoulUI
                 case SoulUIPages.Environments:
                     // 画景铺满全屏（0,0,JWidth,JHeight）。先刷新本帧快照（只算数据不画；查找可能改了查阅目标），
                     // 按快照的查阅境读一份画景快照并铺底，最后题名、正文与长卷叠在景上。
-                    JEnvSyncSearch(JEnvSnapshot(soul));
-                    var shot = ReadJRealmShot(soul, JEnvSnapshot(soul).Reading, f);
+                    var shot = ReadJRealmShot(soul, JEnvRead(soul).Reading, f);
                     DrawJRealm(shot, f);
                     // 观境展开时页面自己的题名、摘要、按钮与长卷随公共文字一起退去：画景不受影响。
                     jOpacity = JRealmChrome;

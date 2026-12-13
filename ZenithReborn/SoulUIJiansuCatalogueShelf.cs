@@ -209,7 +209,7 @@ public partial class SoulUI
     private static void JCatDrawMenu(JCatFrame frame, JCatLayout layout, JPageFrame f)
     {
         if (jCatMenu < 0) return;
-        float open = JOut(JElapsed(jCatMenuAt, .15f));
+        float open = JOut(JUiElapsed(jCatMenuAt, .15f));
         var (options, selected, bounds) = JCatMenuData(frame, layout);
         int itemH = (int)Jpx(40);
         int fullH = options.Length * itemH + (int)Jpx(16);
@@ -371,7 +371,7 @@ public partial class SoulUI
                 jCatPrevHover = jCatHoverNumber;
                 jCatPrevHoverAt = jCatHoverAt;
                 jCatHoverNumber = hoverNumber;
-                jCatHoverAt = JNow;
+                jCatHoverAt = JUiNow;
             }
             jCatHint = "";
             float cellW = shelf.Width / (float)layout.Columns;
@@ -412,9 +412,9 @@ public partial class SoulUI
                 bool hover = entry.Number == hoverNumber;
 
                 // 悬停 6px 升起；按压压至 92% 回弹；选中标记 140ms 画出。
-                float lift = hover ? Jpx(6) * JOut(JElapsed(jCatHoverAt, .09f)) : 0;
+                float lift = hover ? Jpx(6) * JOut(JUiElapsed(jCatHoverAt, .09f)) : 0;
                 if (entry.Number == jCatPrevHover)
-                    lift = Math.Max(lift, Jpx(6) * (1f - JOut(JElapsed(jCatPrevHoverAt, .11f))));
+                    lift = Math.Max(lift, Jpx(6) * (1f - JOut(JUiElapsed(jCatPrevHoverAt, .11f))));
                 float scale = entry.Number == jCatPressedNumber ? JPressScale(jCatPressedAt) : 1f;
                 at.Y -= lift;
 
@@ -449,7 +449,7 @@ public partial class SoulUI
             // 离场项：短淡出，不可点。
             foreach (var (number, gone) in jCatGone)
             {
-                float fade = 1f - JOut(JElapsed(gone.Time, .095f));
+                float fade = 1f - JOut(JUiElapsed(gone.Time, .095f));
                 if (fade <= .01f) continue;
                 bool wasOwned = frame.Possessed.Contains(WeaponCatalogue.All.FirstOrDefault(e => e.Number == number)?.Type ?? 0);
                 JCatIcon(WeaponCatalogue.All.FirstOrDefault(e => e.Number == number)?.Type ?? 0,

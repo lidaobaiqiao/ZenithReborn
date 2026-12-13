@@ -75,9 +75,13 @@ function rasterize(contours) {
     for (let k = 0; k + 1 < xs.length; k++) {
       winding += xs[k][1];
       if (winding === 0) continue;
+      // 轮廓是整字的绝对像素位置，写进位图前要减去字形最左列（left）。
+      // 不减的话，左承不为 0 的字形（数字、字母、部分标点）会整体右移，右缘超出位图宽度的部分被丢掉：
+      // 楷体的「1」左承 5、宽 10，只剩左上的起笔；「2」「9」右缘被切平。
       for (let px = Math.floor(xs[k][0]); px <= Math.floor(xs[k + 1][0]); px++) {
         const cover = Math.min(xs[k + 1][0], px + 1) - Math.max(xs[k][0], px);
-        if (cover > 0 && px >= 0 && px < w) alpha[py * w + px] += cover / SS;
+        const col = px - left;
+        if (cover > 0 && col >= 0 && col < w) alpha[py * w + col] += cover / SS;
       }
     }
   }

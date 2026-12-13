@@ -39,13 +39,15 @@ public sealed class SoulInkFont
 
     /// <summary>烘焙时的字号（像素）；实际绘制按 目标字号 / BakeSize 缩放。</summary>
     public float BakeSize { get; private set; }
+    /// <summary>图集名（如 "InkBody"）。只用于诊断信息：缺字记录按它区分是哪一套图集缺的。</summary>
+    public string Name { get; private set; } = "";
     public int Count => glyphs.Count;
     public bool Valid => texture?.Value != null && glyphs.Count > 0 && BakeSize > 0f;
 
     /// <summary>按名字加载一套图集（如 "InkTitle"）。图集或度量缺失时返回空壳，绝不抛异常。</summary>
     public static SoulInkFont Load(string name)
     {
-        var font = new SoulInkFont(ModContent.Request<Texture2D>(Folder + name, AssetRequestMode.ImmediateLoad));
+        var font = new SoulInkFont(ModContent.Request<Texture2D>(Folder + name, AssetRequestMode.ImmediateLoad)) { Name = name };
         try
         {
             byte[] data = ModContent.GetInstance<ZenithReborn>().GetFileBytes("Assets/UI/Ink/" + name + ".bin");

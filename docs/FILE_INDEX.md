@@ -4,9 +4,9 @@
 
 ```text
 生成命令 : python checks/build_file_index.py      （配套审计：python checks/map_audit.py）
-生成时间 : 2026-12-13 00:15:12
+生成时间 : 2026-12-13 22:06:00
 数据来源 : docs/archive/codebase-map-survey-2026-11-03/ 下 9 份分组调查报告（A~I）的六列索引表
-索引条目 : 1102 条（去重合并 4 次重复出现；报告未覆盖的人工补写 389 条）
+索引条目 : 1194 条（去重合并 4 次重复出现；报告未覆盖的人工补写 481 条）
 覆盖口径 : 仓库内全部自有文件，与 checks/map_audit.py 的分母一致
 排除目录 : artifacts/  bin/  obj/  */__pycache__/  *.pyc  *-profile/  *-playtest/  .git/
            编辑器与代理本机配置 .idea/  .claude/  .codebuddy/  .workbuddy/  .agent-teams/  workbuddy-proxy/
@@ -192,7 +192,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/SoulGauntletSnapshot.cs` | 魂域连战个人快照 | 终局 / 网络 | 限定波次、剩余数量、休整和通关帧数的读写边界 | SoulGauntletTrial、SoulTrialNetwork | 160开发中 |
 | `ZenithReborn/SoulGauntletTrial.cs` | 魂域连战进度与成绩 | 终局 / 试炼 | 单机和专服波次、休整、成员归属、断线清场和角色最快成绩 | SoulTrialArena、SoulGauntletFoe、SoulTrialNetwork | 160开发中 |
 | `ZenithReborn/SoulInfoLayout.cs` | 静态类 | UI 基础设施 | `Columns`、`Tile` 宫格、`MasterDetail` 主从分栏、`Ease/Approach` | `SoulUIArchive`、`SoulUICurseUnlocks`、`SoulUIMemories`、`SoulUIInformation`、`EnvironmentUI` | 已验证 |
-| `ZenithReborn/SoulInkFont.cs` | 离线烘焙字形绘制器 | 界面 / 字体 | 加载 Assets/UI/Ink 下的字形图集与度量，逐字贴图绘制横排与竖排文字；不经过游戏字体，未烘焙字符跳过 | SoulUI、InkFontRenderCheck | 图形客户端最小验证通过 |
+| `ZenithReborn/SoulInkFont.cs` | 离线烘焙字形绘制器 | 界面 / 字体 | 加载 Assets/UI/Ink 下的字形图集与度量，逐字贴图绘制横排与竖排文字，不经过游戏字体；Covers 判断一段文字是否整段收齐，图集外的字由 SoulUI.JText 逐字退回游戏字体并记入缺字记录 | SoulUI、InkFontRenderCheck | 图形客户端最小验证通过 |
 | `ZenithReborn/SoulInput.cs` | 静态类 + ModPlayer | UI 基础设施 | 鼠标捕获/屏蔽/还原时序，阻止点击穿透到世界；`SetControls` 禁使用键 | `SoulUI`（Capture/Begin/End/Restore） | 已验证 |
 | `ZenithReborn/SoulItem.cs` | ModItem（partial 主分部） | 数据模型 | 剑魂物品本体：5 组槽位数组、槽号映射、容量/效力/射程、`TrySwapHost`、存读档与网络 | `SoulSupport`、`SoulProgress`、`SoulCurses`、`SoulDifficulty`、`SoulUI`、`SoulArmoryLayout` | 已验证 |
 | `ZenithReborn/SoulItemJiansuPositions.cs` | 剑宿阵型存档和装备同步 | 剑魂 / 存档 | 按稳定编号记录天幕坐标与阵型，兼容无坐标旧档、克隆、重铸和前缀重建，随正式装备更新三端同步 | SoulItem、SoulUIJiansuView、HeroPrefixCompat | 阶段 D |
@@ -249,19 +249,39 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/SoulUIJiansu.cs` | 剑宿帧入口与顶栏 | 界面 / 剑宿 | 每帧排出星位、剑库与书签占位后按观星或常驻路径绘制，统一画布坐标、字体批次、像素武器与旧界面回退；顶栏含页签、排布／寄宿、「更多」与设置菜单，世界难度的确认和取消在提示期间优先处理 | SoulUI、SoulUIJiansuSky、SoulUIJiansuPanels、SoulUIJiansuLibrary | 交互 V2 |
 | `ZenithReborn/SoulUIJiansuArrangement.cs` | 剑宿排布输入 | 界面 / 剑宿 | 屏蔽游戏输入前处理选星、拖动、预设和归位，松手提交单星坐标 | SoulJiansuPlacement、SoulItemJiansuPositions、SoulInput | 阶段 D |
 | `ZenithReborn/SoulUIJiansuAtmosphere.cs` | 剑宿星空氛围 | 界面 / 剑宿 | 读取界面状态得到每帧只读快照，平滑鼠标视差，绘制分层星点与近尘；觉醒进度首次绘制取真实状态，之后只在时钟前进时渐变 | SoulUIJiansuNebula、SoulUIJiansuMeteors | 星空 V3 |
+| `ZenithReborn/SoulUIJiansuBooks.cs` | 剑宿三页公共分发 | 界面 / 剑宿 | 成长、环境、图鉴三页新版的公共层：每帧一份帧数据（内容区、指针、滚轮、按下沿、裁剪矩阵）、五个契约入口的调度、逐层退出与复位、批次与顶栏 | SoulUIJiansuGrowth*、SoulUIJiansuEnvironment*、SoulUIJiansuCatalogue* | G234 |
+| `ZenithReborn/SoulUIJiansuCatalogue.cs` | 剑宿图鉴页 | 界面 / 剑宿 | 图鉴页的主文件：统一状态（快照、意图、导航、排序过滤、阅读位置）与外部定位的消费；旧版字段仍由 SoulUIWeaponCatalogue.cs 管理 | SoulUIJiansuCatalogueShelf、SoulUIJiansuCatalogueReader、WeaponCatalogue | G234 |
+| `ZenithReborn/SoulUIJiansuCatalogueReader.cs` | 剑宿剑籍 | 界面 / 剑宿 | 图鉴页的剑籍读面：颜色行、按阅读顺序排布、统一测量与绘制、独立滚动与裁剪；动作以意图交回图鉴页应用 | SoulUIJiansuCatalogue、WeaponCatalogue | G234 |
+| `ZenithReborn/SoulUIJiansuCatalogueShelf.cs` | 剑宿图鉴架 | 界面 / 剑宿 | 图鉴页的工具行、下拉、空结果、架体、物品图标、悬停与滚动条；布局只输出可点矩形与每格圆心，点击交回意图 | SoulUIJiansuCatalogue | G234 |
 | `ZenithReborn/SoulUIJiansuCompact.cs` | 剑宿窄屏排版 | 界面 / 剑宿 | 按实际像素缩放调整页签、剑库、底部提示和详情，保留天幕与剑位投影 | SoulUIJiansu、SoulUIJiansuLibrary、SoulUIJiansuPanels | 交互语言 |
 | `ZenithReborn/SoulUIJiansuDetailMotion.cs` | 剑宿剑籍与详情过渡 | 界面 / 剑宿 | 宽屏剑籍的建立、切换、退场与拖动暂藏，入场和退场未完成时拦住按钮；紧凑档沿用金丝引线、旧详情淡出、竖排标题、分段出现和换剑对比 | SoulUIJiansuMotion、SoulUIJiansuPanels | 交互 V2 |
+| `ZenithReborn/SoulUIJiansuEnvironment.cs` | 剑宿环境页 | 界面 / 剑宿 | 环境页的主文件：五个契约入口、每帧快照、查找与图鉴定向进入的同步，以及全页唯一的写操作（展开领域、恢复自然、常驻开关） | SoulUIJiansuEnvironmentScroll、SoulUIJiansuEnvironmentReader、EnvironmentRules | G234 |
+| `ZenithReborn/SoulUIJiansuEnvironmentReader.cs` | 剑宿环境阅读层 | 界面 / 剑宿 | 环境页的题签、摘要、轻操作行与按需读面（详解、收集与常驻规则）；量行与命中不提交绘制 | SoulUIJiansuEnvironment | G234 |
+| `ZenithReborn/SoulUIJiansuEnvironmentScene.cs` | 剑宿环境静态备位 | 界面 / 剑宿 | 环境页的程序画景备位：月景、远山、近景、特征物四层静态底景；现行环境页由画景组铺满，本文件平时不参与绘制 | SoulUIJiansuEnvironment、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/SoulUIJiansuEnvironmentScroll.cs` | 剑宿诸境长卷 | 界面 / 剑宿 | 诸境长卷与行首：线描印记、区间与单条选中线，布局和命中共享实画位置 | SoulUIJiansuEnvironment | G234 |
 | `ZenithReborn/SoulUIJiansuEvents.cs` | 剑宿事件动效 | 界面 / 剑宿 | 寄宿与取回的物品轨迹、星芒涟漪、成轨和光点传播 | SoulUIJiansuMotion、SoulUIJiansuHosting | 交互语言 |
 | `ZenithReborn/SoulUIJiansuFormation.cs` | 剑宿星座与落点提示 | 界面 / 剑宿 | 按族提取最短生成树，展示拖动前后剑魂攻速 | SoulUIJiansuEvents、SoulUIJiansuHosting | 交互语言 |
+| `ZenithReborn/SoulUIJiansuGrowth.cs` | 剑宿成长页 | 界面 / 剑宿 | 成长页的主文件：五个契约入口、只读快照、局部状态（章节、选中的印、读面开关）、意图派发与外部定向；只组织这枚剑魂自己的进度 | SoulUIJiansuGrowthView、SoulUIJiansuGrowthReader、SoulJourney、SoulMemoryStories | G234 |
+| `ZenithReborn/SoulUIJiansuGrowthReader.cs` | 剑宿成长阅读层 | 界面 / 剑宿 | 成长页读面：右侧可滚阅读区、段落与动作的测量、命中检测，以及封印、旅程、外域、剑位与魂芯的文案；绘制不执行请求 | SoulUIJiansuGrowth | G234 |
+| `ZenithReborn/SoulUIJiansuGrowthView.cs` | 剑宿成长舞台 | 界面 / 剑宿 | 成长页的视图：百分比布局、中心剑魂晶体、六枚封印、二级导航与章节条、旅程行、剑位与魂芯选择器、试炼入口和外域留痕；只画与产出悬停区 | SoulUIJiansuGrowth | G234 |
 | `ZenithReborn/SoulUIJiansuHosting.cs` | 剑宿寄宿输入 | 界面 / 剑宿 | 预览天幕落点与剑星交换，锁定原背包物品，复用真实寄宿和取回流程 | SoulUIJiansuLibrary、SoulDomainUI、SoulJiansuPlacement | 阶段 E |
 | `ZenithReborn/SoulUIJiansuLibrary.cs` | 剑宿剑库与剑珠 | 界面 / 剑宿 | 宽屏排出单列剑珠并管理书签：按下只记来源、移过阈值才起拖、原地抬起才开关剑籍，筛选与排序走菜单；紧凑档仍是分组列表的绘制、筛选和滚动。每帧开头算一次书签占位，供天幕避让共用 | SoulUIJiansu、SoulUIJiansuHosting、SoulUIJiansuDetailMotion、SoulArmoryPreview | 交互 V2 |
 | `ZenithReborn/SoulUIJiansuMeteors.cs` | 剑宿流星 | 界面 / 剑宿 | 稀疏调度微流星和银白流星，避开剑星、当前可见的书签和剑籍，观星时只避让剑星；不进入寄宿飞行 | SoulUIJiansuAtmosphere、SoulUIJiansuLibrary | 星空 V3 |
 | `ZenithReborn/SoulUIJiansuMotion.cs` | 剑宿时序和联动 | 界面 / 剑宿 | 客户端动效偏好、游戏时间、焦点切换、滚动定位与可打断的位置过渡 | SoulUIJiansu、SoulUIJiansuLibrary | 交互语言 |
 | `ZenithReborn/SoulUIJiansuNavigation.cs` | 剑宿跨页导航 | 界面 / 剑宿 | 共享顶栏、页签切换、工具入口和浏览历史，正文保留各页阅读位置 | SoulUI、SoulUIJiansu、SoulUIPages、SoulDomainUI | 交互 |
 | `ZenithReborn/SoulUIJiansuNebula.cs` | 剑宿星云 | 界面 / 剑宿 | 生成云层、噪声和远星纹理，用 ZRJiansuNebula 合成内部流动，失败时退回静态底图 | ZRJiansuNebula.fx | 星空 V3 |
+| `ZenithReborn/SoulUIJiansuPageMotion.cs` | 剑宿切页动效 | 界面 / 剑宿 | 五页共用的切页动效：页签线滑行与回弹、页面入场相位、点当前页的按压、回到剑阵时剑珠图标的亮度恢复与落位 | SoulUIJiansu、SoulUIJiansuBooks、SoulUIJiansuTraits | G234 |
 | `ZenithReborn/SoulUIJiansuPanels.cs` | 剑宿详情栏 | 界面 / 剑宿 | 展示有效寄宿、逐剑数值、族阶位、下一目标和取回按钮 | SoulUIJiansuHosting、BondSnapshot、SoulProgress | 阶段 E |
+| `ZenithReborn/SoulUIJiansuRealmArt.cs` | 剑宿三层画景 | 界面 / 剑宿 | 环境页画景的总入口：远景、中景、近景共用同一个镜头比率换景，文字与状态行不随景物移位 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmScene、SoulUIJiansuRealmMotion | G234 |
+| `ZenithReborn/SoulUIJiansuRealmAsset.cs` | 剑宿画景素材加载 | 界面 / 剑宿 | 按境的目录键加载远、中、近三层插画（可选光罩与单幅），缺的层返回空值交给程序绘制；另管左侧读面与底部墨雾 | ModContent.Request、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/SoulUIJiansuRealmBridge.cs` | 剑宿观境与画景事件 | 界面 / 剑宿 | 观境与画景的事件层：按住 O 临时观境、每帧一份画景快照（换景时旧境与新境）、新收藏境的初见；只读领域和常驻，不回写查阅焦点 | SoulUIJiansuRealmArt、SoulUIJiansuEnvironment | G234 |
+| `ZenithReborn/SoulUIJiansuRealmMotion.cs` | 剑宿画景动效 | 界面 / 剑宿 | 画景的动效层：静置微动粒子（萤火、雪、火星、孢子、水光、尘）与初见分镜；按固定种子采样瞬时位置，不保存逐帧状态 | SoulUIJiansuRealmArt、SoulUIJiansuRealmBridge | G234 |
+| `ZenithReborn/SoulUIJiansuRealmScene.cs` | 剑宿程序画景 | 界面 / 剑宿 | 二十一境的构图常量表（四色、焦点与构图类别）与程序绘制的天空、主光、远山、中景、近景，是缺层时的兜底 | SoulUIJiansuRealmArt | G234 |
 | `ZenithReborn/SoulUIJiansuSearch.cs` | 剑宿页内查找 | 界面 / 剑宿 | 接收游戏文字输入，按页保留剑库、武器图鉴、特性和环境查询，切页或关闭释放键盘焦点 | SoulUIJiansuLibrary、SoulUIWeaponCatalogue、SoulUIArchive、EnvironmentUI | 交互 |
 | `ZenithReborn/SoulUIJiansuSky.cs` | 剑宿天幕绘制 | 界面 / 剑宿 | 静态底图退路、二十八宿、观星与辨剑状态、暂停和暗位，调用成轨与焦点动画；宿名只避让剑星与当前可见的界面，观星时只避让剑星 | SoulUIJiansuAtmosphere、SoulInkFont | 星空 V3 |
+| `ZenithReborn/SoulUIJiansuTraitIndex.cs` | 剑宿特性索引列 | 界面 / 剑宿 | 特性名录的分类索引列、工具行与空结果：只排布局、绘制，并把点击翻译成意图，不改页面状态 | SoulUIJiansuTraits | G1 |
+| `ZenithReborn/SoulUIJiansuTraitReader.cs` | 剑宿特性正文 | 界面 / 剑宿 | 特性名录的阅读区：一列可展开的行，行测量、展开正文、滚动锚点、正文淡入，绘制和命中共用同一份布局 | SoulUIJiansuTraits | G1 |
+| `ZenithReborn/SoulUIJiansuTraits.cs` | 剑宿特性名录 | 界面 / 剑宿 | 宽屏特性名录的主文件：页面骨架、状态、每帧快照、玩家短文案、附加内容（诅咒挂封印解锁、剑灵挂名册）、意图的应用与逐层退出；整页只读 | SoulUIJiansuTraitIndex、SoulUIJiansuTraitReader、SoulTraits | G1 |
 | `ZenithReborn/SoulUIJiansuView.cs` | 剑宿只读剑位视图 | 界面 / 剑宿 | 映射正式布局和成轨结果，预览拖动让位、双星换位及出剑次序 | SoulJiansuLayout、SoulJiansuTracks、WeaponFamilyTags | 阶段 B |
 | `ZenithReborn/SoulUIJourney.cs` | UI partial | 成长 / 操作 | 旅程卡导航/原魂芯入口、共享章节排版；封印焦点延迟到新分组完成测量后定位，不用旧路线高度裁剪 | SoulJourney、SoulMemoryStories、SoulUIMemories | 候选验证中 |
 | `ZenithReborn/SoulUILibrary.cs` | partial 分部 | 军械库列表 | `LibraryBounds`、`ArmoryLibraryItems`（筛选/排序）、`DrawArmoryLibrary`、旧物 `DrawLibrary` | `SoulItem.CanHost`、`SelectArmoryCandidate`、`SoulVisuals.Tint` | 已验证 |
@@ -308,7 +328,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/WoodPlayer.cs` | ModPlayer + ModBuff ×2 | 木质族 | 成长字段与同步（action 4）、生命/防御/减伤/回复、治疗预算、`Ready` 冷却 | `ForestPower`、`WoodCombat`、`EnvironmentPlayer` | 已验证 |
 | `ZenithReborn/WoodTypes.cs` | 静态表 + GlobalItem | 木质族 | 8 把名册、`WoodLoadout`（S/生命）、掩码、`Evaluate`、八条特性文案、tooltip | `SoulSupport.FamilyItems`、`WoodCrown`、`HardOreTypes`/`WeaponFamilies` 兜底文案 | 已验证 |
 | `ZenithReborn/ZenithReborn.cs` | Mod 入口类 | 装配/网络 | 注册 P/O 键位；`HandlePacket` 分发 action 1-12 到 9 个业务模块 | `AttachmentStory`、`SoulProgress`、`SoulBossCredit`、`BlessingPlayer`、`LunarSummonRecovery`、`WoodCombat`、`EnvironmentPlayer` | 已验证 |
-| (合计) | 261 条 |  |  |  |  |
+| (合计) | 281 条 |  |  |  |  |
 
 ---
 
@@ -378,8 +398,78 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/Assets/UI/Ink/InkTitle.png` | 标题字形图集 | 界面 / 字体 | 思源宋体 Heavy 72px 字形贴图，供 SoulInkFont 逐字贴图 | SoulInkFont、build_ink_font_atlas.js | 图形客户端最小验证通过 |
 | `ZenithReborn/Assets/UI/Ink/LXGWWenKai-OFL.txt` | 霞鹜文楷许可 | 界面 / 字体 | 霞鹜文楷的版权声明和 SIL OFL 1.1 正文 | SOURCES.md、InkKai.png | 阶段 A |
 | `ZenithReborn/Assets/UI/Ink/NotoSerifSC-OFL.txt` | Noto Serif SC 许可 | 界面 / 字体 | Noto Serif SC 的版权声明和 SIL OFL 1.1 正文 | SOURCES.md、InkBody.png | 阶段 A |
+| `ZenithReborn/Assets/UI/Ink/RealmTitle.bin` | 境名字形度量 | 界面 / 字体 | RealmTitle 的字号、字位、前进宽度与基线偏移，文件头 INKF1 | SoulInkFont、build_ink_font_atlas.js | G234 |
+| `ZenithReborn/Assets/UI/Ink/RealmTitle.png` | 境名字形图集 | 界面 / 字体 | Noto Serif SC 2.003-H1、字重 500、72px 的 21 境题名字形贴图，独立于标题图集 | SoulInkFont、build_ink_font_atlas.js | G234 |
 | `ZenithReborn/Assets/UI/Ink/SOURCES.md` | 字形来源与复烘命令 | 界面 / 字体 | 记录图集所用上游字体、版本、SHA-256、许可证、烘焙命令，以及只写日志的文字不进字集的约定 | build_ink_charset.py、build_ink_font_atlas.js | 阶段 A |
 | `ZenithReborn/Assets/UI/Ink/SourceHanSerif-OFL.txt` | 思源宋体许可 | 界面 / 字体 | 思源宋体的 SIL OFL 1.1 正文 | SOURCES.md、InkTitle.png | 阶段 A |
+| `ZenithReborn/Assets/UI/Jiansu/Growth/Crystal.png` | 剑宿成长页剑魂晶体 | 界面 / 剑宿 | 176×496 的剑魂晶体贴图，画在成长页舞台中心，外面随光晕参数提亮 | SoulUIJiansuGrowthView | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/Glyphs.png` | 剑宿诸境印记图集 | 界面 / 剑宿 | 512×256 的线描印记图集，诸境长卷上每境的印记从这里取 | SoulUIJiansuEnvironmentScroll | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/ShadeHorizontal.png` | 剑宿画景横向墨雾 | 界面 / 剑宿 | 256×1 的横向明暗条，铺满画幅后给底部压暗；纯观境时撤去 | SoulUIJiansuRealmAsset | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/ShadeVertical.png` | 剑宿画景竖向墨雾 | 界面 / 剑宿 | 1×256 的竖向明暗条，铺满画幅后给左侧读面压暗；纯观境时撤去 | SoulUIJiansuRealmAsset | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/caverns/Far.png` | 剑宿画景·万古晶窟远景 | 界面 / 剑宿 | 「万古晶窟」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/caverns/Mid.png` | 剑宿画景·万古晶窟中景 | 界面 / 剑宿 | 「万古晶窟」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/caverns/Near.png` | 剑宿画景·万古晶窟近景 | 界面 / 剑宿 | 「万古晶窟」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/corruption/Far.png` | 剑宿画景·紫渊远景 | 界面 / 剑宿 | 「紫渊」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/corruption/Mid.png` | 剑宿画景·紫渊中景 | 界面 / 剑宿 | 「紫渊」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/corruption/Near.png` | 剑宿画景·紫渊近景 | 界面 / 剑宿 | 「紫渊」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/crimson/Far.png` | 剑宿画景·绛月荒原远景 | 界面 / 剑宿 | 「绛月荒原」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/crimson/Mid.png` | 剑宿画景·绛月荒原中景 | 界面 / 剑宿 | 「绛月荒原」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/crimson/Near.png` | 剑宿画景·绛月荒原近景 | 界面 / 剑宿 | 「绛月荒原」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/desert/Far.png` | 剑宿画景·金沙落日远景 | 界面 / 剑宿 | 「金沙落日」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/desert/Mid.png` | 剑宿画景·金沙落日中景 | 界面 / 剑宿 | 「金沙落日」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/desert/Near.png` | 剑宿画景·金沙落日近景 | 界面 / 剑宿 | 「金沙落日」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/dungeon/Far.png` | 剑宿画景·苍白王庭远景 | 界面 / 剑宿 | 「苍白王庭」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/dungeon/Mid.png` | 剑宿画景·苍白王庭中景 | 界面 / 剑宿 | 「苍白王庭」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/dungeon/Near.png` | 剑宿画景·苍白王庭近景 | 界面 / 剑宿 | 「苍白王庭」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/forest/Far.png` | 剑宿画景·月下幽林远景 | 界面 / 剑宿 | 「月下幽林」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/forest/Mid.png` | 剑宿画景·月下幽林中景 | 界面 / 剑宿 | 「月下幽林」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/forest/Near.png` | 剑宿画景·月下幽林近景 | 界面 / 剑宿 | 「月下幽林」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/glowing_mushroom/Far.png` | 剑宿画景·幽蓝梦境远景 | 界面 / 剑宿 | 「幽蓝梦境」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/glowing_mushroom/Mid.png` | 剑宿画景·幽蓝梦境中景 | 界面 / 剑宿 | 「幽蓝梦境」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/glowing_mushroom/Near.png` | 剑宿画景·幽蓝梦境近景 | 界面 / 剑宿 | 「幽蓝梦境」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/hallow/Far.png` | 剑宿画景·琉璃天境远景 | 界面 / 剑宿 | 「琉璃天境」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/hallow/Mid.png` | 剑宿画景·琉璃天境中景 | 界面 / 剑宿 | 「琉璃天境」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/hallow/Near.png` | 剑宿画景·琉璃天境近景 | 界面 / 剑宿 | 「琉璃天境」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/ice/Far.png` | 剑宿画景·冰封秘境远景 | 界面 / 剑宿 | 「冰封秘境」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/ice/Mid.png` | 剑宿画景·冰封秘境中景 | 界面 / 剑宿 | 「冰封秘境」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/ice/Near.png` | 剑宿画景·冰封秘境近景 | 界面 / 剑宿 | 「冰封秘境」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/jungle/Far.png` | 剑宿画景·翠雨千林远景 | 界面 / 剑宿 | 「翠雨千林」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/jungle/Mid.png` | 剑宿画景·翠雨千林中景 | 界面 / 剑宿 | 「翠雨千林」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/jungle/Near.png` | 剑宿画景·翠雨千林近景 | 界面 / 剑宿 | 「翠雨千林」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/jungle_temple/Far.png` | 剑宿画景·失落神国远景 | 界面 / 剑宿 | 「失落神国」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/jungle_temple/Mid.png` | 剑宿画景·失落神国中景 | 界面 / 剑宿 | 「失落神国」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/jungle_temple/Near.png` | 剑宿画景·失落神国近景 | 界面 / 剑宿 | 「失落神国」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/ocean/Far.png` | 剑宿画景·星落潮汐远景 | 界面 / 剑宿 | 「星落潮汐」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/ocean/Mid.png` | 剑宿画景·星落潮汐中景 | 界面 / 剑宿 | 「星落潮汐」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/ocean/Near.png` | 剑宿画景·星落潮汐近景 | 界面 / 剑宿 | 「星落潮汐」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/snow/Far.png` | 剑宿画景·永夜极光远景 | 界面 / 剑宿 | 「永夜极光」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/snow/Mid.png` | 剑宿画景·永夜极光中景 | 界面 / 剑宿 | 「永夜极光」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/snow/Near.png` | 剑宿画景·永夜极光近景 | 界面 / 剑宿 | 「永夜极光」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/space/Far.png` | 剑宿画景·天穹之外远景 | 界面 / 剑宿 | 「天穹之外」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/space/Mid.png` | 剑宿画景·天穹之外中景 | 界面 / 剑宿 | 「天穹之外」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/space/Near.png` | 剑宿画景·天穹之外近景 | 界面 / 剑宿 | 「天穹之外」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underground/Far.png` | 剑宿画景·树根之下远景 | 界面 / 剑宿 | 「树根之下」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underground/Mid.png` | 剑宿画景·树根之下中景 | 界面 / 剑宿 | 「树根之下」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underground/Near.png` | 剑宿画景·树根之下近景 | 界面 / 剑宿 | 「树根之下」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underground_corruption/Far.png` | 剑宿画景·深渊之眼远景 | 界面 / 剑宿 | 「深渊之眼」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underground_corruption/Mid.png` | 剑宿画景·深渊之眼中景 | 界面 / 剑宿 | 「深渊之眼」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underground_corruption/Near.png` | 剑宿画景·深渊之眼近景 | 界面 / 剑宿 | 「深渊之眼」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underground_crimson/Far.png` | 剑宿画景·赤色回廊远景 | 界面 / 剑宿 | 「赤色回廊」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underground_crimson/Mid.png` | 剑宿画景·赤色回廊中景 | 界面 / 剑宿 | 「赤色回廊」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underground_crimson/Near.png` | 剑宿画景·赤色回廊近景 | 界面 / 剑宿 | 「赤色回廊」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underground_desert/Far.png` | 剑宿画景·沉砂王陵远景 | 界面 / 剑宿 | 「沉砂王陵」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underground_desert/Mid.png` | 剑宿画景·沉砂王陵中景 | 界面 / 剑宿 | 「沉砂王陵」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underground_desert/Near.png` | 剑宿画景·沉砂王陵近景 | 界面 / 剑宿 | 「沉砂王陵」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underground_hallow/Far.png` | 剑宿画景·晶辉圣堂远景 | 界面 / 剑宿 | 「晶辉圣堂」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underground_hallow/Mid.png` | 剑宿画景·晶辉圣堂中景 | 界面 / 剑宿 | 「晶辉圣堂」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underground_hallow/Near.png` | 剑宿画景·晶辉圣堂近景 | 界面 / 剑宿 | 「晶辉圣堂」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underground_jungle/Far.png` | 剑宿画景·翡翠深庭远景 | 界面 / 剑宿 | 「翡翠深庭」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underground_jungle/Mid.png` | 剑宿画景·翡翠深庭中景 | 界面 / 剑宿 | 「翡翠深庭」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underground_jungle/Near.png` | 剑宿画景·翡翠深庭近景 | 界面 / 剑宿 | 「翡翠深庭」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underworld/Far.png` | 剑宿画景·熔火深渊远景 | 界面 / 剑宿 | 「熔火深渊」的远景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underworld/Mid.png` | 剑宿画景·熔火深渊中景 | 界面 / 剑宿 | 「熔火深渊」的中景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Realms/underworld/Near.png` | 剑宿画景·熔火深渊近景 | 界面 / 剑宿 | 「熔火深渊」的近景实图，1056×696；缺这一层时由程序绘制补上 | SoulUIJiansuRealmAsset、SoulUIJiansuRealmArt | G234 |
+| `ZenithReborn/Assets/UI/Jiansu/Traits/OpenWash.png` | 剑宿特性条目展开底纹 | 界面 / 剑宿 | 128×1 的横向底纹，铺在展开的特性条目正文之下 | SoulUIJiansuTraitReader | G1 |
 | `ZenithReborn/Assets/UI/Pixel/Backdrop.png` | PNG 贴图 | UI 面板主体资产 | 32×32 可平铺深色像素颗粒；大面板内芯与整页底层均由 TileFill 平铺 | SoulUIPixel.Backdrop、SoulUIStyle.RoundedBox / DrawPageSurface | 人工补写 |
 | `ZenithReborn/Assets/UI/Pixel/Emblem.png` | PNG 贴图 | UI 旧候选资产 | 保留的剑徽候选，当前生产绘制路径未使用（标题栏读取 SoulCrestV2） | SoulUIPixel.Emblem | 人工补写 |
 | `ZenithReborn/Assets/UI/Pixel/Footer.png` | PNG 贴图 | UI 面板主体资产 | 页脚装饰横条，StretchH 横向三切片后叠细分隔纹 | SoulUIPixel.FooterBar、SoulUIDecor.DrawFooterRule | 人工补写 |
@@ -436,7 +526,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `ZenithReborn/ZenithReborn.csproj` | 构建配置 | 配置 | net8.0 / LangVersion12 / `BuildMod=false` / 引 Luminance | 构建 | 已验证 |
 | `ZenithReborn/build.txt` | 构建配置 | 配置 | `buildIgnore = bin/*, obj/*, *.csproj, Assets/Effects/*.fxh` | 打包 | 已验证 |
 | `ZenithReborn/description.txt` | tModLoader 模组描述 | 工程元数据 | 模组列表的当前产品说明与中英文基础操作，0.3.137替换过时的玻璃研究说明 | ZenithReborn/build.txt（版本号在此）、README.md | 人工补写 |
-| (合计) | 118 条 |  |  |  |  |
+| (合计) | 188 条 |  |  |  |  |
 
 ---
 
@@ -528,12 +618,13 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/ZenithPrototypeCheck/InformationUiRenderCheck.cs` | GPU 渲染 ModSystem | K 渲染 | 生产信息UI离屏GPU绘制与合成输入，覆盖既有工作区及武器图鉴宽/窄屏和筛选，不写入人物或世界 | 调用 `ArmoryInteractionRenderCheck`/`ArmoryUiRenderCheck`/`BossUnlockUiRenderCheck` | 部分待核实 |
 | `checks/ZenithPrototypeCheck/InkFontRenderCheck.cs` | 字形图形验证夹具 | 验证体系 / 界面 | 加载真实打包的三套图集，在游戏 GPU 上绘制两种分辨率的横排、竖排和小字号样张，记录纹理规格及包摘要 | SoulInkFont、run_ink_font_gpu.ps1 | 阶段 A |
 | `checks/ZenithPrototypeCheck/JiansuArrangementProbe.cs` | 剑宿多分辨率排布夹具 | 验证体系 / 界面 | 模拟正式输入逐星点击、核对命中框、拖动与临时让位，并原生保存后读回坐标 | JiansuWorldRenderCheck、SoulUIJiansuArrangement | 阶段 D |
+| `checks/ZenithPrototypeCheck/JiansuBooksProbe.cs` | 剑宿三页实机探针 | 验证体系 / 界面 | 在隔离图形客户端里触发原版单人自动暂停，按页面自己的布局点进成长、环境、图鉴与特性名录并核对每一步的页面状态；先核对图鉴登记与寄宿的剑名三套图集都整段收齐，走完后要求没有任何一个字退回游戏字体；截图直接读后备缓冲 | SoulUIJiansuBooks、SoulUIJiansuGrowth*、SoulUIJiansuEnvironment*、SoulUIJiansuCatalogue*、SoulUIJiansuTraits、run_jiansu_world_render.ps1 | G234 |
 | `checks/ZenithPrototypeCheck/JiansuHostingProbe.cs` | 剑宿寄宿实机检查 | 验证体系 / 界面 | 同一流程按排版分流：紧凑档走列表与顶栏，宽屏走剑珠、筛选菜单、更多与设置菜单和点选剑籍，按实际输入测试寄宿、交换、取回、满背包、锁槽、重复剑及陈旧拖拽；剑籍里的按钮只能在图形客户端核对，无界面回归改走 Shift 快捷取回并分开记结果 | JiansuWorldRenderCheck、run_jiansu_world_render.ps1 | 交互 V2（改写后未执行） |
 | `checks/ZenithPrototypeCheck/JiansuMotionProbe.cs` | 剑宿动效验收 | 验证体系 / 界面 | 在世界图层分别统计静置、拖拽和改选帧率，按游戏时间采集连续帧并核对取回落点 | JiansuWorldRenderCheck、JiansuArrangementProbe | 交互语言 |
 | `checks/ZenithPrototypeCheck/JiansuMultiplayerCheck.cs` | 剑宿三端星轨同步夹具 | 验证体系 / 联机 | 核验默认与拖动后的坐标、同族星轨、攻速及同一主攻弹体在三端的身份 | MultiplayerFixtureSession、run_flying_multiplayer.ps1 | 阶段 D |
 | `checks/ZenithPrototypeCheck/JiansuPositionCheck.cs` | 剑宿坐标回归 | 验证体系 / 存档 | 核对全部真实剑位、原生物品往返、旧档默认、坏数据回落和复制独立性 | SoulItemJiansuPositions、SoulUIJiansuView | 阶段 C |
 | `checks/ZenithPrototypeCheck/JiansuTrackCheck.cs` | 剑宿成轨回归 | 验证体系 / 剑宿 | 同族、距离、支援、槽位、封顶、原生发射及图形端拖拽提交的检查 | SwingCheck、JiansuWorldRenderCheck、JiansuMultiplayerCheck | 阶段 F |
-| `checks/ZenithPrototypeCheck/JiansuWorldRenderCheck.cs` | 剑宿实机隔离夹具 | 验证体系 / 界面 | 从真实世界图层回放剑宿和旧界面切换，核对数据只读与截图摘要 | SoulUIJiansu、run_jiansu_world_render.ps1 | 阶段 B |
+| `checks/ZenithPrototypeCheck/JiansuWorldRenderCheck.cs` | 剑宿实机隔离夹具 | 验证体系 / 界面 | 从真实世界图层回放剑宿和旧界面切换，核对数据只读与截图摘要；三页探针与动效采集的入口在阶段开关之前分派给各自的文件 | SoulUIJiansu、run_jiansu_world_render.ps1 | 阶段 B |
 | `checks/ZenithPrototypeCheck/JourneyUiRenderCheck.cs` | 生产UI回放 | 验证体系 / 成长 | 捕获生产命中框后点击五类旅程入口；10个临时场景及窄屏末组连续帧目标可见性，读取快照不变 | InformationUiRenderCheck | 候选验证中 |
 | `checks/ZenithPrototypeCheck/LegendaryCheck.cs` | 静态断言套件 | B 核心 | 传奇位：仅在真实传奇模式可见、不被当作支援槽寻址、接受主武器、计入活跃主武器、过存读档、过网络往返、退出传奇后暂停槽仍可见可取回、暂停态拒绝插入、空手可取回 | `SoulItem.Legendary` 索引；与 `WoodV2Check` 的传奇 34 号槽交叉 | 已验证 |
 | `checks/ZenithPrototypeCheck/LiquidGlassGpuTimer.cs` | GPU 计时工具 | L 工具 | `IDisposable`，通过 P/Invoke 读 FNA 的 D3D11 设备做时间戳查询测显卡命令；不改图形状态、不释放借来的设备/上下文 | 独有消费方 `LiquidGlassPerfCheck` | 部分待核实 |
@@ -657,7 +748,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/archived-removed-systems/0.3.123/SpiritFamilyCheck.cs` | 历史归档夹具 | 剑灵族·断言 | 剑灵族断言 **16 条**：任一武器不得同时属于两个 spirit 成员身份、已发布成员资格不可被消费者改写 | 现役无等价"跨族互斥"断言 | 已扫描 |
 | `checks/audit_material_assets.py` | py | C 静态审计 | 材质贴图预算、shader 参数声明vs提交、源码与安装包身份 | artifacts/install-result.json、Assets/Vfx/Materials/SwordFlow | 已验证 |
 | `checks/build_file_index.py` | 构建脚本（Python 标准库） | 索引 | 抽取 9 份报告的六列索引表 → 去重合并 → 按前缀分 6 节 → 写 docs/FILE_INDEX.md；输入目录优先 docs/archive/codebase-map-survey-2026-11-03/，缺失时回退 artifacts/codebase-map/；支持 --check 只报差异 | docs/archive/codebase-map-survey-2026-11-03/*.md、docs/FILE_INDEX.md | 已验证 |
-| `checks/build_ink_charset.py` | 剑宿分字集与缺字检查 | 验证体系 / 界面 | 汇总图鉴、界面文案与本地化，生成各图集字集；全量检查核对度量有效、缺字与 16 MiB 预算；行尾注释「诊断文字不上屏」的日志与检查读数不进字集，并逐条打印备查 | build_ink_font_atlas.js、run_wood_checks.ps1 | 阶段 A |
+| `checks/build_ink_charset.py` | 剑宿分字集与缺字检查 | 验证体系 / 界面 | 生成各图集字集：正文与楷体收全模组字面量、本地化和游戏内的中文名（物品、NPC），标题另收图鉴名、印章与预览标题，画景题名只收境名；全量检查核对度量有效、缺字与四图集合计 24 MiB 预算；行尾注释「诊断文字不上屏」的日志与检查读数不进字集，并逐条打印备查 | build_ink_font_atlas.js、game_names.py、run_wood_checks.ps1 | 阶段 A |
 | `checks/build_ink_font_atlas.js` | 字形图集烘焙脚本 | 验证体系 / 界面 | 用 fontkit 取字形轮廓并按非零环绕规则光栅化，写出 PNG 图集与 .bin 度量；fontkit 位置由环境变量 FONTKIT_DIR 指定 | build_ink_charset.py、fontkit | 已使用 |
 | `checks/build_material_lab.ps1` | ps1 | D 打包 | 先跑主回归，再打包 tools/ZenithMaterialLab 到 build-profile | run_wood_checks.ps1:6 | 已验证 |
 | `checks/catalogue_evidence.py` | 图鉴图片证据 | 验证体系 / 发布 | 逐剑图鉴布局矩阵与真实PNG解码/尺寸/摘要共用检查 | early_sword_evidence、cavern_sword_evidence | 141开发中 |
@@ -695,6 +786,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/encode_swordbody_preview.ps1` | ps1 | G 报告 | ffmpeg 把 5 个片段帧序列编 mp4 | artifacts/preview-tools/imageio_ffmpeg | 已验证 |
 | `checks/evolve_swordbody_rhythm.py` | py | F 素材制作 | 按剑性格演化 R2 蒙版节奏（美术决策脚本） | VfxLibrary/Masks/SwordBody | 部分待核实 |
 | `checks/flying_contract_evidence.py` | 飞刃合同证据 | 验证体系 / 发布 | 五场景真实三端来源/逐身份账本/退场/5000归来与96帧尺寸淡出；严格PNG摘要解码 | catalogue_evidence、release_evidence | 142分级通过，见版本记录 |
+| `checks/game_names.py` | 游戏内中文名读取 | 验证体系 / 界面 | 解析 tModLoader.dll 的内嵌资源，取出游戏自带的简体中文物品名与 NPC 名，供剑宿字集使用；安装目录依次取环境变量 ZENITH_TML_ROOT、local.props 的 TmlRoot 与默认位置 | build_ink_charset.py、tModLoader.dll | G234 |
 | `checks/generate_noise.py` | py | F 素材制作 | 纯 Python 生成可平铺噪声 → NoiseSeamless.png | 直接写生产资产 | 部分待核实 |
 | `checks/hooks/pre-commit` | sh 钩子模板 | 建图维护 | 提交前跑 checks/map_freshness.py，地图落后即阻断提交（git commit --no-verify 可绕过）；优先用项目约定的 runtime python，缺失时回退 PATH 上的 python | checks/map_freshness.py、checks/install_git_hooks.ps1 | 人工补写 |
 | `checks/import_material_export.py` | py | F 素材制作 | 核对实验室导出并按剑名接入（默认 dry-run，`--apply` 才写） | tools/ZenithMaterialLab 导出物 | 部分待核实 |
@@ -741,7 +833,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/run_information_ui_render.ps1` | ps1 | B 图形夹具 | 界面截屏+模拟输入，断言报告绑定包哈希 | gpu.json、client.pid | 已验证 |
 | `checks/run_ingame_preview.ps1` | ps1 | B 已撤下 | 文件即一句 throw（随 0.3.60 旧材质撤下） | — | 已验证 |
 | `checks/run_ink_font_gpu.ps1` | 字形图集图形验证 | 验证体系 / 界面 | 起隔离图形客户端，在主菜单离屏绘制烘焙字形并与原版字体对照截图 | InkFontRenderCheck | 候选验证中 |
-| `checks/run_jiansu_world_render.ps1` | 剑宿实机回放入口 | 验证体系 / 界面 | 默认沿用本机分辨率和游戏界面缩放，在隔离图形客户端核对缩放、受测包和截图 | JiansuWorldRenderCheck | 阶段 B |
+| `checks/run_jiansu_world_render.ps1` | 剑宿实机回放入口 | 验证体系 / 界面 | 默认沿用本机分辨率和游戏界面缩放，在隔离图形客户端核对缩放、受测包和截图；-Books 走成长、环境、图鉴与特性名录，要求每步的页面状态断言通过且没有缺字 | JiansuWorldRenderCheck、JiansuBooksProbe | 阶段 B |
 | `checks/run_liquid_glass.ps1` | ps1 | B 图形夹具 | 编译 3 个原型 shader→打包夹具→断言 GPU 报告 | compile_liquid_glass*.py、shader-hashes.json | 已验证 |
 | `checks/run_liquid_glass_perf.ps1` | ps1 | B 图形夹具 | GPU 计时基线（识别 Steam 登录失败） | liquid-performance.json | 已验证 |
 | `checks/run_liquid_glass_trail.ps1` | ps1 | B 图形夹具 | 刀光网格原型 | liquid-trail.json | 已验证 |
@@ -774,7 +866,7 @@ I-tools-vfx.md          10      163     1         40        0         0
 | `checks/vfx_library.py` | py | C 编目校验 | validate：id/类别/目录层级/引用环/清单齐全；search 检索 | VfxLibrary/library.json、run_swordbody_batch 收尾 | 已验证 |
 | `checks/volcano_flash_evidence.py` | 火山短闪多人证据 | 验证体系 / 肉前武器 | 区分实际火山命中和三端无伤短闪身份、来源与截图 | EarlyVolcanoFlash、release_evidence | 146开发中 |
 | (分组) checks/archived-oneoff/（20 个 .py） | 历史归档脚本 | 归档·一次性 | 20 个扁平存放的一次性取证/生成脚本：14 个 `make_*_evidence.py`/`make_*_preview.py`（截图与取证图）、3 个 `make_*`（mask/colorfields/gif 工具）、1 个 `extract_`（从 Calamity 抄剑弧）、1 个 `localize_`（批量改注释语言）。**无一条断言**，只产 png/json 供人看；无 csproj、无执行入口，`run_*.ps1`/`*.py` 全文检索零命中 | 成员清单 `artifacts/codebase-map/archived-oneoff-manifest.txt`；目录成因见 `artifacts/codebase-map/F-checks-fixtures.md` 5.1~5.2 | 已扫描（分组索引） |
-| (合计) | 327 条 |  |  |  |  |
+| (合计) | 329 条 |  |  |  |  |
 
 ---
 

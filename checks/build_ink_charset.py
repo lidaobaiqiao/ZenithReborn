@@ -3,6 +3,8 @@
 
 字集取自界面上真正会显示的文字。只写日志或供检查工具读取的文字不算，
 在字面量所在行的行尾注释「诊断文字不上屏」即可，被跳过的文字每次都会打印出来。
+标题与画景题名只收名字；正文与楷体收全模组的字面量、本地化，以及游戏自带的简体中文名
+（物品名、NPC 名，见 checks/game_names.py，需要本机装有 tModLoader）。
 """
 
 import argparse
@@ -10,11 +12,13 @@ import re
 import struct
 from pathlib import Path
 
+import game_names
+
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "ZenithReborn"
 ATLAS = SOURCE / "Assets/UI/Ink"
 OUTPUT = ROOT / "artifacts"
-BUDGET = 16 * 1024 * 1024
+BUDGET = 24 * 1024 * 1024
 ASCII = "".join(chr(cp) for cp in range(33, 127))
 CSharpToken = re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"((?:[^"\\\n]|\\.)*)"')
 NAME = re.compile(r'\bW\(\s*\d+\s*,\s*ItemID\.\w+\s*,\s*"([^"]+)"')
@@ -61,19 +65,29 @@ def collect():
     preview_titles = [title for path in jiansu for title in PREVIEW_TITLE.findall(path.read_text(encoding="utf-8-sig"))]
     fixture = ROOT / "checks/ZenithPrototypeCheck/InkFontRenderCheck.cs"
     sample_titles = SAMPLE_TITLE.findall(fixture.read_text(encoding="utf-8-sig"))
-    # 标题只收图鉴武器名和剑宿文案；正文同时覆盖复用的界面说明、族名和获取提示。
-    shared = jiansu + [catalogue, fixture]
-    shared += [SOURCE / name for name in ("WeaponFamilyTags.cs", "SlotProgression.cs", "Progression.cs",
-                                         "BondSnapshot.cs", "LivingArmamentProgression.cs")]
-    # 右栏能力说明直接复用这些规则全文，正文图集必须覆盖，不能只收短名。
-    shared.append(SOURCE / "WeaponFamilies.cs")
-    rules = ("PrehardOreTypes", "EarlySwordRules", "CavernSwordRules", "MainlineSwordRules",
-             "PhaseSwordRules", "HardOreTypes", "FalconBreakerRules")
-    ability = [text for rule in rules for text in literals(SOURCE / (rule + ".cs"))]
+    # 正文与楷体收全模组的字面量、本地化和游戏内的中文名。
+    # 页面上画出来的不只是界面文件里的文案，还有规则、旅程、记忆、环境、诅咒这些数据文件里的整段文字，
+    # 以及 Item.Name、NPC 名这类游戏本地化给出的名字。按文件挑来源漏过字（封印名、环境机制名、鼠标与屏幕的说明
+    # 都曾缺字，缺的字退回游戏字体，同一行里粗细和基线都不一样），所以不再挑，源码里的字面量一律收进来。
+    # obj、bin 是编译产物，不算源码。
+    sources = sorted(path for path in SOURCE.rglob("*.cs") if not {"obj", "bin"} & set(path.relative_to(SOURCE).parts))
+    if not sources:
+        raise ValueError("模组源码目录里没有 C# 文件")
     locale = (SOURCE / "Localization/zh-Hans.hjson").read_text(encoding="utf-8-sig")
-    body = characters([TITLES, JIANSU_COPY, locale, *(s for path in shared for s in literals(path))])
-    reading = body | characters(ability)
-    return {"InkTitle": characters([TITLES, *names, *sample_titles, *preview_titles]), "InkBody": reading, "InkKai": body}
+    game = game_names.game_names(ROOT, "\n".join(path.read_text(encoding="utf-8-sig") for path in sources))
+    everything = characters([TITLES, JIANSU_COPY, locale, *game["Items"], *game["NPCs"],
+                             *(string for path in sources for string in literals(path))])
+    environment = (SOURCE / "EnvironmentAttributes.cs").read_text(encoding="utf-8-sig")
+    realm_names = re.findall(r'Define\(SwordEnvironment\.\w+,"[^"]+","([^"]+)"\)', environment)
+    if not realm_names:
+        raise ValueError("环境题名字集为空")
+    # 题名只绘制实际环境名称，不要求字库包含 ASCII 或其他界面用字。
+    realm = {c for name in realm_names for c in name if not c.isspace()}
+    # 标题收图鉴名、印章与预览标题。剑籍的标题行和剑名印章画的是游戏里的物品名（Item.Name，
+    # CatalogueName 取 Lang.GetItemNameValue），不是图鉴自己写的名字，两者可能不同字，所以游戏物品名也要进标题图集。
+    # Item.Name 不带词缀，词缀只在悬停名里，剑宿不画悬停名，所以词缀不收。
+    return {"InkTitle": characters([TITLES, *names, *game["Items"], *sample_titles, *preview_titles]),
+            "InkBody": everything, "InkKai": everything, "RealmTitle": realm}
 
 
 def inspect(name, required):

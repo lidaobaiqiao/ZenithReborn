@@ -26,6 +26,9 @@ public partial class SoulUI
         public EnvironmentAttributeDefinition[] Hits = Array.Empty<EnvironmentAttributeDefinition>();
         public int Collection, Blessings, Slots;
         public E Domain;
+        // 暂停时 GameUpdateCount 可能不变；是否正手持不跟快照帧号缓存。
+        public bool Held => Soul != null &&
+            ReferenceEquals(Soul, Main.LocalPlayer.GetModPlayer<EnvironmentPlayer>().Held);
     }
 
     private static JEnvFrame jEnvFrame;
@@ -102,7 +105,7 @@ public partial class SoulUI
         }
         // 查找把焦点挤出命中时，取首个命中作临时阅读，不改 environmentFocus。
         bool temp = frame.Hits.All(d => d.Id != frame.Focus);
-        frame.Reading = temp ? frame.Hits.FirstOrDefault()?.Id ?? E.Forest : frame.Focus;
+        frame.Reading = temp ? frame.Hits.FirstOrDefault()?.Id ?? E.None : frame.Focus;
         return frame;
     }
 
@@ -136,6 +139,13 @@ public partial class SoulUI
         }
     }
 
+    // 页面绘制、点击和快捷键都先同步搜索，再读同一个有效查阅目标。
+    private static JEnvFrame JEnvRead(SoulItem soul)
+    {
+        JEnvSyncSearch(JEnvSnapshot(soul));
+        return JEnvSnapshot(soul);
+    }
+
     // 图鉴定向进入：把目标滚成长卷起点。输入与绘制各自调一次，消费后即失效。
     private static void JEnvApplyReveal(JEnvFrame frame, JEnvStrip strip)
     {
@@ -156,12 +166,12 @@ public partial class SoulUI
         if (target == jEnvStripScroll) return;
         jEnvScrollFrom = JEnvScrollNow();
         jEnvStripScroll = target;
-        jEnvScrollAt = JNow;
+        jEnvScrollAt = JUiNow;
         jEnvScrollSpan = span;
     }
 
     private static float JEnvScrollNow() =>
-        jEnvScrollFrom + (jEnvStripScroll - jEnvScrollFrom) * JOut(JElapsed(jEnvScrollAt, jEnvScrollSpan));
+        jEnvScrollFrom + (jEnvStripScroll - jEnvScrollFrom) * JOut(JUiElapsed(jEnvScrollAt, jEnvScrollSpan));
 
     // 环境图标贴图：只在确定有此环境时索引，None 永不进来。
     private static Texture2D JEnvIcon(E id) => TextureAssets.Item[EnvironmentIcons[(int)id]].Value;
@@ -180,7 +190,7 @@ public partial class SoulUI
                     jEnvReaderOpen = !jEnvReaderOpen;
                     jEnvHelpOpen = false;
                     jEnvReaderScroll = 0;
-                    jEnvReaderAt = JNow;
+                    jEnvReaderAt = JUiNow;
                 }
                 else
                 {
@@ -190,7 +200,7 @@ public partial class SoulUI
                     jEnvHelpOpen = false;
                     jEnvReaderScroll = 0;
                     jEnvSelectedFrom = frame.Reading;
-                    jEnvSelectedAt = JNow;
+                    jEnvSelectedAt = JUiNow;
                 }
                 break;
             }
@@ -198,14 +208,14 @@ public partial class SoulUI
                 jEnvReaderOpen = !jEnvReaderOpen;
                 jEnvHelpOpen = false;
                 jEnvReaderScroll = 0;
-                jEnvReaderAt = JNow;
+                jEnvReaderAt = JUiNow;
                 break;
             case JEnvKind.Help:
                 // 说明与详解共用一层：打开说明先记住正文位置，收起时还原。
                 if (!jEnvHelpOpen)
                 {
                     jEnvBeforeHelp = jEnvReaderOpen ? jEnvReaderScroll : -1;
-                    if (!jEnvReaderOpen) jEnvReaderAt = JNow;
+                    if (!jEnvReaderOpen) jEnvReaderAt = JUiNow;
                     jEnvReaderOpen = jEnvHelpOpen = true;
                     jEnvReaderScroll = 0;
                 }
@@ -220,27 +230,27 @@ public partial class SoulUI
                 jEnvReaderOpen = false;
                 jEnvHelpOpen = false;
                 jEnvReaderScroll = 0;
-                jEnvReaderAt = JNow;
+                jEnvReaderAt = JUiNow;
                 break;
             case JEnvKind.Domain:
             {
                 // 已收集且异于当前领域才切换；成功再同步，并让双环回弹一次。
                 E id = intent.Env;
                 if (frame.Soul == null || !EnvironmentRules.Has(frame.Collection, id) || frame.Domain == id) break;
-                jEnvPressAt = JNow;
+                jEnvPressAt = JUiNow;
                 if (frame.Soul.SetEnvironmentDomain(id))
                 {
                     Sync(frame.Soul);
                     jEnvFrame = null;
                     jEnvRingId = id;
-                    jEnvRingAt = JNow;
+                    jEnvRingAt = JUiNow;
                 }
                 break;
             }
             case JEnvKind.Restore:
                 if (frame.Domain != E.None && frame.Soul != null)
                 {
-                    jEnvPressAt = JNow;
+                    jEnvPressAt = JUiNow;
                     if (frame.Soul.SetEnvironmentDomain(E.None)) { Sync(frame.Soul); jEnvFrame = null; }
                 }
                 break;
@@ -248,14 +258,14 @@ public partial class SoulUI
             {
                 E id = intent.Env;
                 if (frame.Soul == null || !EnvironmentRules.Has(frame.Collection, id)) break;
-                jEnvPressAt = JNow;
+                jEnvPressAt = JUiNow;
                 if (frame.Soul.ToggleEnvironmentBlessing(id))
                 {
                     Sync(frame.Soul);
                     jEnvFrame = null;
                     jEnvDiamondId = id;
-                    jEnvDiamondAt = JNow;
-                    jEnvCountAt = JNow;
+                    jEnvDiamondAt = JUiNow;
+                    jEnvCountAt = JUiNow;
                 }
                 else
                 {
@@ -290,7 +300,7 @@ public partial class SoulUI
                 jEnvReaderOpen = jEnvHelpOpen = false;
                 jEnvReaderScroll = 0;
                 jEnvSelectedFrom = frame.Reading;
-                jEnvSelectedAt = JNow;
+                jEnvSelectedAt = JUiNow;
                 break;
             }
             case JEnvKind.Arrow:
@@ -298,7 +308,7 @@ public partial class SoulUI
                 JEnvScrollBy(intent.Value, .235f, intent.Limit);
                 break;
             case JEnvKind.View:
-                BeginJRealmView(frame.Soul, frame.Reading, true);
+                BeginJRealmView(frame.Soul, JEnvViewTarget(frame), true);
                 break;
         }
     }
@@ -308,8 +318,7 @@ public partial class SoulUI
     private static bool InputJEnvironment(SoulItem soul, JPageFrame f)
     {
         if (soul == null) return false;
-        JEnvSyncSearch(JEnvSnapshot(soul));
-        var frame = JEnvSnapshot(soul);
+        var frame = JEnvRead(soul);
         var areas = JEnvLayout(f);
         var strip = JEnvStripLayout(frame, areas);
         JEnvApplyReveal(frame, strip);
@@ -401,7 +410,7 @@ public partial class SoulUI
         {
             jEnvReaderOpen = false;
             jEnvReaderScroll = 0;
-            jEnvReaderAt = JNow;
+            jEnvReaderAt = JUiNow;
             return true;
         }
         return false;
@@ -440,22 +449,15 @@ public partial class SoulUI
     private static bool JEnvCanReveal(E id) => !JTyping && !Main.blockInput && !jEnvReaderOpen && !jEnvHelpOpen &&
         !JRealmViewing && jEnvFrame != null && jEnvFrame.Query.Length == 0 && jEnvFrame.Reading == id;
 
-    // 观境的对象：当前查阅读面（查找挤出的临时阅读也算）；无本帧快照时退回已验证的焦点，再退回森林。
-    private static SwordEnvironment JEnvViewTarget()
-    {
-        var frame = jEnvFrame;
-        if (frame?.Soul != null && frame.Tick == Main.GameUpdateCount)
-            return EnvironmentRules.Bit(frame.Reading) != 0 ? frame.Reading : E.Forest;
-        E id = (E)Math.Clamp(environmentFocus, 1, 21);
-        return EnvironmentAttributes.TryGet(id, out _) ? id : E.Forest;
-    }
+    // 搜索可临时改变查阅，但没有命中就没有观境目标；背景兜底不等于可观赏。
+    private static E JEnvViewTarget(JEnvFrame frame) =>
+        frame.Hits.Length != 0 && JRealmSummaryAlpha(frame.Reading) >= .999f ? frame.Reading : E.None;
 
     // 环境页绘制：景物已由 DrawJBook 统一铺满全屏，这里接着画顶栏、题名、摘要、操作行与长卷，最后阅读层压在右侧。
     private static void DrawJEnvironment(SoulItem soul, JPageFrame f)
     {
         if (soul == null || jOpacity <= .001f) return;
-        JEnvSyncSearch(JEnvSnapshot(soul));
-        var frame = JEnvSnapshot(soul);
+        var frame = JEnvRead(soul);
         var areas = JEnvLayout(f);
         var strip = JEnvStripLayout(frame, areas);
         JEnvApplyReveal(frame, strip);
@@ -476,7 +478,7 @@ public partial class SoulUI
         if (hover != jEnvHoverId)
         {
             jEnvHoverId = hover;
-            jEnvHoverAt = JNow;
+            jEnvHoverAt = JUiNow;
         }
     }
 }

@@ -165,7 +165,7 @@ public partial class SoulUI
         var rows = new List<JGrowthParaRow>(paras.Count);
         float depth = Jpx(7);
         float story = !jAnimate ? (jGrowthStoryOpen ? 1f : 0f) :
-            jGrowthStoryOpen ? JOut(JElapsed(jGrowthStoryAt, .18f)) : 1f - JOut(JElapsed(jGrowthStoryAt, .13f));
+            jGrowthStoryOpen ? JOut(JUiElapsed(jGrowthStoryAt, .18f)) : 1f - JOut(JUiElapsed(jGrowthStoryAt, .13f));
         var sizes = new (float Head, float Body, float Gap)[paras.Count];
         for (int i = 0; i < paras.Count; i++)
         {

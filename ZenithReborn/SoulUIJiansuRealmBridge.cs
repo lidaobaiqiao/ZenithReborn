@@ -27,6 +27,10 @@ public partial class SoulUI
     private static int jRealmDirection = 1;
     private static E jRealmRevealId;
     private static float jRealmTitleReveal = 1f;
+    private static float JRealmTitleAlpha(E id) =>
+        jRealmTo == id ? JMove((jRealmTitleReveal - .64f) / .235f) : 1f;
+    private static float JRealmSummaryAlpha(E id) =>
+        jRealmTo == id ? JMove((jRealmTitleReveal - .80f) / .20f) : 1f;
     private sealed class JRealmDiscoveries { public int Pending, Played; }
     private static readonly Dictionary<string, JRealmDiscoveries> jRealmDiscoveries = new();
 
@@ -75,8 +79,8 @@ public partial class SoulUI
         get
         {
             float goal = JRealmViewing ? 1f : 0f;
-            if (!JTurnEnabled) return goal;
-            return MathHelper.Lerp(jRealmMixFrom, goal, JMove(JElapsed(jRealmMixAt, JRealmViewing ? .32f : .22f)));
+            if (!JUiMotion) return goal;
+            return MathHelper.Lerp(jRealmMixFrom, goal, JMove(JUiElapsed(jRealmMixAt, JRealmViewing ? .32f : .22f)));
         }
     }
 
@@ -88,7 +92,7 @@ public partial class SoulUI
     {
         if (soul == null || JRealmViewing || !EnvironmentRules.Has(soul.EnvironmentCollection, id)) return false;
         jRealmMixFrom = JRealmMix;
-        jRealmMixAt = JNow;
+        jRealmMixAt = JUiNow;
         jRealmWatch = id;
         jRealmByButton = button;
         return true;
@@ -98,7 +102,7 @@ public partial class SoulUI
     {
         if (!JRealmViewing) return false;
         jRealmMixFrom = JRealmMix;
-        jRealmMixAt = JNow;
+        jRealmMixAt = JUiNow;
         jRealmWatch = E.None;
         jRealmByButton = false;
         jRealmOBlock = Main.keyState.IsKeyDown(Keys.O);
@@ -110,7 +114,7 @@ public partial class SoulUI
         jRealmWatch = jRealmFrom = jRealmTo = jRealmRevealId = E.None;
         jRealmByButton = jRealmOBlock = jRealmOwned = jRealmFromOwned = false;
         jRealmMixFrom = 0f;
-        jRealmMixAt = jRealmSwitchAt = jRealmRevealAt = jRealmGazeAt = JNow;
+        jRealmMixAt = jRealmSwitchAt = jRealmRevealAt = jRealmGazeAt = JUiNow;
         jRealmGaze = Vector2.Zero;
         jRealmDirection = 1;
         jRealmTitleReveal = 1f;
@@ -144,7 +148,7 @@ public partial class SoulUI
         {
             if (jRealmOBlock || !Hit(Keys.O) || Down(Keys.LeftControl) || Down(Keys.RightControl) ||
                 Down(Keys.LeftAlt) || Down(Keys.RightAlt) || !LoadJiansuFonts()) return false;
-            if (!BeginJRealmView(editing, JEnvViewTarget(), false)) return false;
+            if (!BeginJRealmView(editing, JEnvViewTarget(JEnvRead(editing)), false)) return false;
         }
         else if (!EnvironmentRules.Has(editing.EnvironmentCollection, jRealmWatch) ||
             (!jRealmByButton && !Down(Keys.O)) ||
@@ -166,40 +170,42 @@ public partial class SoulUI
         bool owned = EnvironmentRules.Has(soul.EnvironmentCollection, target);
         if (target != jRealmTo)
         {
-            bool priorDominates = jRealmFrom != E.None && JNow - jRealmSwitchAt < .175f;
+            bool priorDominates = jRealmFrom != E.None && JUiNow - jRealmSwitchAt < .175f;
             if (!priorDominates) { jRealmFrom = jRealmTo; jRealmFromOwned = jRealmOwned; }
             if (!JRealmViewing) jRealmDirection = (int)target < (int)jRealmTo ? -1 : 1;
             jRealmTo = target;
-            jRealmSwitchAt = JNow;
+            jRealmSwitchAt = JUiNow;
             if (target != jRealmRevealId) jRealmRevealId = E.None;
         }
         jRealmOwned = owned;
         // 等普通读面真正看到该境才取走通知；快速换景中不重叠播放。关闭动效也消费，但直接显示终态。
-        bool settled = jRealmFrom == E.None || JNow - jRealmSwitchAt >= JRealmSceneBlend;
+        bool settled = jRealmFrom == E.None || JUiNow - jRealmSwitchAt >= JRealmSceneBlend;
         bool staged = owned && JEnvCanReveal(target) && JRealmDiscoveryFor(soul, target, settled);
         if (settled && staged)
         {
-            jRealmRevealId = JTurnEnabled ? target : E.None;
-            jRealmRevealAt = JNow;
+            jRealmRevealId = JUiMotion ? target : E.None;
+            jRealmRevealAt = JUiNow;
         }
-        if (!JTurnEnabled)
+        if (!JUiMotion)
         {
+            // 即使舞台尚在换景，静态终态也算展示过，不在恢复动画时补播。
+            if (staged && !settled) JRealmDiscoveryFor(soul, target, true);
             jRealmFrom = jRealmRevealId = E.None;
             jRealmMixFrom = JRealmViewing ? 1f : 0f;
             jRealmGaze = Vector2.Zero;
         }
-        float age = jRealmFrom == E.None ? 1f : JNow - jRealmSwitchAt;
+        float age = jRealmFrom == E.None ? 1f : JUiNow - jRealmSwitchAt;
         if (age >= .65f) jRealmFrom = E.None;
-        float reveal = target == jRealmRevealId && owned ? JTurnPhase(jRealmRevealAt, 1.12f) :
-            staged && !settled && JTurnEnabled ? 0f : 1f;
+        float reveal = target == jRealmRevealId && owned ? JUiElapsed(jRealmRevealAt, 1.12f) :
+            staged && !settled && JUiMotion ? 0f : 1f;
         if (reveal >= 1) jRealmRevealId = E.None;
         jRealmTitleReveal = reveal;
         var v = f.Pointer;
         // 鼠标视差：目标值 −1..1，指数平滑跟随。
         var goal = new Vector2(Math.Clamp(1f - 2f * v.X / JWidth, -1f, 1f), Math.Clamp(1f - 2f * v.Y / JHeight, -1f, 1f));
-        float dt = Math.Clamp(JNow - jRealmGazeAt, 0f, .05f);
-        jRealmGazeAt = JNow;
-        if (JTurnEnabled) jRealmGaze = Vector2.Lerp(jRealmGaze, goal, 1f - MathF.Exp(-9f * dt));
+        float dt = Math.Clamp(JUiNow - jRealmGazeAt, 0f, .05f);
+        jRealmGazeAt = JUiNow;
+        if (JUiMotion) jRealmGaze = Vector2.Lerp(jRealmGaze, goal, 1f - MathF.Exp(-9f * dt));
         return new(jRealmFrom, target, jRealmFromOwned, owned, jRealmDirection, age, JRealmMix, reveal,
             soul.DomainEnvironment == target, EnvironmentRules.Has(soul.EnvironmentBlessings, target),
             jAnimate ? JNow : 0f, jRealmGaze);
